@@ -75,7 +75,8 @@ val generateTokens = tasks.register("generateTokens") {
             val role = (v["fontFamily"] as String).removeSurrounding("{font.", "}").replaceFirstChar { it.uppercase() }
             val spacing = (v["letterSpacing"] as String?)?.removeSuffix("em") ?: "0"
             "    val $name = TypeToken(FontRole.$role, sizeSp = ${float((v["fontSize"] as String).removeSuffix("px"))}, " +
-                "weight = ${v["fontWeight"]}, lineHeight = ${float(v["lineHeight"])}, letterSpacingEm = ${float(spacing)})"
+                "weight = ${v["fontWeight"]}, lineHeight = ${float(v["lineHeight"])}, letterSpacingEm = ${float(spacing)}" +
+                (if (v["textCase"] == "uppercase") ", caps = true)" else ")")
         }
 
         val file = output.get().file("app/cragpack/designsystem/tokens/Tokens.kt").asFile

@@ -1,119 +1,166 @@
 # 04 · Design system
 
-Visual reference: `design/design-system.png`. Source of truth for values: `tokens/cragpack.tokens.json`. Source of truth for behaviour: the header of `design/source/cragpack.css`. CSS `px` = `dp`/`pt` one to one.
+Direction C, "field kit": chalk and charcoal, condensed caps for structure, sharp corners, one orange for doing.
 
-Build this layer **first**. Every screen is made only from these pieces.
+- **Values:** `design/tokens/cragpack.tokens.json`. `:designsystem:generateTokens` turns it into Kotlin, so a value lives only there.
+- **Visual reference:** the canvas page "Direction C · final" (https://claude.ai/artifact/WmKjv8J1CnA4mA8kMc1rLx#page-final), and the PNGs exported from it in `design/screens/{dark,sunlight}/`. PNGs of screens that weren't redrawn are marked "layout only": trust their layout, not their look.
+- Mock `px` = `dp`/`pt` one to one.
+
+Every screen is made only from these pieces.
 
 ## Rules
 
 1. **Accent (orange) is for doing:** actions, sent ticks, "now", progress. Never a warning.
-2. **A dashed outline means missing or not done yet:** a gear gap, not saved, edits to sync, empty states.
-3. **Offline dot:** full = saved · half = partly saved · ring filling up = saving (0–100) · empty = not saved. The ↓ icon is only ever the Download *action*.
-4. **Sync status pill** (top bar centre), one of:
+2. **Ink outline = tappable, ink fill = selected, orange fill = doing.** Outlines are 1.5 wide (`size.outline`).
+3. **A dashed outline means missing or not done yet:** a gear gap, not saved, edits to sync, empty states.
+4. **Offline dot:** full = saved · half = partly saved · ring filling up = saving (0–100) · empty = not saved. The ↓ icon is only ever the Download *action*.
+5. **Sync status pill** (top bar centre), one of:
    - `✓ Synced`
    - `cloud-off On this phone` (no account)
    - `N edits to sync` (dashed)
    - `◐ 14/18 saved`
    - `Saving 62%`
    - `Paused` (dashed)
-5. **Grades:** the colour band is the grade's first digit (see below). The chip always shows the grade text too, so colour is never the only signal.
-6. **People:** one colour per climber, given in join order (5 colours, then repeat).
-7. **One primary action per screen**, in the dock.
-8. **Sizes:** tap targets are 44 or more (52 by default), and text is 13 or more.
-9. **Themes:** Dark and Sunlight (Auto follows the system). Photo surfaces and the media viewer stay dark in both. The recap sheet stays light in both.
-10. **Safe areas:** content starts below the status bar, and the dock sits above the home indicator (use the OS insets: Compose `WindowInsets`). Scrolling lists end with enough bottom padding to clear the dock (dock bottom + 88).
-11. **Overlays:** a bottom sheet for choices and short forms, a dialog only to confirm something that can't be undone, a toast for a quick result with Undo.
-12. **Danger red** is only for destructive actions: delete, remove, leave.
-13. **Icons:** Lucide only, 24 (18 small), stroke 2, round caps. The star fills when on.
-14. **New value? Add a token first**, in both the JSON and the CSS.
+6. **Grades:** the colour band is the grade's first digit (see below). The tag always shows the grade text too, so colour is never the only signal.
+7. **People:** one colour per climber, given in join order (5 colours, then repeat).
+8. **One primary action per screen**, in the dock.
+9. **Sizes:** tap targets are 44 or more (52 by default), and text is 13 or more.
+10. **Themes:** Dark and Sunlight (Auto follows the system). Banners, photo surfaces and the media viewer stay dark in both. The recap sheet stays light in both.
+11. **Safe areas:** content starts below the status bar, and the dock sits above the home indicator (use the OS insets: Compose `WindowInsets`). Scrolling lists end with enough bottom padding to clear the dock (dock bottom + 88).
+12. **Overlays:** a bottom sheet for choices and short forms, a dialog only to confirm something that can't be undone, a toast for a quick result with Undo.
+13. **Danger red** is only for destructive actions: delete, remove, leave.
+14. **Icons:** Lucide plus the Cragpack climbing set, all in `design/icons/svg`: 24 grid (18 small), stroke 2, round caps and joins, no fill. The star fills when on. New icons are drawn from the real object on the same grid, then turned into code with `node tools/lucide-to-vector.mjs`.
+15. **Climbing words only where they matter** (crag, projects, send, flash, beta). Everything else stays plain.
+16. **New value? Add a token first**, in the JSON.
 
 ## Colour roles
 
 | Token | Dark | Sunlight | Use |
 |---|---|---|---|
-| bg | #1c1814 | #f3ebe0 | Screen background |
-| ink | #f3ebe0 | #1c1814 | Main text, icons |
-| ink2 | #dccfbb | #5c5145 | Secondary text, labels |
-| surface | ink 9% | ink 6% | Cards, rows, inputs |
-| surface2 | ink 18% | ink 12% | Icon buttons, tracks, quantity box |
-| line | ink 20% | ink 30% | Outlines |
-| raised | #2e2620 | #fffaf3 | Sheets, dialogs, toasts |
-| solid / onSolid | #f3ebe0 / #1c1814 | #1c1814 / #f3ebe0 | Selected chip, dock, primary neutral button |
-| accent / onAccent | #f58a3c / #1c1814 | same | Actions, ticks, now, progress |
-| accentInk | #f58a3c | #a8480f | Accent used as text (contrast-safe) |
-| danger / dangerInk / onDanger | #ff7a6b / #ff8f82 / #1c1814 | #b3261e / #b3261e / #fff | Destructive only |
+| bg | #161616 charcoal | #ecebe6 chalk | Screen background |
+| ink | #ecebe6 | #161616 | Main text, icons, outlines |
+| ink2 | #a8a59d | #57554f | Secondary text, labels |
+| surface | ink 7% | ink 6% | Quiet fill: notes, inputs |
+| surface2 | ink 14% | ink 12% | Tracks, quantity box |
+| line | ink 16% | ink 16% | Hairline rules between rows |
+| raised | #222220 | #f7f6f2 | Sheets, dialogs, toasts, gear tags, lifted cards |
+| solid / onSolid | #ecebe6 / #161616 | #161616 / #ecebe6 | Selected chip or tab, dock |
+| accent / onAccent | #ff7a1a / #161616 | same | Actions, ticks, now, progress |
+| accentInk | #ff8a33 | #a34400 | Accent used as text (contrast-safe) |
+| danger / dangerInk / onDanger | #ff7a6b / #ff8f82 / #161616 | #b3261e / #b3261e / #fff | Destructive only |
+| banner | #232321 | #161616 | Contour banner, trip card without a photo |
+| peg / pegDot | #1c1c1a / ink 13% | #e0ded7 / ink 20% | Gear pegboard and its holes |
+
+No warm browns anywhere. `bannerLine` (#ecebe6) draws the contours; `photoStripeA/B` are the old photo placeholder and go when contour banners land.
 
 ## Grade bands
 
-| Band class | Colour | Boulder (Font) | Route (French) | Boulder (V) |
+| Band | Colour | Boulder (Font) | Route (French) | Boulder (V) |
 |---|---|---|---|---|
-| g1, g2 | soft lilac #d9cdef | 1 – 2+ | 1a – 2c | VB |
-| g3, g4 | soft pink #f2b6c6 | 3 – 4+ | 3a – 4c | VB – V0+ |
-| g5 | light green #a6d98c | 5 – 5+ | 5a – 5c | V1 – V2 |
-| g6 | blue #6aa5e0 | 6A – 6C+ | 6a – 6c+ | V3 – V5 |
-| g7 | red #e2604f | 7A – 7C+ | 7a – 7c+ | V6 – V10 |
-| g8 | black #1c1814 (light text, ink outline) | 8A – 8C+ | 8a – 8c+ | V11 – V16 |
-| g9 | gold gradient #f7dc7e → #d9a531 → #b9841c | 9A | 9a – 9c | V17 |
+| 1, 2 | soft lilac #d9cdef | 1 – 2+ | 1a – 2c | VB |
+| 3, 4 | soft pink #f2b6c6 | 3 – 4+ | 3a – 4c | VB – V0+ |
+| 5 | light green #a6d98c | 5 – 5+ | 5a – 5c | V1 – V2 |
+| 6 | blue #6aa5e0 | 6A – 6C+ | 6a – 6c+ | V3 – V5 |
+| 7 | red #e2604f | 7A – 7C+ | 7a – 7c+ | V6 – V10 |
+| 8 | black #161616 (chalk text, ink outline) | 8A – 8C+ | 8a – 8c+ | V11 – V16 |
+| 9 | gold gradient #f7dc7e → #d9a531 → #b9841c | 9A | 9a – 9c | V17 |
 
-Text on bands 1–7 and 9 is #1c1814. The full Font↔V table and sort indexes are in `data/grades.json`. V grades on their own: VB counts as band 3.
+Text on bands 1–7 and 9 is #161616. The full Font↔V table and sort indexes are in `data/grades.json`. V grades on their own: VB counts as band 3.
 
 ## Type
 
+One family, Archivo, used at two widths, plus JetBrains Mono for numbers.
+
+- **Caps (Archivo condensed, wdth 75, 800, upper case):** structure you navigate by. Screen titles, section headers, tabs and the dock, buttons, chips, field labels. Tokens with `textCase: uppercase` generate `caps = true`; `CtText` applies the upper case, so strings stay in sentence case in code.
+- **Text (Archivo, normal width):** everything you read, in sentence case. Names, notes, meta.
+- **Mono (JetBrains Mono):** numbers only. Counts, times, sizes, dates, codes. Never words.
+- No serif, no handwriting font.
+
 | Style | Font | Size / weight | Use |
 |---|---|---|---|
-| titleXl | Bricolage Grotesque | 40 / 700 | Hero titles (trip, boulder) |
-| h1 | Bricolage Grotesque | 34 / 700 | Screen titles |
-| h2 / h3 | Bricolage Grotesque | 32 / 26, 700 | Card titles, sheet titles |
-| big | Bricolage Grotesque | 24 / 700 | Numbers in tiles (14/18) |
-| title | Bricolage Grotesque | 20 / 700 | Centred top-bar title in forms |
-| rowName | Instrument Sans | 17 / 600 | List row names |
-| body | Instrument Sans | 15 / 500 | Default |
-| label | Instrument Sans | 13 / 600 | Field labels, meta. The smallest size allowed |
-| mono | JetBrains Mono | 13 / 500 | Links, codes, times |
+| h1 | caps | 46 / 800 | Screen title (TRIPS, GEAR) |
+| h3 | caps | 24 / 800 | Sheet and dialog title |
+| title | caps | 20 / 800 | Centred top-bar title in forms |
+| section | caps | 15 / 800 | Section header over a 2-wide rule, buttons, chips, tags |
+| tab | caps | 13 / 800 | Dock tabs, field labels |
+| titleXl | text | 32 / 800 | Name on a banner (trip, boulder) |
+| h2 | text | 24 / 800 | Name on a smaller card |
+| rowName | text | 17 / 600 | List row names |
+| body | text | 15 / 500 | Default |
+| label | text | 13 / 600 | Meta. The smallest size allowed |
+| bigXl | mono | 30 / 700 | Hero number (7/18 sent) |
+| big | mono | 26 / 700 | Number in a tile |
+| mono | mono | 13 / 500 | Numbers in running text |
 
 ## Sizes and shapes
 
 - **Tap targets and gaps:** tap 52, small tap 44, screen edge 16, gap 8.
-- **Component heights:** dock 64, input 56, row 76, slim row 64.
-- **Radii:** sm 14, md 24, lg 32, xl 36, pill 999. The device frame corner is 40 (mock only).
+- **Component heights:** dock 64, input 56, row 72, slim row 64.
+- **Lines:** outline 1.5, section rule 2, row rules are hairlines in `line`.
+- **Radii:** sm 6 (grade tags, small tags, dock tab, day tiles), md 10 (buttons, inputs, tiles, dashed rows, dock), lg 16 (cards, banners, photos, sheets, dialogs).
+- **Round things:** the sync status pill is the only pill. Circles only for avatars and the offline dot. Everything else is a rounded rectangle.
+- **List rows have no boxes:** they sit on the background, separated by hairline rules.
 
-## Components → suggested Compose names
+## Textures
 
-| CSS class (mock) | Suggested component | Variants / notes |
-|---|---|---|
-| `.ib` | `CtIconButton` | default, `accent`, `on` (selected), `sm` 44, `xl` 76 |
-| `.btn` | `CtButton` | solid, `accent`, `ghost`, `danger`, `danger solid`; sizes md 48, `sm` 40, `wide` 56 full width |
-| `.chip`, `.chips` | `CtChip`, `ChipRow` | toggle or single choice (radio); the selected one is solid |
-| `.seg` | `CtSegmented` | 2–4 options; Style, grade display, theme |
-| `.field` + `.input` | `CtTextField` | label above, 56 high, pill radius; `area` = multiline notes |
-| `.switch` | `CtSwitch` | the on state is accent |
-| `.stepper` | `CtStepper` | − value + |
-| `.radio` in `.row` | `CtRadioRow` | the selected row gets an ink outline |
-| `.gpick` | `GradePicker` | 4 columns of grade pills; the selected one gets an outline ring |
-| `.status` | `SyncStatusPill` | states listed in rule 4; `todo` = dashed |
-| `.tag` | `StatusTag` | small pill with the offline dot; `todo` = dashed |
-| `.st` | `OfflineDot` | full / part / busy(progress) / none |
-| `.now` | `NowBadge` | accent pill, "Now · day 2/5" |
-| `.grade`, `.gtag` | `GradeChip`, `GradeTag` | circle sizes 68 / 54 / 44 / 40; the tag is a 24-high pill |
-| `.pbar`, `.pyramid` | `GradePyramid` | bars per band, length = value |
-| `.av`, `.avs` | `Avatar`, `AvatarStack` | 26 / 36 / 40 / 52; overlap −10 with a ring |
-| `.row`, `.row.slim` | `ListRow` | leading (grade, avatar, qty, icon), title + meta, trailing action; `todo` = dashed |
-| `.card.tile` | `StatTile` | label on top, big number at the bottom, optional corner action |
-| `.qty` | `QuantityBox` | 2/3 |
-| `.photo`, `.hero`, `.pcard` | `PhotoSurface`, `PhotoHero`, `PhotoCard` | always dark scrim, text at the bottom |
-| `.media` | `BetaThumb` | 108×128; `add` variant; online-only dot |
-| `.ring`, `.meter`, `.ticks` | `ProgressRing`, `ProgressBar`, `SegmentedProgress` | accent on a surface2 track |
-| `.days`, `.day` | `DayTabs` | calendar days: weekday (or Today), day number, sector or Rest; share the width, scroll when they don't fit |
-| `.drop`, `.drag`, `.grip` | drag-and-drop states | dashed accent slot, lifted card tilted −3° |
-| `.tray`, `.pick` | `UnplannedTray` | floating, scrolls sideways; each item has a + |
-| `.dock` | `TabDock` | 5 tabs; the current tab is an accent pill |
-| `.dock.cta` | `CtaDock` | slide to confirm: drag the accent knob across to the far end; centred label |
-| `.dock.log` | `LogDock` | Attempt / Sent / Flash; the chosen one is accent |
-| `.bottom-sheet` + `.scrim` | `CtBottomSheet` | grab handle, title row with ✕ |
-| `.dialog` | `CtConfirmDialog` | title, short consequence text, Cancel + danger |
-| `.toast` | `CtToast` | icon, message, Undo; above the dock |
-| `.empty` | `EmptyState` | inside a dashed card: title + one action |
-| `.skeleton` | `Skeleton` | loading placeholder with a shimmer |
+Each texture has one place. Nowhere else.
+
+- **Contour lines, only in dark banners.** The boulder detail banner (about 222 tall, status bar included) and trip cards without a cover photo. Generated from the objective or trip id, so each one is stable and different:
+  - Seed a mulberry32 rng with the FNV-1a hash of the id.
+  - One centre at x = w·(0.2–0.8), y = h·(0.15–0.85).
+  - 5 harmonics i = 1..5, each with amplitude (0.08–0.28)/i and a phase.
+  - 16 rings, k = 1..16, base radius (6 + 15k)·scale. Each ring has 91 points over θ: r = base · (1 + Σ a·sin(iθ + p + 0.05k)), x = cx + 1.4·r·cos θ, y = cy + r·sin θ.
+  - Every 4th ring is an index line: `bannerLine` at 26%, 1.5 wide. The others are 13%, 1 wide.
+  - Title, grade tag and sector sit on the banner exactly as they would on a photo.
+- **Pegboard dots, only behind the Gear board.** `peg` ground with `pegDot` holes. Gear tags hang on it and keep their hook hole.
+
+## Dock
+
+- 5 equal columns. Each has an icon over a 13 `tab` label: Trip (crag), Projects (star), Plan (calendar), Gear (quickdraw), Log (notebook-pen).
+- The current tab is an inset `solid` block (radius sm). The dock itself is radius md.
+- `CtaDock` and `LogDock` replace it when a screen has one primary action.
+
+## Gear kinds
+
+Quick-add kinds, each with its icon: crashpad, brush, chalk bag, tape, quickdraws, cams, rope, helmet, first aid, guidebook. Plus "Other" with a free-form name (tag icon). Personal gear (harness, shoes) is left out.
+
+## Components
+
+| Component | Shape and variants |
+|---|---|
+| `CtIconButton` | 1.5 ink outline, radius md; `accent` fill, `on` = ink fill; sm 44, xl 76 |
+| `CtButton` | caps `section` label, radius md; solid, `accent`, ghost (outline), danger, danger solid; md 48, sm 40, wide 56 |
+| `CtChip`, `ChipRow` | radius sm, outline; the selected one is ink-filled |
+| `CtSegmented` | 2–4 options in one outlined box, radius md; selected = ink fill |
+| `CtTextField` | caps `tab` label above, 56 high, radius md, `surface` fill; multiline for notes |
+| `CtSwitchRow` | the on state is accent |
+| `CtStepperRow` | − value +, value in mono |
+| `CtRadioRow` | the selected row gets an ink outline |
+| `GradePicker` | 4 columns of square grade tags; the selected one gets an outline ring |
+| `SyncStatusPill` | the only pill; states in rule 5; `todo` = dashed |
+| `StatusTag` | small tag, radius sm, with the offline dot; `todo` = dashed |
+| `NowBadge` | accent tag, radius sm, "Now · day 2/5" |
+| `GradeChip`, `GradeTag` | square colour tags, radius sm, grade text always shown |
+| `GradePyramid` | bars per band, length = value |
+| `Avatar`, `AvatarStack` | circles 26 / 36 / 40 / 52; overlap −10 with a `ring` |
+| `ListRow` | no box, hairline rule below; leading (grade tag, avatar, qty, icon), title + meta, trailing action; `todo` = dashed box |
+| Projects row | square grade tag, name, sector, avatar stack of who wants it |
+| `StatTile` | radius md, caps label on top, mono number at the bottom |
+| `QuantityBox` | 2/3 in mono on `surface2` |
+| `PhotoSurface` | radius lg, always dark, scrim at the bottom; contour banner when there's no photo |
+| `BetaThumb` | 108×128, radius md; `add` variant dashed; online-only dot |
+| `SegmentedProgress` | accent on a `surface2` track |
+| `DayTabs` | day tiles, radius sm: weekday (or Today), day number in mono, sector or Rest; share the width, scroll when they don't fit |
+| drag and drop | dashed accent slot, lifted card on `raised` tilted −3° |
+| `TrayPick` | floating unplanned tray, scrolls sideways; each item has a + |
+| `TabDock` | see Dock |
+| `CtaDock` | slide to confirm: drag the accent knob to the far end; caps label |
+| `LogDock` | Attempt / Sent / Flash; the chosen one is accent |
+| bottom sheet | `raised`, radius lg on top, grab handle, caps title row with ✕ |
+| confirm dialog | `raised`, radius lg; caps title, short consequence text, Cancel + danger |
+| toast | `raised`, icon, message, Undo; above the dock |
+| `EmptyState` | dashed box, radius md: title + one action |
+| skeleton | loading placeholder with a shimmer |
 
 ## States
 

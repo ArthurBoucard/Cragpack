@@ -134,6 +134,6 @@ private fun CoverCard(imagePath: String?, onPick: () -> Unit) {
     val button: @Composable BoxScope.() -> Unit = {
         CtButton(if (imagePath == null) "Cover" else "Change", onPick, Modifier.align(Alignment.Center), icon = LucideIcon.Image)
     }
-    if (imagePath == null) CtCard(modifier, radius = RadiusTokens.xl, content = button)
+    if (imagePath == null) CtCard(modifier, radius = RadiusTokens.lg, content = button)
     else PhotoSurface(modifier, imagePath = imagePath, content = button)
 }

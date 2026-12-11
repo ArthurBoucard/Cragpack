@@ -139,7 +139,7 @@ fun CtRadioRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val c = CragpackTheme.colors
-    val shape = RoundedCornerShape(RadiusTokens.lg)
+    val shape = RoundedCornerShape(RadiusTokens.md)
     Row(
         modifier
             .fillMaxWidth()
@@ -171,7 +171,7 @@ fun CtRadioRow(
 /** `.opt` — a big choice button with an icon over its label (Add beta: Video, Photo, Topo, Note). */
 @Composable
 fun CtOption(label: String, icon: LucideIcon, onClick: () -> Unit, modifier: Modifier = Modifier) =
-    CtCard(modifier.height(84.dp), radius = RadiusTokens.lg, onClick = onClick) {
+    CtCard(modifier.height(84.dp), radius = RadiusTokens.md, onClick = onClick) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
             CtIcon(icon, null)
             CtText(label, Modifier.padding(top = 6.dp), style = semibold.copy(fontSize = 14.sp), maxLines = 1)
@@ -182,7 +182,7 @@ fun CtOption(label: String, icon: LucideIcon, onClick: () -> Unit, modifier: Mod
 @Composable
 fun CtSwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
     val c = CragpackTheme.colors
-    val shape = RoundedCornerShape(RadiusTokens.lg)
+    val shape = RoundedCornerShape(RadiusTokens.md)
     Row(
         modifier
             .fillMaxWidth()
@@ -215,7 +215,7 @@ fun CtSwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, mo
 @Composable
 fun CtStepperRow(label: String, value: Int, onStep: (Int) -> Unit, modifier: Modifier = Modifier, range: IntRange = 0..99) {
     val c = CragpackTheme.colors
-    val shape = RoundedCornerShape(RadiusTokens.lg)
+    val shape = RoundedCornerShape(RadiusTokens.md)
     Row(
         modifier
             .fillMaxWidth()

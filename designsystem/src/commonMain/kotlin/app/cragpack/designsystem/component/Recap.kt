@@ -26,7 +26,7 @@ import app.cragpack.designsystem.tokens.RadiusTokens
 @Composable
 fun RecapSheet(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = LightContent {
     val c = CragpackTheme.colors
-    val shape = RoundedCornerShape(RadiusTokens.xl)
+    val shape = RoundedCornerShape(RadiusTokens.lg)
     Column(
         modifier.fillMaxWidth().clip(shape).background(c.bg).border(1.dp, c.line, shape).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -71,7 +71,7 @@ fun ClimberStat(
     hardest: Pair<String, Int>?,
     me: Boolean,
     modifier: Modifier = Modifier,
-) = CtCard(modifier.height(112.dp).then(if (me) Modifier.border(2.dp, CragpackTheme.colors.ink, RoundedCornerShape(RadiusTokens.lg)) else Modifier)) {
+) = CtCard(modifier.height(112.dp).then(if (me) Modifier.border(2.dp, CragpackTheme.colors.ink, RoundedCornerShape(RadiusTokens.md)) else Modifier)) {
     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Avatar(name, colorIndex)
         CtText("$sends", style = CragpackTheme.type.big.copy(fontWeight = FontWeight.Bold), maxLines = 1)

@@ -74,7 +74,7 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap * 2)) {
             PhotoSurface(
                 Modifier.fillMaxWidth(),
-                RoundedCornerShape(bottomStart = RadiusTokens.xl, bottomEnd = RadiusTokens.xl),
+                RoundedCornerShape(bottomStart = RadiusTokens.lg, bottomEnd = RadiusTokens.lg),
                 imagePath = trip.coverPath?.let(MediaFiles::absolute),
             ) {
                 Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = SizeTokens.edge)) {

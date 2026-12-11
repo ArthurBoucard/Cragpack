@@ -226,7 +226,7 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
             val cover = detail.beta.firstOrNull { it.type == BetaType.Photo }?.localPath
             PhotoSurface(
                 Modifier.fillMaxWidth(),
-                RoundedCornerShape(bottomStart = RadiusTokens.xl, bottomEnd = RadiusTokens.xl),
+                RoundedCornerShape(bottomStart = RadiusTokens.lg, bottomEnd = RadiusTokens.lg),
                 imagePath = cover?.let(MediaFiles::absolute),
             ) {
                 Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = SizeTokens.edge)) {
@@ -301,7 +301,7 @@ private fun Beta.toMediaItem(frame: String?, mine: Boolean): MediaItem {
 
 /** A climber's note. Your own notes open the Note sheet to edit or delete them. */
 @Composable
-private fun NoteCard(b: Beta, onEdit: (() -> Unit)?) = CtCard(Modifier.fillMaxWidth(), radius = RadiusTokens.lg, onClick = onEdit) {
+private fun NoteCard(b: Beta, onEdit: (() -> Unit)?) = CtCard(Modifier.fillMaxWidth(), radius = RadiusTokens.md, onClick = onEdit) {
     Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
         Avatar(b.author.name, b.author.colorIndex, size = AvatarSize.Lg)
         CtText(b.text.orEmpty(), Modifier.weight(1f))

@@ -24,4 +24,9 @@ data class CragColors(
     val dangerInk: Color,
     val onDanger: Color,
     val ring: Color,
+    /** Contour banner ground; stays dark in both themes. */
+    val banner: Color,
+    /** Gear pegboard ground and its dots. */
+    val peg: Color,
+    val pegDot: Color,
 )

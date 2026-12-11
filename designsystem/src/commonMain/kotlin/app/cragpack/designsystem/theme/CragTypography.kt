@@ -23,6 +23,8 @@ internal class TypeToken(
     val weight: Int,
     val lineHeight: Float,
     val letterSpacingEm: Float,
+    /** Set upper case (textCase in the tokens). Compose has no text-transform; Ct components apply it. */
+    val caps: Boolean = false,
 )
 
 /** Type scale from the tokens. Text below 13 (label) is not allowed. */
@@ -35,6 +37,8 @@ data class CragTypography(
     val big: TextStyle,
     val bigXl: TextStyle,
     val title: TextStyle,
+    val section: TextStyle,
+    val tab: TextStyle,
     val rowName: TextStyle,
     val body: TextStyle,
     val label: TextStyle,
@@ -54,6 +58,8 @@ internal fun cragTypography(): CragTypography {
         big = t.big.style(text, mono),
         bigXl = t.bigXl.style(text, mono),
         title = t.title.style(text, mono),
+        section = t.section.style(text, mono),
+        tab = t.tab.style(text, mono),
         rowName = t.rowName.style(text, mono),
         body = t.body.style(text, mono),
         label = t.label.style(text, mono),

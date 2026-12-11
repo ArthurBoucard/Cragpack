@@ -71,7 +71,7 @@ import app.cragpack.designsystem.tokens.SizeTokens
 
 @Composable
 private fun Dock(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
-    val shape = RoundedCornerShape(RadiusTokens.lg)
+    val shape = RoundedCornerShape(RadiusTokens.md)
     val c = CragpackTheme.colors
     Row(
         modifier

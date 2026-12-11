@@ -60,7 +60,7 @@ fun BoxScope.CtBottomSheet(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = RadiusTokens.xl, topEnd = RadiusTokens.xl))
+                .clip(RoundedCornerShape(topStart = RadiusTokens.lg, topEnd = RadiusTokens.lg))
                 .background(c.raised)
                 .clickable(null, indication = null) {} // taps on the sheet don't reach the scrim
                 .navigationBarsPadding()

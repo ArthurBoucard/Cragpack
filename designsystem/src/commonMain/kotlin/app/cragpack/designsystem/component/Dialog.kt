@@ -43,7 +43,7 @@ fun BoxScope.CtConfirmDialog(
             Modifier.fillMaxSize().background(ColorTokens.overlayScrim).clickable(null, indication = null, onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) {
-            val shape = RoundedCornerShape(RadiusTokens.xl)
+            val shape = RoundedCornerShape(RadiusTokens.lg)
             Column(
                 Modifier
                     .padding(horizontal = 24.dp)

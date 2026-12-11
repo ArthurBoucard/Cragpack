@@ -68,7 +68,7 @@ fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = 2.dp) = drawBehi
 fun CtCard(
     modifier: Modifier = Modifier,
     todo: Boolean = false,
-    radius: Dp = RadiusTokens.lg,
+    radius: Dp = RadiusTokens.md,
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     content: @Composable BoxScope.() -> Unit,
@@ -93,7 +93,7 @@ fun CtCard(
 @Composable
 fun PhotoSurface(
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(RadiusTokens.xl),
+    shape: Shape = RoundedCornerShape(RadiusTokens.lg),
     onClick: (() -> Unit)? = null,
     imagePath: String? = null,
     content: @Composable BoxScope.() -> Unit = {},
@@ -196,7 +196,7 @@ fun EmptyState(
     icon: LucideIcon? = null,
     action: (@Composable () -> Unit)? = null,
 ) {
-    Box(modifier.dashedBorder(CragpackTheme.colors.ink, RadiusTokens.lg).padding(24.dp), contentAlignment = Alignment.Center) {
+    Box(modifier.dashedBorder(CragpackTheme.colors.ink, RadiusTokens.md).padding(24.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(14.dp)) {
             icon?.let { CtIcon(it, null) }
             CtText(title, style = CragpackTheme.type.h3, textAlign = TextAlign.Center)
@@ -210,7 +210,7 @@ fun EmptyState(
 @Composable
 fun ErrorRow(text: String, modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null) {
     Row(
-        modifier.fillMaxWidth().dashedBorder(CragpackTheme.colors.ink, RadiusTokens.lg).padding(horizontal = 18.dp, vertical = 14.dp),
+        modifier.fillMaxWidth().dashedBorder(CragpackTheme.colors.ink, RadiusTokens.md).padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
