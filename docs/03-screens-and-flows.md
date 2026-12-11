@@ -5,6 +5,8 @@ There are 31 screens, grouped into 11 flows. `design/flows-overview.png` shows t
 - `design/screens/dark/NN-name.png`
 - `design/screens/sunlight/NN-name.png`
 
+Screens 01–06 and 23 show the current look (Direction C, `docs/04-design-system.md`). All the others are **layout only**: they come from the first design, so follow their layout and content but build their look from docs/04. `design/flows-overview.png` is layout only too.
+
 Screen numbers are IDs, not an order. The device frame is 390×844 pt (iPhone 14 size), with a 47 pt status-bar inset at the top and 34 pt at the bottom.
 
 ## Navigation model
