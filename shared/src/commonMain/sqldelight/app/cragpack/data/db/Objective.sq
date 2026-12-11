@@ -108,7 +108,7 @@ setInterest:
 INSERT OR REPLACE INTO interest (objective_id, user_id, updated_at, deleted_at) VALUES (?, ?, ?, ?);
 
 selectBeta:
-SELECT b.id, b.type, b.url, b.text, b.created_by, coalesce(u.name, '') AS author_name, coalesce(m.color_index, 1) AS color_index, c.local_path
+SELECT b.id, b.type, b.url, b.text, b.duration_sec, b.created_by, coalesce(u.name, '') AS author_name, coalesce(m.color_index, 1) AS color_index, c.local_path
 FROM beta_item b
 JOIN objective o ON o.id = b.objective_id
 LEFT JOIN user u ON u.id = b.created_by
@@ -118,8 +118,8 @@ WHERE b.objective_id = ? AND b.deleted_at IS NULL
 ORDER BY b.created_at;
 
 insertBeta:
-INSERT INTO beta_item (id, objective_id, type, media_id, url, text, created_by, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO beta_item (id, objective_id, type, media_id, url, text, duration_sec, created_by, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 updateBetaText:
 UPDATE beta_item SET text = :text, updated_at = :now WHERE id = :id;

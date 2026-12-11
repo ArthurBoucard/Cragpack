@@ -130,8 +130,8 @@ class TripSettingsViewModel(private val graph: AppGraph, private val tripId: Str
     fun changeDates(start: LocalDate, end: LocalDate) = write { graph.trips.changeDates(tripId, start, end) }
 
     fun setCover(file: PlatformFile) = viewModelScope.launch(Dispatchers.IO) {
-        // ponytail: a failed copy is dropped silently (the original stays in the gallery), as for beta.
-        runCatching { MediaFiles.import(file, isVideo = false) }.onSuccess {
+        // ponytail: a cover that can't be read is dropped silently (the original stays in the gallery); beta shows why.
+        runCatching { MediaFiles.import(file, MediaFiles.Kind.Photo) }.onSuccess {
             graph.trips.setCover(tripId, it.id, it.mime, it.bytes, it.localPath)
         }
     }

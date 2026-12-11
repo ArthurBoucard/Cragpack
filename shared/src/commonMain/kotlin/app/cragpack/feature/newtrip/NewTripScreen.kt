@@ -70,7 +70,7 @@ class NewTripViewModel(private val graph: AppGraph) : ViewModel() {
 
     // ponytail: a cover picked and then abandoned (form closed) leaves its copy in app storage; clean up with Storage management.
     fun pickCover(file: PlatformFile) = viewModelScope.launch {
-        runCatching { withContext(Dispatchers.IO) { MediaFiles.import(file, isVideo = false) } }.onSuccess { form = form.copy(cover = it) }
+        runCatching { withContext(Dispatchers.IO) { MediaFiles.import(file, MediaFiles.Kind.Photo) } }.onSuccess { form = form.copy(cover = it) }
     }
 
     /** Returns the new trip's id. */

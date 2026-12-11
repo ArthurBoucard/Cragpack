@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -96,5 +97,28 @@ fun SegmentedProgress(fraction: Float, modifier: Modifier = Modifier) {
         }
         ticks(c.surface2)
         clipRect(right = size.width * fraction.coerceIn(0f, 1f)) { ticks(c.accent) }
+    }
+}
+
+/**
+ * A dashed notice row (screen 18's "storage full" row): [icon], a line of text, and an optional action
+ * ("Retry", "Free up", "OK") on the right. For what needs the climber's eye but isn't a dialog.
+ */
+@Composable
+fun NoticeRow(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: LucideIcon = LucideIcon.TriangleAlert,
+    actionLabel: String? = null,
+    onAction: () -> Unit = {},
+) = CtCard(modifier.fillMaxWidth(), todo = true) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        CtIcon(icon, null, size = IconTokens.sizeSm)
+        CtText(text, Modifier.weight(1f), style = CragpackTheme.type.body.copy(fontWeight = FontWeight.SemiBold))
+        if (actionLabel != null) CtButton(actionLabel, onAction, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm)
     }
 }

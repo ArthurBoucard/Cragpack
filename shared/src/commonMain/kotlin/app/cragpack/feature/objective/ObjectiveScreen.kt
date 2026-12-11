@@ -81,6 +81,8 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import app.cragpack.designsystem.component.NoticeRow
 
 class ObjectiveViewModel(private val graph: AppGraph, private val id: String) : ViewModel() {
     /** null while loading, and once deleted. */
@@ -119,10 +121,32 @@ class ObjectiveViewModel(private val graph: AppGraph, private val id: String) : 
     fun deleteBeta(betaId: String) = write { deleteBeta(betaId) }
     fun addYoutube(url: String) = write { addYoutube(id, url) }
 
+    /** A video being compressed (0..1): a tile at the end of the strip. */
+    var compressing by mutableStateOf<Float?>(null)
+        private set
+    /** Why the last picked file couldn't be added; shown under the strip until dismissed. */
+    var refused by mutableStateOf<String?>(null)
+
+    /** ponytail: if the app is killed while a video compresses, it's dropped; pick it again. */
     fun addFile(file: PlatformFile, type: BetaType) = viewModelScope.launch(Dispatchers.IO) {
-        // ponytail: a failed copy is dropped silently (the original stays in the gallery); show it once the upload queue (Phase 3) has an error row.
-        runCatching { MediaFiles.import(file, isVideo = type == BetaType.Video) }.onSuccess {
-            graph.objectives.addMedia(id, type, it.id, it.mime, it.bytes, it.localPath)
+        val kind = when (type) {
+            BetaType.Video -> MediaFiles.Kind.Video
+            BetaType.Topo -> MediaFiles.Kind.Topo
+            else -> MediaFiles.Kind.Photo
+        }
+        refused = null
+        if (kind == MediaFiles.Kind.Video) compressing = 0f
+        try {
+            val it = MediaFiles.import(file, kind) { p -> compressing = p }
+            graph.objectives.addMedia(id, type, it.id, it.mime, it.bytes, it.localPath, it.durationSec)
+        } catch (e: MediaFiles.Refused) {
+            refused = e.message
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            refused = "Couldn't add that file."
+        } finally {
+            compressing = null
         }
     }
 
@@ -261,7 +285,9 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
                         onlineOnly = b.type == BetaType.Youtube,
                     )
                 }
+                vm.compressing?.let { p -> item { BetaThumb("Compressing ${(p * 100).toInt()}%", onClick = null, icon = LucideIcon.Video) } }
             }
+            vm.refused?.let { NoticeRow(it, Modifier.padding(horizontal = SizeTokens.edge), actionLabel = "OK", onAction = { vm.refused = null }) }
             }
             val notes = detail.beta.filter { it.type == BetaType.Note }
             if (notes.isNotEmpty()) Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -293,7 +319,7 @@ private fun Beta.toMediaItem(frame: String?, mine: Boolean): MediaItem {
     val path = localPath?.let(MediaFiles::absolute)
     val by = author.name.ifBlank { null }
     return when (type) {
-        BetaType.Video -> MediaItem(id, "Video", frame, video = path, author = by, authorColor = author.colorIndex, deletable = mine)
+        BetaType.Video -> MediaItem(id, durationSec?.let { "Video · ${it / 60}:${(it % 60).toString().padStart(2, '0')}" } ?: "Video", frame, video = path, author = by, authorColor = author.colorIndex, deletable = mine)
         BetaType.Youtube -> {
             val u = url.orEmpty()
             MediaItem(id, "YouTube", youtubeThumbnail(u), link = if (u.startsWith("http")) u else "https://$u", author = by, authorColor = author.colorIndex, deletable = mine)

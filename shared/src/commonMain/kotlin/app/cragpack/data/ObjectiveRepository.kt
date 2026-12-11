@@ -36,7 +36,15 @@ data class Objective(
 )
 
 /** [localPath] is relative to the app's files folder (see [MediaFiles]); null for notes and YouTube links. [author]'s id is who added it. */
-data class Beta(val id: String, val type: BetaType, val url: String?, val text: String?, val author: Person, val localPath: String?)
+data class Beta(
+    val id: String,
+    val type: BetaType,
+    val url: String?,
+    val text: String?,
+    val author: Person,
+    val localPath: String?,
+    val durationSec: Int? = null,
+)
 
 data class ObjectiveDetail(val objective: Objective, val beta: List<Beta>)
 
@@ -112,20 +120,22 @@ class ObjectiveRepository internal constructor(
         insertBeta(objectiveId, BetaType.Youtube, url = url.trim())
     }
 
-    /** Records a file already copied to [localPath] by [MediaFiles]. It stays queued for upload until accounts exist. */
-    fun addMedia(objectiveId: String, type: BetaType, mediaId: String, mime: String, bytes: Long, localPath: String) {
+    /** Records a file already copied to [localPath] by [MediaFiles]; [durationSec] for a video. */
+    fun addMedia(objectiveId: String, type: BetaType, mediaId: String, mime: String, bytes: Long, localPath: String, durationSec: Int? = null) {
         require(type == BetaType.Photo || type == BetaType.Video || type == BetaType.Topo) { "$type has no file" }
         val t = now()
         db.transaction {
             q.insertMedia(mediaId, myId, mime, bytes, t, t)
             q.insertMediaCache(mediaId, localPath, bytes)
-            insertBeta(objectiveId, type, mediaId = mediaId)
+            insertBeta(objectiveId, type, mediaId = mediaId, durationSec = durationSec)
         }
     }
 
-    private fun insertBeta(objectiveId: String, type: BetaType, mediaId: String? = null, url: String? = null, text: String? = null) {
+    private fun insertBeta(
+        objectiveId: String, type: BetaType, mediaId: String? = null, url: String? = null, text: String? = null, durationSec: Int? = null,
+    ) {
         val t = now()
-        q.insertBeta(newId(), objectiveId, type.name.lowercase(), mediaId, url, text, myId, t, t)
+        q.insertBeta(newId(), objectiveId, type.name.lowercase(), mediaId, url, text, durationSec?.toLong(), myId, t, t)
     }
 
     private fun observeWanters(tripId: String): Flow<Map<String, List<Person>>> =
@@ -141,6 +151,7 @@ class ObjectiveRepository internal constructor(
                     type = BetaType.entries.first { t -> t.name.equals(it.type, ignoreCase = true) },
                     url = it.url,
                     text = it.text,
+                    durationSec = it.duration_sec?.toInt(),
                     author = Person(it.created_by, it.author_name, it.color_index.toInt()),
                     localPath = it.local_path,
                 )

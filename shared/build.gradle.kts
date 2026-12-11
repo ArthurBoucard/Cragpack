@@ -49,6 +49,8 @@ kotlin {
             implementation(libs.androidx.credentials)
             implementation(libs.androidx.credentials.play)
             implementation(libs.googleid)
+            implementation(libs.media3.transformer)
+            implementation(libs.media3.effect)
         }
         iosMain.dependencies {
             implementation(libs.sqldelight.native)
