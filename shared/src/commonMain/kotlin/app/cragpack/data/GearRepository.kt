@@ -3,6 +3,7 @@ package app.cragpack.data
 import app.cash.sqldelight.coroutines.asFlow
 import app.cash.sqldelight.coroutines.mapToList
 import app.cragpack.data.db.CragpackDb
+import app.cragpack.domain.gear.GearKind
 import app.cragpack.domain.trip.Person
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -17,6 +18,7 @@ data class Bringer(val person: Person, val quantity: Int)
 data class GearItem(
     val id: String,
     val name: String,
+    val kind: GearKind,
     val needed: Int,
     /** The day it's for; null = the whole trip. */
     val dayId: String?,
@@ -47,20 +49,20 @@ class GearRepository internal constructor(
         items.map {
             val bringers = byItem[it.id].orEmpty()
             GearItem(
-                it.id, it.name, it.quantity_needed.toInt(), it.day_id, it.day_date?.let(LocalDate::parse),
+                it.id, it.name, GearKind.of(it.kind), it.quantity_needed.toInt(), it.day_id, it.day_date?.let(LocalDate::parse),
                 bringers, bringers.firstOrNull { b -> b.person.id == myId }?.quantity ?: 0,
             )
         }
     }
 
     /** Adds an item; with [iBringIt] you bring all of it. Returns the new item's id. */
-    fun add(tripId: String, name: String, needed: Int, dayId: String?, iBringIt: Boolean): String {
+    fun add(tripId: String, name: String, needed: Int, dayId: String?, iBringIt: Boolean, kind: GearKind = GearKind.Other): String {
         require(name.isNotBlank()) { "Gear needs a name" }
         require(needed >= 1) { "Needed must be at least 1" }
         val id = newId()
         val t = now()
         db.transaction {
-            q.insertItem(id, tripId, name.trim(), needed.toLong(), dayId, myId, t, t)
+            q.insertItem(id, tripId, name.trim(), kind.name, needed.toLong(), dayId, myId, t, t)
             if (iBringIt) setMine(id, needed)
         }
         return id

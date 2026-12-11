@@ -1,5 +1,6 @@
 package app.cragpack.data
 
+import app.cragpack.domain.gear.GearKind
 import app.cragpack.feature.gear.GearUi
 import app.cragpack.feature.gear.shown
 import kotlinx.coroutines.flow.first
@@ -16,6 +17,15 @@ class GearRepositoryTest {
 
     private suspend fun items() = gear.observeGear(tripId).first()
     private suspend fun stats() = graph.trips.observeTrip(tripId).first()!!.stats
+
+    @Test
+    fun kindIsKeptAndAnUnknownOneReadsAsOther() = runTest {
+        gear.add(tripId, "Crash pads", 3, null, false, GearKind.CrashPad)
+        gear.add(tripId, "Stove", 1, null, false)
+        assertEquals(listOf(GearKind.CrashPad, GearKind.Other), items().map { it.kind })
+        assertEquals(GearKind.Other, GearKind.of("Hangboard")) // a newer app's kind
+        assertEquals(GearKind.Other, GearKind.of(null)) // an older app's item
+    }
 
     @Test
     fun bringOneFillsTheGapAndClaimsMayGoOver() = runTest {

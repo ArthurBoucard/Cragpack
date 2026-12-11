@@ -112,7 +112,7 @@ Each texture has one place. Nowhere else.
   - 16 rings, k = 1..16, base radius (6 + 15k)·scale. Each ring has 91 points over θ: r = base · (1 + Σ a·sin(iθ + p + 0.05k)), x = cx + 1.4·r·cos θ, y = cy + r·sin θ.
   - Every 4th ring is an index line: `bannerLine` at 26%, 1.5 wide. The others are 13%, 1 wide.
   - Title, grade tag and sector sit on the banner exactly as they would on a photo.
-- **Pegboard dots, only behind the Gear board.** `peg` ground with `pegDot` holes. Gear tags hang on it and keep their hook hole.
+- **Pegboard dots, only behind the Gear board.** `Modifier.pegboard()`: `peg` ground with `pegDot` holes on an 18 grid, ink rule on top, edge to edge. Gear tags hang on it and keep their hook hole.
 
 ## Dock
 
@@ -122,7 +122,9 @@ Each texture has one place. Nowhere else.
 
 ## Gear kinds
 
-Quick-add kinds, each with its icon: crashpad, brush, chalk bag, tape, quickdraws, cams, rope, helmet, first aid, guidebook. Plus "Other" with a free-form name (tag icon). Personal gear (harness, shoes) is left out.
+Quick-add kinds, each with its icon: crashpad, brush, chalk bag, tape, quickdraws (tile label "Draws", so it fits on 360dp), cams, rope, helmet, first aid, guidebook. Plus "Other" with a free-form name (tag icon, dashed tile). Personal gear (harness, shoes) is left out.
+
+Add gear shows them as a 4-column `CtOption` grid above the name. Picking one fills the name with its default ("Crash pads") unless the user typed their own. The button reads "Add 3 crash pads".
 
 ## Components
 
@@ -145,6 +147,8 @@ Quick-add kinds, each with its icon: crashpad, brush, chalk bag, tape, quickdraw
 | `Avatar`, `AvatarStack` | circles 26 / 36 / 40 / 52; overlap −10 with a `ring` |
 | `ListRow` | no box, hairline rule below; leading (grade tag, avatar, qty, icon), title + meta, trailing action; `todo` = dashed box |
 | Projects row | square grade tag, name, sector, avatar stack of who wants it |
+| `CtOption` | big choice tile, radius md, icon over a caps `tab` label; `selected` = ink fill, `todo` = dashed (Add beta types, gear kinds) |
+| `GearTag` | 140 high, radius md, hook hole at the top; kind icon, mono claimed/needed, name, then Bring 1 or who brings it; `raised` when complete, dashed on `peg` while missing. Two per row on the pegboard |
 | `StatTile` | radius md, caps label on top, mono number at the bottom |
 | `QuantityBox` | 2/3 in mono on `surface2` |
 | `PhotoSurface` | radius lg, always dark, scrim at the bottom; contour banner when there's no photo |

@@ -91,7 +91,7 @@ internal val syncTables = listOf(
     ),
     SyncTable(
         "gear_item", listOf("id"),
-        cols("id" to text, "trip_id" to text, "name" to text, "quantity_needed" to int, "day_id" to text, "created_by" to text, *stamps()),
+        cols("id" to text, "trip_id" to text, "name" to text, "kind" to text, "quantity_needed" to int, "day_id" to text, "created_by" to text, *stamps()),
     ),
     SyncTable("gear_claim", listOf("gear_item_id", "user_id"), cols("gear_item_id" to text, "user_id" to text, "quantity" to int, *stamps(created = false))),
     SyncTable(

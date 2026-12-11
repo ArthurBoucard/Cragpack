@@ -37,6 +37,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
@@ -165,15 +166,42 @@ fun CtRadioRow(
     }
 }
 
-/** `.opt` — a big choice button with an icon over its label (Add beta: Video, Photo, Topo, Note). */
+/**
+ * `.opt` — a big choice button with an icon over its caps label (Add beta: Video, Photo, Topo, Note; Add gear's kinds).
+ * [selected] fills it with ink; [todo] dashes it (Other: you'll name it yourself).
+ */
 @Composable
-fun CtOption(label: String, icon: LucideIcon, onClick: () -> Unit, modifier: Modifier = Modifier) =
-    CtCard(modifier.height(84.dp), onClick = onClick) {
-        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
-            CtIcon(icon, null)
-            CtText(label, Modifier.padding(top = 6.dp), style = CragpackTheme.type.tab, maxLines = 1)
-        }
+fun CtOption(
+    label: String,
+    icon: LucideIcon,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    todo: Boolean = false,
+) {
+    val c = CragpackTheme.colors
+    val shape = RoundedCornerShape(RadiusTokens.md)
+    val fg = if (selected) c.onSolid else c.ink
+    Column(
+        modifier
+            .height(84.dp)
+            .ctClickable(true, Role.Button, shape, onClick)
+            .semantics { this.selected = selected }
+            .then(
+                when {
+                    selected -> Modifier.clip(shape).background(c.solid)
+                    todo -> Modifier.dashedBorder(c.ink, RadiusTokens.md)
+                    else -> Modifier.outline(c.ink, shape)
+                },
+            )
+            .padding(horizontal = 4.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        CtIcon(icon, null, tint = fg)
+        CtText(label, Modifier.padding(top = 6.dp), style = CragpackTheme.type.tab.copy(letterSpacing = 0.em), color = fg, maxLines = 1)
     }
+}
 
 /** `.switch` in a form row — a label with an on/off switch (square, accent when on), a rule below. The whole row toggles. */
 @Composable

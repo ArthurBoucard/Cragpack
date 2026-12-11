@@ -2,7 +2,10 @@ package app.cragpack.feature.gear
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -26,6 +29,7 @@ import androidx.lifecycle.viewModelScope
 import app.cragpack.data.AppGraph
 import app.cragpack.data.GearItem
 import app.cragpack.data.PlanDay
+import app.cragpack.designsystem.component.AvatarSize
 import app.cragpack.designsystem.component.AvatarStack
 import app.cragpack.designsystem.component.ChipRow
 import app.cragpack.designsystem.component.CtBottomSheet
@@ -35,13 +39,14 @@ import app.cragpack.designsystem.component.CtButtonStyle
 import app.cragpack.designsystem.component.CtChip
 import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtIconButtonStyle
+import app.cragpack.designsystem.component.CtOption
 import app.cragpack.designsystem.component.CtStepperRow
 import app.cragpack.designsystem.component.CtSwitchRow
 import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.CtTextField
 import app.cragpack.designsystem.component.EmptyState
-import app.cragpack.designsystem.component.ListRow
-import app.cragpack.designsystem.component.QuantityBox
+import app.cragpack.designsystem.component.GearTag
+import app.cragpack.designsystem.component.pegboard
 import app.cragpack.feature.LocalSyncStatus
 import app.cragpack.designsystem.component.SyncStatusPill
 import app.cragpack.designsystem.component.TopBar
@@ -49,6 +54,7 @@ import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.SizeTokens
 import app.cragpack.domain.format.formatWeekday
+import app.cragpack.domain.gear.GearKind
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.SharingStarted
@@ -82,8 +88,8 @@ class GearViewModel(private val graph: AppGraph, private val tripId: String) : V
     var dayFilter by mutableStateOf<String?>(null)
     var sheet by mutableStateOf<GearSheet?>(null)
 
-    fun add(name: String, needed: Int, dayId: String?, iBringIt: Boolean) =
-        write { graph.gear.add(tripId, name, needed, dayId, iBringIt) }
+    fun add(kind: GearKind, name: String, needed: Int, dayId: String?, iBringIt: Boolean) =
+        write { graph.gear.add(tripId, name, needed, dayId, iBringIt, kind) }
     fun changeMine(id: String, delta: Int) = write { graph.gear.changeMine(id, delta) }
     fun changeNeeded(id: String, delta: Int) = write { graph.gear.changeNeeded(id, delta) }
     fun delete(id: String) = write { graph.gear.delete(id) }
@@ -97,21 +103,23 @@ fun GearTab(vm: GearViewModel, bottom: PaddingValues, onBack: () -> Unit) {
     val ui by vm.state.collectAsStateWithLifecycle()
     LazyColumn(
         Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(start = SizeTokens.edge, end = SizeTokens.edge, bottom = bottom.calculateBottomPadding()),
+        contentPadding = PaddingValues(bottom = bottom.calculateBottomPadding()),
         verticalArrangement = Arrangement.spacedBy(SizeTokens.gap),
     ) {
+        val edge = Modifier.padding(horizontal = SizeTokens.edge)
         item {
             TopBar(
+                modifier = edge,
                 leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
                 center = { SyncStatusPill(LocalSyncStatus.current) },
                 trailing = { CtIconButton(LucideIcon.Plus, "Add gear", { vm.sheet = GearSheet.Add }, style = CtIconButtonStyle.Accent) },
             )
         }
-        item { CtText("Gear", Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
+        item { CtText("Gear", edge.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
         val state = ui ?: return@LazyColumn
         if (state.items.isEmpty()) {
             item {
-                EmptyState("No gear yet", Modifier.fillMaxWidth().padding(top = 8.dp).height(320.dp)) {
+                EmptyState("No gear yet", edge.fillMaxWidth().padding(top = 8.dp).height(320.dp)) {
                     CtButton("Add gear", { vm.sheet = GearSheet.Add }, icon = LucideIcon.Plus)
                 }
             }
@@ -121,25 +129,47 @@ fun GearTab(vm: GearViewModel, bottom: PaddingValues, onBack: () -> Unit) {
         val filter = vm.dayFilter?.takeIf { id -> state.filterDays.any { it.id == id } }
         if (state.filterDays.isNotEmpty()) {
             item {
-                DayChips(state.filterDays, filter, { vm.dayFilter = it }, Modifier.padding(top = 6.dp, bottom = 4.dp))
+                DayChips(state.filterDays, filter, { vm.dayFilter = it }, edge.padding(top = 6.dp, bottom = 4.dp))
             }
         }
-        items(state.shown(filter), key = { it.id }) { g -> GearRow(g, { vm.sheet = GearSheet.Item(g.id) }, { vm.changeMine(g.id, +1) }) }
+        // The board: tags two by two on the pegboard, edge to edge.
+        item {
+            Column(
+                Modifier.fillMaxWidth().pegboard().padding(SizeTokens.edge),
+                verticalArrangement = Arrangement.spacedBy(SizeTokens.gap),
+            ) {
+                state.shown(filter).chunked(2).forEach { pair ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
+                        pair.forEach { g -> Tag(g, { vm.sheet = GearSheet.Item(g.id) }, { vm.changeMine(g.id, +1) }, Modifier.weight(1f)) }
+                        if (pair.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+            }
+        }
     }
 }
 
-/** Rule 2: a dashed row while something is missing, with the one-tap "Bring 1". */
+/** Rule 3: dashed while something is missing, with the one-tap "Bring 1"; then who brings it. */
 @Composable
-private fun GearRow(g: GearItem, onClick: () -> Unit, onBringOne: () -> Unit) = ListRow(
-    g.name,
-    todo = g.missing > 0,
-    onClick = onClick,
-    leading = { QuantityBox("${g.claimed}/${g.needed}") },
-    trailing = {
-        if (g.bringers.isNotEmpty()) AvatarStack(g.bringers.map { it.person.name to it.person.colorIndex })
+private fun Tag(g: GearItem, onClick: () -> Unit, onBringOne: () -> Unit, modifier: Modifier) =
+    GearTag(g.name, g.kind.icon, g.claimed, g.needed, onClick, modifier) {
         if (g.missing > 0) CtButton("Bring 1", onBringOne, style = CtButtonStyle.Accent, size = CtButtonSize.Sm)
-    },
-)
+        else AvatarStack(g.bringers.map { it.person.name to it.person.colorIndex }, size = AvatarSize.Sm)
+    }
+
+internal val GearKind.icon: LucideIcon get() = when (this) {
+    GearKind.CrashPad -> LucideIcon.Crashpad
+    GearKind.Brush -> LucideIcon.Brush
+    GearKind.Chalk -> LucideIcon.ChalkBag
+    GearKind.Tape -> LucideIcon.Tape
+    GearKind.Rope -> LucideIcon.Rope
+    GearKind.Quickdraws -> LucideIcon.Quickdraw
+    GearKind.Cams -> LucideIcon.Cam
+    GearKind.Helmet -> LucideIcon.Helmet
+    GearKind.FirstAid -> LucideIcon.BriefcaseMedical
+    GearKind.Guidebook -> LucideIcon.BookOpen
+    GearKind.Other -> LucideIcon.Tag
+}
 
 /** "Whole trip" (null) or one day. Wraps onto more lines on long trips. */
 @Composable
@@ -156,21 +186,39 @@ fun BoxScope.GearSheets(vm: GearViewModel) {
     val sheet = vm.sheet
     val close = { vm.sheet = null }
 
-    // Add gear (23)
+    // Add gear (23): pick a kind, its name comes along; Other is named by hand.
+    var kind by rememberSaveable(sheet == GearSheet.Add) { mutableStateOf<GearKind?>(null) }
     var name by rememberSaveable(sheet == GearSheet.Add) { mutableStateOf("") }
     var needed by rememberSaveable(sheet == GearSheet.Add) { mutableIntStateOf(1) }
     var forDay by rememberSaveable(sheet == GearSheet.Add) { mutableStateOf(vm.dayFilter) }
     var iBringIt by rememberSaveable(sheet == GearSheet.Add) { mutableStateOf(true) }
     CtBottomSheet(sheet == GearSheet.Add, "Add gear", close) {
+        GearKind.entries.chunked(4).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                row.forEach { k ->
+                    CtOption(
+                        k.label, k.icon,
+                        {
+                            // A name the user typed stays; a kind's own default follows the pick.
+                            if (name.isBlank() || name == kind?.defaultName) name = k.defaultName
+                            kind = k
+                        },
+                        Modifier.weight(1f), selected = kind == k, todo = k == GearKind.Other,
+                    )
+                }
+                repeat(4 - row.size) { Spacer(Modifier.weight(1f)) }
+            }
+        }
         CtTextField(
-            name, { name = it }, "Item", placeholder = "e.g. Crash pads",
+            name, { name = it }, "Name", placeholder = "e.g. Crash pads",
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         )
         CtStepperRow("Needed", needed, { needed = (needed + it).coerceIn(1, 99) }, range = 1..99)
         DayChips(ui?.days.orEmpty(), forDay, { forDay = it })
-        CtSwitchRow("I'll bring it", iBringIt, { iBringIt = it })
+        CtSwitchRow("I'll bring them", iBringIt, { iBringIt = it })
         CtButton(
-            "Add", { vm.add(name, needed, forDay, iBringIt); close() },
+            if (name.isBlank()) "Add" else "Add $needed ${name.trim()}",
+            { vm.add(kind ?: GearKind.Other, name, needed, forDay, iBringIt); close() },
             style = CtButtonStyle.Accent, size = CtButtonSize.Wide, icon = LucideIcon.Plus, enabled = name.isNotBlank(),
         )
     }

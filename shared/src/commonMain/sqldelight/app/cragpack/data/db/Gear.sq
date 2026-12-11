@@ -2,6 +2,7 @@ CREATE TABLE gear_item (
     id TEXT NOT NULL PRIMARY KEY,
     trip_id TEXT NOT NULL,
     name TEXT NOT NULL,
+    kind TEXT,                    -- GearKind name; null or unknown = Other
     quantity_needed INTEGER NOT NULL,
     day_id TEXT,                  -- null = whole trip
     created_by TEXT NOT NULL,
@@ -22,7 +23,7 @@ CREATE TABLE gear_claim (
 
 -- The gear board: each item with its day (null = whole trip), in the order it was added.
 selectItems:
-SELECT g.id, g.name, g.quantity_needed, g.day_id, d.date AS day_date
+SELECT g.id, g.name, g.kind, g.quantity_needed, g.day_id, d.date AS day_date
 FROM gear_item g LEFT JOIN day d ON d.id = g.day_id
 WHERE g.trip_id = ? AND g.deleted_at IS NULL
 ORDER BY g.created_at;
@@ -38,8 +39,8 @@ WHERE g.trip_id = ? AND c.deleted_at IS NULL AND c.quantity > 0
 ORDER BY m.joined_at;
 
 insertItem:
-INSERT INTO gear_item (id, trip_id, name, quantity_needed, day_id, created_by, created_at, updated_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO gear_item (id, trip_id, name, kind, quantity_needed, day_id, created_by, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 setNeeded:
 UPDATE gear_item SET quantity_needed = ?, updated_at = ? WHERE id = ?;
