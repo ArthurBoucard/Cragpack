@@ -30,16 +30,14 @@ import app.cragpack.data.AppGraph
 import app.cragpack.data.MediaFiles
 import app.cragpack.data.PlannedDay
 import app.cragpack.data.TripDetail
-import app.cragpack.designsystem.component.AvatarSize
 import app.cragpack.designsystem.component.AvatarStack
-import app.cragpack.designsystem.component.BigNumber
-import app.cragpack.designsystem.component.CtCard
 import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtScreen
 import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.LightStatusBarIcons
 import app.cragpack.designsystem.component.NowBadge
 import app.cragpack.designsystem.component.PhotoSurface
+import app.cragpack.designsystem.component.SectionHeader
 import app.cragpack.designsystem.component.SegmentedProgress
 import app.cragpack.designsystem.component.StatTile
 import app.cragpack.feature.LocalSyncStatus
@@ -154,23 +152,25 @@ private fun Overview(
                     center = { SyncStatusPill(LocalSyncStatus.current) },
                     trailing = { CtIconButton(LucideIcon.EllipsisVertical, "Trip settings", onSettings) },
                 )
-                Spacer(Modifier.height(120.dp))
-                if (ui.timing is TripTiming.Now) NowBadge("Day ${ui.timing.day}/${ui.timing.days}", Modifier.padding(bottom = 12.dp))
+                Spacer(Modifier.height(32.dp))
+                if (ui.timing is TripTiming.Now) NowBadge("Now · day ${ui.timing.day}/${ui.timing.days}", Modifier.padding(bottom = 10.dp))
                 CtText(trip.name, style = CragpackTheme.type.titleXl)
                 val place = listOf(trip.crag, formatDateRange(trip.start, trip.end)).filter { it.isNotBlank() }.joinToString(" · ")
-                CtText(place, Modifier.padding(top = 8.dp, bottom = 16.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AvatarStack(crew.map { it.name to it.colorIndex }, size = AvatarSize.Xl, onClick = onCrew)
-                    CtIconButton(LucideIcon.Plus, "Invite", onInvite, style = CtIconButtonStyle.On)
+                CtText(place, Modifier.padding(top = 4.dp, bottom = 12.dp), color = CragpackTheme.colors.ink2)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AvatarStack(crew.map { it.name to it.colorIndex }, onClick = onCrew)
+                    CtIconButton(LucideIcon.Plus, "Invite", onInvite, style = CtIconButtonStyle.Todo)
                 }
             }
         }
         Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-            CtCard(Modifier.fillMaxWidth(), onClick = { onTab(4) }) {
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    BigNumber("${stats.sent}", "/${stats.objectives} sent", xl = true)
-                    SegmentedProgress(if (stats.objectives == 0) 0f else stats.sent.toFloat() / stats.objectives)
+            SectionHeader("Sent", Modifier.padding(top = 6.dp), note = "objectives with a send")
+            Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row {
+                    CtText("${stats.sent}", style = CragpackTheme.type.bigXl, maxLines = 1)
+                    CtText("/${stats.objectives}", style = CragpackTheme.type.bigXl, color = CragpackTheme.colors.ink2, maxLines = 1)
                 }
+                SegmentedProgress(if (stats.objectives == 0) 0f else stats.sent.toFloat() / stats.objectives, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
                 val (label, value) = when (val t = ui.timing) {

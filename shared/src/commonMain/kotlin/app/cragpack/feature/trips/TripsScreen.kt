@@ -49,6 +49,7 @@ import app.cragpack.designsystem.component.EmptyState
 import app.cragpack.designsystem.component.ListRow
 import app.cragpack.designsystem.component.NowBadge
 import app.cragpack.designsystem.component.PhotoSurface
+import app.cragpack.designsystem.component.SectionHeader
 import app.cragpack.feature.LocalSyncStatus
 import app.cragpack.designsystem.component.SyncStatusPill
 import app.cragpack.designsystem.component.TopBar
@@ -119,7 +120,7 @@ fun TripsScreen(
     ) { bottom ->
         LazyColumn(
             contentPadding = PaddingValues(start = SizeTokens.edge, end = SizeTokens.edge, bottom = bottom.calculateBottomPadding()),
-            verticalArrangement = Arrangement.spacedBy(SizeTokens.gap * 2),
+            verticalArrangement = Arrangement.spacedBy(SizeTokens.gap),
         ) {
             item {
                 TopBar(
@@ -137,17 +138,21 @@ fun TripsScreen(
                         CtButton("Paste invite link", { pasting = true }, style = CtButtonStyle.Ghost, icon = LucideIcon.Link)
                     }
                 }
-                else -> items(list, key = { it.id }) { trip ->
-                    when (trip.timing) {
-                        is TripTiming.Now -> NowCard(trip, trip.timing) { onOpenTrip(trip.id) }
-                        is TripTiming.Upcoming -> UpcomingCard(trip) { onOpenTrip(trip.id) }
-                        TripTiming.Past -> PastRow(trip, { onOpenTrip(trip.id) }, { onRecap(trip.id) })
-                    }
+                else -> {
+                    // Already in home order: now, upcoming, past. Upcoming and Past get a section header.
+                    val now = list.filter { it.timing is TripTiming.Now }
+                    val upcoming = list.filter { it.timing is TripTiming.Upcoming }
+                    val past = list.filter { it.timing == TripTiming.Past }
+                    items(now, key = { it.id }) { trip -> NowCard(trip, trip.timing as TripTiming.Now) { onOpenTrip(trip.id) } }
+                    if (upcoming.isNotEmpty()) item(key = "h-upcoming") { SectionHeader("Upcoming", Modifier.padding(top = 12.dp), count = upcoming.size) }
+                    items(upcoming, key = { it.id }) { trip -> UpcomingCard(trip) { onOpenTrip(trip.id) } }
+                    if (past.isNotEmpty()) item(key = "h-past") { SectionHeader("Past", Modifier.padding(top = 12.dp), count = past.size) }
+                    items(past, key = { it.id }) { trip -> PastRow(trip, { onOpenTrip(trip.id) }, { onRecap(trip.id) }) }
                 }
             }
             // Design gap: with trips already here, a link still needs somewhere to go until links open the app.
             if (!trips.isNullOrEmpty()) item {
-                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.Center) {
                     CtButton("Join a trip with a link", { pasting = true }, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm, icon = LucideIcon.Link)
                 }
             }
@@ -157,9 +162,9 @@ fun TripsScreen(
 
 @Composable
 private fun NowCard(trip: TripCardUi, now: TripTiming.Now, onClick: () -> Unit) {
-    PhotoCard(Modifier.height(290.dp), trip, onClick) {
-        NowBadge("Now · day ${now.day}/${now.days}", Modifier.align(Alignment.TopStart).padding(12.dp))
-        Column(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    PhotoCard(Modifier.height(236.dp), trip, onClick) {
+        NowBadge("Now · day ${now.day}/${now.days}", Modifier.align(Alignment.TopStart).padding(16.dp))
+        Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CtText(trip.name, style = CragpackTheme.type.h2, maxLines = 2)
             CtText(trip.place, maxLines = 1)
             AvatarStack(trip.crew.map { it.name to it.colorIndex })
@@ -170,9 +175,9 @@ private fun NowCard(trip: TripCardUi, now: TripTiming.Now, onClick: () -> Unit) 
 @Composable
 private fun UpcomingCard(trip: TripCardUi, onClick: () -> Unit) {
     // ponytail: the Download button arrives with the offline pack (Phase 3).
-    PhotoCard(Modifier.height(150.dp), trip, onClick) {
-        Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
-            CtText(trip.name, style = CragpackTheme.type.h3, maxLines = 1)
+    PhotoCard(Modifier.height(112.dp), trip, onClick) {
+        Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
+            CtText(trip.name, style = CragpackTheme.type.h2, maxLines = 1)
             CtText(trip.place, maxLines = 1)
         }
     }
@@ -185,7 +190,7 @@ private fun PastRow(trip: TripCardUi, onClick: () -> Unit, onRecap: () -> Unit) 
         meta = trip.pastLine,
         onClick = onClick,
         leading = { PhotoSurface(Modifier.size(54.dp), RoundedCornerShape(RadiusTokens.sm), imagePath = trip.cover, seed = trip.id) },
-        trailing = { CtButton("Recap", onRecap) },
+        trailing = { CtButton("Recap", onRecap, style = CtButtonStyle.Ghost) },
     )
 }
 

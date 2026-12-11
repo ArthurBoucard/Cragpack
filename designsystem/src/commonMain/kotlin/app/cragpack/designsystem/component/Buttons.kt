@@ -72,10 +72,10 @@ fun CtButton(
     }
 }
 
-enum class CtIconButtonStyle { Default, Accent, On }
+enum class CtIconButtonStyle { Default, Accent, On, Todo }
 enum class CtIconButtonSize { Md, Sm, Xl }
 
-/** `.ib` — square icon button, radius md: outlined, accent, or ink-filled when on. [contentDescription] is required. */
+/** `.ib` — square icon button, radius md: outlined, accent, ink-filled when on, dashed for something still to do (invite). [contentDescription] is required. */
 @Composable
 fun CtIconButton(
     icon: LucideIcon,
@@ -92,6 +92,7 @@ fun CtIconButton(
         CtIconButtonStyle.Default -> Color.Transparent to c.ink
         CtIconButtonStyle.Accent -> c.accent to c.onAccent
         CtIconButtonStyle.On -> c.solid to c.onSolid
+        CtIconButtonStyle.Todo -> Color.Transparent to c.ink
     }
     val box = when (size) {
         CtIconButtonSize.Md -> SizeTokens.tap
@@ -105,7 +106,13 @@ fun CtIconButton(
             .semantics { this.contentDescription = contentDescription }
             .clip(shape)
             .background(bg)
-            .then(if (style == CtIconButtonStyle.Default) Modifier.outline(c.ink, shape) else Modifier),
+            .then(
+                when (style) {
+                    CtIconButtonStyle.Default -> Modifier.outline(c.ink, shape)
+                    CtIconButtonStyle.Todo -> Modifier.dashedBorder(c.ink, RadiusTokens.md)
+                    else -> Modifier
+                },
+            ),
         contentAlignment = Alignment.Center,
     ) {
         CtIcon(icon, contentDescription = null, size = if (size == CtIconButtonSize.Xl) 28.dp else 22.dp, tint = fg)

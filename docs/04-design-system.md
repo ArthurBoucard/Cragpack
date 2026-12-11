@@ -130,7 +130,7 @@ Add gear shows them as a 4-column `CtOption` grid above the name. Picking one fi
 
 | Component | Shape and variants |
 |---|---|
-| `CtIconButton` | 1.5 ink outline, radius md; `accent` fill, `on` = ink fill; sm 44, xl 76 |
+| `CtIconButton` | 1.5 ink outline, radius md; `accent` fill, `on` = ink fill, `todo` = dashed (invite); sm 44, xl 76 |
 | `CtButton` | caps `section` label, radius md; solid, `accent`, ghost (outline), danger, danger solid; md 48, sm 40, wide 56 |
 | `CtChip`, `ChipRow` | radius sm, outline; the selected one is ink-filled |
 | `CtSegmented` | 2–4 options in one outlined box, radius md; selected = ink fill |
@@ -145,6 +145,9 @@ Add gear shows them as a 4-column `CtOption` grid above the name. Picking one fi
 | `GradeChip`, `GradeTag` | square colour tags, radius sm, grade text always shown |
 | `GradePyramid` | bars per band, length = value |
 | `Avatar`, `AvatarStack` | circles 26 / 36 / 40 / 52; overlap −10 with a `ring` |
+| `SectionHeader` | caps `section` title over a 2 ink rule; optional mono count and `label` note on the right ("Bas Cuvier  4 planned"). Starts every list section: Upcoming, Past, sectors, Beta, Notes, Crew, Sent |
+| `LabelRow` | boxless row with a caps `tab` label on the left (Want, Sent) and anything after it; hairline rule below |
+| `NoteRow` | a climber's note: avatar 26 and text, no box; your own notes open to edit |
 | `ListRow` | no box, hairline rule below; leading (grade tag, avatar, qty, icon), title + meta, trailing action; `todo` = dashed box |
 | Projects row | square grade tag, name, sector, avatar stack of who wants it |
 | `CtOption` | big choice tile, radius md, icon over a caps `tab` label; `selected` = ink fill, `todo` = dashed (Add beta types, gear kinds) |
@@ -156,7 +159,7 @@ Add gear shows them as a 4-column `CtOption` grid above the name. Picking one fi
 | `SegmentedProgress` | accent on a `surface2` track |
 | `DayTabs` | day tiles, radius sm: weekday (or Today), day number in mono, sector or Rest; share the width, scroll when they don't fit |
 | drag and drop | dashed accent slot, lifted card on `raised` tilted −3° |
-| `TrayPick` | floating unplanned tray, scrolls sideways; each item has a + |
+| `TrayPanel`, `TrayPick` | the floating unplanned tray: a `raised` panel with an ink outline and shadow, caps title + mono count, picks scrolling sideways; each pick has a + |
 | `TabDock` | see Dock; takes (label, icon) pairs |
 | `CtaDock` | slide to confirm: drag the accent knob to the far end; caps label |
 | `LogDock` | Attempt / Sent / Flash; the chosen one is accent |

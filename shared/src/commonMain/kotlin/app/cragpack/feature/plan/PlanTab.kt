@@ -9,10 +9,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -33,22 +31,20 @@ import app.cragpack.data.AppGraph
 import app.cragpack.data.Objective
 import app.cragpack.data.PlanDay
 import app.cragpack.designsystem.component.CtBottomSheet
-import app.cragpack.designsystem.component.CtButton
-import app.cragpack.designsystem.component.CtCard
 import app.cragpack.designsystem.component.CtIcon
 import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtRadioRow
 import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.DayTab
 import app.cragpack.designsystem.component.DayTabs
-import app.cragpack.designsystem.component.EmptyState
 import app.cragpack.designsystem.component.GradeChip
 import app.cragpack.designsystem.component.ListRow
-import app.cragpack.designsystem.component.PhotoSurface
 import app.cragpack.feature.LocalSyncStatus
 import app.cragpack.designsystem.component.SyncStatusPill
 import app.cragpack.designsystem.component.TopBar
 import app.cragpack.designsystem.component.TrayPick
+import app.cragpack.designsystem.component.TrayPanel
+import app.cragpack.designsystem.component.SectionHeader
 import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.SizeTokens
@@ -134,11 +130,16 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
                 state.days.indexOf(day),
                 { vm.selectedDay = state.days[it].id },
             )
-            Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, top = 14.dp), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-                DayCard(day) { onEditDay(day.id) }
-                if (day.notes.isNotBlank()) {
-                    CtCard(Modifier.fillMaxWidth()) { CtText(day.notes, Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) }
+            Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, top = 22.dp)) {
+                // The day's sector as the section; Edit day (top right) sets it.
+                val title = when {
+                    day.isRest -> "Rest day"
+                    else -> day.sector?.name ?: "No sector yet"
                 }
+                SectionHeader(title, count = items.size.takeIf { it > 0 }, note = "planned".takeIf { items.isNotEmpty() })
+                val approach = day.sector?.approach
+                if (!approach.isNullOrBlank()) CtText(approach, Modifier.padding(top = 10.dp), color = CragpackTheme.colors.ink2)
+                if (day.notes.isNotBlank()) CtText(day.notes, Modifier.padding(top = 10.dp))
                 if (items.isEmpty()) {
                     CtText(
                         if (state.unplanned.isEmpty()) "Nothing planned. Add projects first." else "Nothing planned. Tap a project below to add it.",
@@ -156,7 +157,6 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
                         local = local.toMutableList().apply { add(to, removeAt(from)) }
                         vm.reorder(moved.id, day.id, to)
                     },
-                    verticalArrangement = Arrangement.spacedBy(SizeTokens.gap),
                 ) { _, o, dragging ->
                     key(o.id) {
                         ReorderableItem {
@@ -176,51 +176,16 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
                         }
                     }
                 }
-                Spacer(Modifier.height(bottomPad + if (state.unplanned.isEmpty()) 0.dp else 64.dp))
+                Spacer(Modifier.height(bottomPad + if (state.unplanned.isEmpty()) 0.dp else 110.dp))
             }
         }
         if (state.unplanned.isNotEmpty()) {
-            Tray(state.unplanned, Modifier.align(Alignment.BottomStart).padding(bottom = bottomPad - 12.dp)) { vm.add(it, day.id) }
-        }
-    }
-}
-
-@Composable
-private fun DayCard(day: PlanDay, onEdit: () -> Unit) {
-    val sector = day.sector
-    when {
-        day.isRest || sector != null -> PhotoSurface(Modifier.fillMaxWidth(), onClick = onEdit) {
-            Column(Modifier.padding(horizontal = 20.dp, vertical = 20.dp).padding(top = 40.dp)) {
-                CtText(if (day.isRest) "Rest day" else sector!!.name, style = CragpackTheme.type.h3, maxLines = 1)
-                val line = if (day.isRest) sector?.name else sector?.approach
-                if (!line.isNullOrBlank()) CtText(line, Modifier.padding(top = 6.dp), maxLines = 2)
+            TrayPanel("Unplanned", state.unplanned.size, Modifier.align(Alignment.BottomStart).padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = bottomPad)) {
+                items(state.unplanned, key = { it.id }) { o -> TrayPick(o.name, o.grade.text(), o.grade.band, { vm.add(o.id, day.id) }) }
             }
         }
-        // Rule 2: dashed = not done yet.
-        else -> EmptyState("No sector yet", Modifier.fillMaxWidth()) { CtButton("Edit day", onEdit, icon = LucideIcon.NotebookPen) }
     }
 }
-
-@Composable
-private fun Tray(unplanned: List<Objective>, modifier: Modifier, onAdd: (String) -> Unit) {
-    LazyRow(
-        modifier.fillMaxWidth(),
-        contentPadding = PaddingValues(horizontal = SizeTokens.edge),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        item { TrayLabel("${unplanned.size} unplanned") }
-        items(unplanned, key = { it.id }) { o ->
-            TrayPick(o.name, o.grade.text(), o.grade.band, { onAdd(o.id) })
-        }
-    }
-}
-
-@Composable
-private fun TrayLabel(text: String) =
-    CtCard(Modifier.height(SizeTokens.tap)) {
-        CtText(text, Modifier.align(Alignment.Center).padding(horizontal = 16.dp), style = CragpackTheme.type.label, maxLines = 1)
-    }
 
 /** Long-press on a planned objective: move it to another day, or take it off the plan. */
 @Composable

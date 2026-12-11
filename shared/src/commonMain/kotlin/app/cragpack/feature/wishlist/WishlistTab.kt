@@ -36,6 +36,7 @@ import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.EmptyState
 import app.cragpack.designsystem.component.GradeChip
 import app.cragpack.designsystem.component.ListRow
+import app.cragpack.designsystem.component.SectionHeader
 import app.cragpack.designsystem.component.StarToggle
 import app.cragpack.feature.LocalSyncStatus
 import app.cragpack.designsystem.component.SyncStatusPill
@@ -113,7 +114,6 @@ fun WishlistTab(vm: WishlistViewModel, bottom: PaddingValues, onBack: () -> Unit
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(start = SizeTokens.edge, end = SizeTokens.edge, bottom = bottom.calculateBottomPadding()),
-        verticalArrangement = Arrangement.spacedBy(SizeTokens.gap),
     ) {
         item {
             TopBar(
@@ -124,16 +124,22 @@ fun WishlistTab(vm: WishlistViewModel, bottom: PaddingValues, onBack: () -> Unit
         }
         item { CtText("Projects", Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
         val state = state ?: return@LazyColumn
+        if (state.all.isNotEmpty()) item {
+            val sectors = state.all.mapNotNull { it.sector?.id }.distinct().size
+            val line = "${state.all.size} ${if (state.all.size == 1) "objective" else "objectives"}" +
+                if (sectors > 0) " in $sectors ${if (sectors == 1) "sector" else "sectors"}" else ""
+            CtText(line, Modifier.padding(top = 6.dp, start = 4.dp), color = CragpackTheme.colors.ink2)
+        }
         if (state.all.isEmpty()) {
             item {
-                EmptyState("No projects yet", Modifier.fillMaxWidth().padding(top = 8.dp).height(320.dp)) {
+                EmptyState("No projects yet", Modifier.fillMaxWidth().padding(top = 18.dp).height(320.dp)) {
                     CtButton("Add project", onAdd, icon = LucideIcon.Plus)
                 }
             }
             return@LazyColumn
         }
         item {
-            Row(Modifier.padding(top = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 WishlistFilter.entries.forEach { f ->
                     val chosen = if (filter == f) options(state, f, LocalGradeDisplay.current).firstOrNull { it.key == key }?.label else null
                     CtChip(chosen ?: f.label, selected = chosen != null, onClick = { vm.picking = f })
@@ -143,7 +149,7 @@ fun WishlistTab(vm: WishlistViewModel, bottom: PaddingValues, onBack: () -> Unit
         val shown = if (filter == null || key == null) state.all else state.all.filter { it.matches(filter, key) }
         if (shown.isEmpty()) {
             item {
-                EmptyState("Nothing matches", Modifier.fillMaxWidth().height(240.dp)) {
+                EmptyState("Nothing matches", Modifier.fillMaxWidth().padding(top = 16.dp).height(240.dp)) {
                     CtButton("Show all", { vm.pick(null, null) })
                 }
             }
@@ -151,14 +157,7 @@ fun WishlistTab(vm: WishlistViewModel, bottom: PaddingValues, onBack: () -> Unit
         // Grouped by sector, in the order sectors were created; objectives without one come last.
         val order = state.sectors.map { it.key }
         shown.groupBy { it.sector }.entries.sortedBy { (s, _) -> s?.let { order.indexOf(it.id) } ?: Int.MAX_VALUE }.forEach { (sector, list) ->
-            item(key = "h-${sector?.id}") {
-                CtText(
-                    sector?.name ?: NO_SECTOR,
-                    Modifier.padding(start = 8.dp, top = 10.dp),
-                    style = CragpackTheme.type.label.copy(fontSize = CragpackTheme.type.label.fontSize * 14 / 13),
-                    color = CragpackTheme.colors.ink2,
-                )
-            }
+            item(key = "h-${sector?.id}") { SectionHeader(sector?.name ?: NO_SECTOR, Modifier.padding(top = 22.dp), count = list.size) }
             items(list, key = { it.id }) { o -> ObjectiveRow(o, { onOpen(o.id) }, { vm.setStarred(o.id, !o.starred) }) }
         }
     }

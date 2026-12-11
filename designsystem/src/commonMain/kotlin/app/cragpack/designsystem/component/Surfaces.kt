@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.draw.shadow
@@ -64,6 +65,56 @@ fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = SizeTokens.outli
 internal fun Modifier.ruleBelow(color: Color) = drawBehind {
     val w = 1.dp.toPx()
     drawLine(color, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w)
+}
+
+/**
+ * `.sec` — a section title in caps over a 2 ink rule, with an optional [count] (mono) and [note] on the right:
+ * "BAS CUVIER  4 planned". Lists under it keep their hairline rules.
+ */
+@Composable
+fun SectionHeader(title: String, modifier: Modifier = Modifier, count: Int? = null, note: String? = null) {
+    val c = CragpackTheme.colors
+    Row(
+        modifier.fillMaxWidth().drawBehind {
+            val w = SizeTokens.rule.toPx()
+            drawLine(c.ink, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w)
+        }.padding(bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        CtText(title, Modifier.weight(1f).alignByBaseline(), style = CragpackTheme.type.section, maxLines = 1)
+        if (count != null) CtText("$count", Modifier.alignByBaseline(), style = CragpackTheme.type.mono, color = c.ink2, maxLines = 1)
+        if (note != null) CtText(note, Modifier.alignByBaseline(), style = CragpackTheme.type.label, color = c.ink2, maxLines = 1)
+    }
+}
+
+/** A boxless row with a caps [label] on the left (Want, Sent) and anything after it; a hairline rule below. */
+@Composable
+fun LabelRow(label: String, modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+    val c = CragpackTheme.colors
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 52.dp).ruleBelow(c.line),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        CtText(label, Modifier.width(56.dp), style = CragpackTheme.type.tab, color = c.ink2, maxLines = 1)
+        content()
+    }
+}
+
+/** A climber's note: avatar and text, no box. [onClick] (your own notes) opens it to edit. */
+@Composable
+fun NoteRow(author: String, colorIndex: Int, text: String, modifier: Modifier = Modifier, onClick: (() -> Unit)? = null) {
+    val shape = RoundedCornerShape(RadiusTokens.md)
+    Row(
+        modifier.fillMaxWidth()
+            .then(if (onClick != null) Modifier.ctClickable(true, Role.Button, shape, onClick) else Modifier)
+            .padding(vertical = 8.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Avatar(author, colorIndex, size = AvatarSize.Sm)
+        CtText(text, Modifier.weight(1f).padding(top = 2.dp))
+        if (onClick != null) CtIcon(LucideIcon.EllipsisVertical, "Edit note", size = 20.dp, tint = CragpackTheme.colors.ink2)
+    }
 }
 
 /** `.card` — a 1.5 ink outline, radius md, no fill; dashed when [todo]. */

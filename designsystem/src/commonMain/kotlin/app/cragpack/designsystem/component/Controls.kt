@@ -5,6 +5,10 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.ui.draw.shadow
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -355,6 +359,25 @@ fun TrayPick(name: String, grade: String, band: Int, onClick: () -> Unit, modifi
         Box(Modifier.size(SizeTokens.tapSm), contentAlignment = Alignment.Center) {
             CtIcon(LucideIcon.Plus, null, size = 20.dp)
         }
+    }
+}
+
+/** The floating tray: a raised panel with a caps [title] and mono [count] over a sideways row of [TrayPick]s. */
+@Composable
+fun TrayPanel(title: String, count: Int, modifier: Modifier = Modifier, content: LazyListScope.() -> Unit) {
+    val c = CragpackTheme.colors
+    val shape = RoundedCornerShape(RadiusTokens.md)
+    Column(modifier.fillMaxWidth().shadow(8.dp, shape).clip(shape).background(c.raised).outline(c.ink, shape).padding(vertical = 10.dp)) {
+        Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            CtText(title, style = CragpackTheme.type.tab, maxLines = 1)
+            CtText("$count", style = CragpackTheme.type.mono, color = c.ink2, maxLines = 1)
+        }
+        LazyRow(
+            Modifier.padding(top = 8.dp),
+            contentPadding = PaddingValues(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            content = content,
+        )
     }
 }
 
