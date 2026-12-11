@@ -51,6 +51,7 @@ fun BoxScope.CtConfirmDialog(
                     .shadow(24.dp, shape)
                     .clip(shape)
                     .background(CragpackTheme.colors.raised)
+                    .outline(CragpackTheme.colors.ink, shape)
                     .clickable(null, indication = null) {} // taps on the card don't dismiss
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

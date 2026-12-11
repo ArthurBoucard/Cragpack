@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
@@ -50,8 +51,8 @@ import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.tokens.SizeTokens
 import kotlin.math.sqrt
 
-/** Design rule 2: a dashed outline means missing or not done yet. */
-fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = 2.dp) = drawBehind {
+/** Rule 3: a dashed outline means missing or not done yet. */
+fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = SizeTokens.outline) = drawBehind {
     val w = width.toPx()
     val r = radius.toPx().coerceAtMost((size.minDimension - w) / 2)
     drawRoundRect(
@@ -63,7 +64,13 @@ fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = 2.dp) = drawBehi
     )
 }
 
-/** `.card` — surface with an outline, or dashed and empty when [todo]. */
+/** A hairline rule along the bottom: list and form rows have no box, only this between them. */
+internal fun Modifier.ruleBelow(color: Color) = drawBehind {
+    val w = 1.dp.toPx()
+    drawLine(color, Offset(0f, size.height - w / 2), Offset(size.width, size.height - w / 2), w)
+}
+
+/** `.card` — a 1.5 ink outline, radius md, no fill; dashed when [todo]. */
 @Composable
 fun CtCard(
     modifier: Modifier = Modifier,
@@ -80,7 +87,7 @@ fun CtCard(
             .then(if (onClick != null) Modifier.ctClickable(true, Role.Button, shape, onLongClick, onClick) else Modifier)
             .then(
                 if (todo) Modifier.dashedBorder(c.ink, radius)
-                else Modifier.clip(shape).background(c.surface).border(1.dp, c.line, shape),
+                else Modifier.clip(shape).outline(c.ink, shape),
             ),
         content = content,
     )
@@ -143,12 +150,14 @@ fun BetaThumb(
 /** `.media.add` — the + at the start of the beta strip, labelled like the thumbs beside it. */
 @Composable
 fun AddBetaThumb(onClick: () -> Unit, modifier: Modifier = Modifier) =
-    CtCard(modifier.size(108.dp, 128.dp).semantics { contentDescription = "Add beta" }, radius = RadiusTokens.md, onClick = onClick) {
-        CtIcon(LucideIcon.Plus, null, Modifier.align(Alignment.Center), size = 28.dp)
-        CtText("Add", Modifier.align(Alignment.BottomStart).padding(horizontal = 12.dp, vertical = 10.dp), style = CragpackTheme.type.label, maxLines = 1)
+    CtCard(modifier.size(108.dp, 128.dp).semantics { contentDescription = "Add beta" }, todo = true, onClick = onClick) {
+        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            CtIcon(LucideIcon.Plus, null)
+            CtText("Add", style = CragpackTheme.type.tab, maxLines = 1)
+        }
     }
 
-/** `.tile` — label on top, big number at the bottom, optional corner action. */
+/** `.tile` — caps label on top, big mono number at the bottom, optional corner action. Dashed when [todo]. */
 @Composable
 fun StatTile(
     label: String,
@@ -160,21 +169,22 @@ fun StatTile(
     action: (@Composable () -> Unit)? = null,
 ) = CtCard(modifier, todo = todo, onClick = onClick) {
     Column(
-        Modifier.fillMaxWidth().heightIn(min = 104.dp).padding(horizontal = 20.dp, vertical = 16.dp),
+        Modifier.fillMaxWidth().heightIn(min = 116.dp).padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        CtText(label, color = CragpackTheme.colors.ink2, maxLines = 1)
+        CtText(label, style = CragpackTheme.type.section, maxLines = 1)
         BigNumber(value, unit)
     }
-    if (action != null) Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { action() }
+    if (action != null) Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { action() }
 }
 
-/** `.big` with its small trailing unit: "18 · 6 unplanned". */
+/** `.big` with its small trailing unit: "18 · 6 unplanned". Mono is for numbers only, so a value in words ("Not planned") is set as a row name. */
 @Composable
 fun BigNumber(value: String, unit: String? = null, modifier: Modifier = Modifier, xl: Boolean = false) {
     val t = CragpackTheme.type
+    val number = value.firstOrNull()?.isDigit() == true
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        CtText(value, Modifier.alignByBaseline(), style = if (xl) t.bigXl else t.big, maxLines = 1)
+        CtText(value, Modifier.alignByBaseline(), style = if (!number) t.rowName else if (xl) t.bigXl else t.big, maxLines = 1)
         if (unit != null) {
             CtText(
                 unit,
@@ -219,21 +229,17 @@ fun ErrorRow(text: String, modifier: Modifier = Modifier, action: (@Composable (
     }
 }
 
-/** A sheet's action as a row (Climber 31): icon and label from the left. [danger] only for destructive ones (rule 12). */
+/** A sheet's action as a row (Climber 31): icon and label from the left, a rule below. [danger] only for destructive ones (rule 13). */
 @Composable
 fun ActionRow(text: String, icon: LucideIcon, onClick: () -> Unit, modifier: Modifier = Modifier, danger: Boolean = false, enabled: Boolean = true) {
     val c = CragpackTheme.colors
-    val shape = RoundedCornerShape(RadiusTokens.pill)
     val tint = if (danger) c.dangerInk else c.ink
     Row(
         modifier
             .fillMaxWidth()
-            .heightIn(min = SizeTokens.row)
-            .ctClickable(enabled, Role.Button, shape, onClick)
-            .clip(shape)
-            .background(c.surface)
-            .border(1.dp, c.line, shape)
-            .padding(horizontal = 20.dp),
+            .heightIn(min = SizeTokens.rowSlim)
+            .ctClickable(enabled, Role.Button, RectangleShape, onClick)
+            .ruleBelow(c.line),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
@@ -260,8 +266,8 @@ fun ListRow(
 }
 
 /**
- * `.row` with a composable meta line (avatars, sent tick). [lifted] is the drag state from the design:
- * tilted −3° with an accent outline.
+ * `.row` with a composable meta line (avatars, sent tick). No box: a rule below, or a dashed box when [todo].
+ * [lifted] is the drag state: a raised card with an ink outline, tilted −3°.
  */
 @Composable
 fun ListRow(
@@ -274,21 +280,26 @@ fun ListRow(
     onLongClick: (() -> Unit)? = null,
     lifted: Boolean = false,
     meta: (@Composable RowScope.() -> Unit)?,
-) = CtCard(
-    modifier
-        .fillMaxWidth()
-        .heightIn(min = SizeTokens.row)
-        .then(
-            if (lifted) Modifier
-                .graphicsLayer { rotationZ = -3f }
-                .shadow(16.dp, RoundedCornerShape(38.dp))
-                .border(2.dp, CragpackTheme.colors.accent, RoundedCornerShape(38.dp))
-            else Modifier,
-        ),
-    todo = todo, radius = 38.dp, onClick = onClick, onLongClick = onLongClick,
 ) {
+    val c = CragpackTheme.colors
+    val shape = RoundedCornerShape(RadiusTokens.md)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = SizeTokens.row).padding(start = 10.dp, end = 12.dp),
+        modifier
+            .fillMaxWidth()
+            .heightIn(min = SizeTokens.row)
+            .then(if (onClick != null) Modifier.ctClickable(true, Role.Button, shape, onLongClick, onClick) else Modifier)
+            .then(
+                when {
+                    lifted -> Modifier
+                        .graphicsLayer { rotationZ = -3f }
+                        .shadow(16.dp, shape)
+                        .background(c.raised, shape)
+                        .outline(c.ink, shape)
+                        .padding(horizontal = 12.dp)
+                    todo -> Modifier.dashedBorder(c.ink, RadiusTokens.md).padding(horizontal = 8.dp)
+                    else -> Modifier.ruleBelow(c.line)
+                },
+            ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {

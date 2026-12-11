@@ -79,7 +79,13 @@ class TripViewModel(graph: AppGraph, tripId: String) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
-private val tabs = listOf("Trip", "Projects", "Plan", "Gear", "Log")
+private val tabs = listOf(
+    "Trip" to LucideIcon.Crag,
+    "Projects" to LucideIcon.Star,
+    "Plan" to LucideIcon.Calendar,
+    "Gear" to LucideIcon.Quickdraw,
+    "Log" to LucideIcon.NotebookPen,
+)
 
 /** Inside a trip: the 5-tab dock. Screen 02 is the Trip tab. */
 @Composable

@@ -1,5 +1,8 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.ui.unit.sp
+import app.cragpack.designsystem.tokens.RadiusTokens
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -90,7 +93,7 @@ private fun MonthGrid(month: LocalDate, from: LocalDate?, to: LocalDate?, today:
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
             listOf("M", "T", "W", "T", "F", "S", "S").forEach {
-                CtText(it, Modifier.weight(1f), style = t.label, color = c.ink2, textAlign = TextAlign.Center)
+                CtText(it, Modifier.weight(1f), style = t.tab, color = c.ink2, textAlign = TextAlign.Center)
             }
         }
         (0 until (lead + days + 6) / 7).forEach { week ->
@@ -107,14 +110,14 @@ private fun MonthGrid(month: LocalDate, from: LocalDate?, to: LocalDate?, today:
                                     .size(44.dp)
                                     .aspectRatio(1f)
                                     .semantics { selected = edge || inside; contentDescription = d.toString() }
-                                    .ctClickable(true, Role.Button, CircleShape) { onPick(d) }
-                                    .clip(CircleShape)
+                                    .ctClickable(true, Role.Button, RoundedCornerShape(RadiusTokens.sm)) { onPick(d) }
+                                    .clip(RoundedCornerShape(RadiusTokens.sm))
                                     .background(if (edge) c.solid else if (inside) c.surface2 else androidx.compose.ui.graphics.Color.Transparent),
                                 contentAlignment = Alignment.Center,
                             ) {
                                 CtText(
                                     "$n",
-                                    style = t.body.copy(fontWeight = if (d == today) FontWeight.Bold else FontWeight.Medium),
+                                    style = t.mono.copy(fontSize = 15.sp, fontWeight = if (d == today) FontWeight.Bold else FontWeight.Medium),
                                     color = if (edge) c.onSolid else if (d == today) c.accentInk else c.ink,
                                 )
                             }

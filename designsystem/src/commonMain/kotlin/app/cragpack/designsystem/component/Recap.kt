@@ -48,10 +48,10 @@ fun SendsPerDay(days: List<DayBar>, modifier: Modifier = Modifier) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.height(80.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        CtText(if (d.rest) "rest" else "${d.sends}", style = label, color = if (d.rest) c.ink2 else c.ink, maxLines = 1)
+                        CtText(if (d.rest) "rest" else "${d.sends}", style = if (d.rest) label else CragpackTheme.type.mono, color = if (d.rest) c.ink2 else c.ink, maxLines = 1)
                         val height = if (d.rest || d.sends == 0) 6.dp else 54.dp * d.sends / max
                         Box(
-                            Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(if (height < 20.dp) 3.dp else 10.dp))
+                            Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(2.dp))
                                 .background(if (d.rest || d.sends == 0) c.surface2 else c.accent),
                         )
                     }
@@ -71,7 +71,7 @@ fun ClimberStat(
     hardest: Pair<String, Int>?,
     me: Boolean,
     modifier: Modifier = Modifier,
-) = CtCard(modifier.height(112.dp).then(if (me) Modifier.border(2.dp, CragpackTheme.colors.ink, RoundedCornerShape(RadiusTokens.md)) else Modifier)) {
+) = CtCard(modifier.height(112.dp).then(if (me) Modifier.border(2.5.dp, CragpackTheme.colors.ink, RoundedCornerShape(RadiusTokens.md)) else Modifier)) {
     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Avatar(name, colorIndex)
         CtText("$sends", style = CragpackTheme.type.big.copy(fontWeight = FontWeight.Bold), maxLines = 1)

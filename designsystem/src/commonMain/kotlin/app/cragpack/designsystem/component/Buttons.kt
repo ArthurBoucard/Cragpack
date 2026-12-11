@@ -1,7 +1,6 @@
 package app.cragpack.designsystem.component
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -9,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
@@ -19,18 +18,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.theme.LocalContentColor
+import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.tokens.SizeTokens
 
 enum class CtButtonStyle { Solid, Accent, Ghost, Danger, DangerSolid }
 enum class CtButtonSize { Md, Sm, Wide }
 
-/** `.btn` — pill button. One primary (Accent) action per screen. */
+/** `.btn` — caps label, radius md. Ghost and Danger are outlined. One primary (Accent) action per screen. */
 @Composable
 fun CtButton(
     text: String,
@@ -42,11 +41,12 @@ fun CtButton(
     enabled: Boolean = true,
 ) {
     val c = CragpackTheme.colors
+    val shape = RoundedCornerShape(RadiusTokens.md)
     val (bg, fg, border) = when (style) {
         CtButtonStyle.Solid -> Triple(c.solid, c.onSolid, null)
         CtButtonStyle.Accent -> Triple(c.accent, c.onAccent, null)
-        CtButtonStyle.Ghost -> Triple(c.surface, c.ink, 1.dp to c.line)
-        CtButtonStyle.Danger -> Triple(Color.Transparent, c.dangerInk, 2.dp to c.danger)
+        CtButtonStyle.Ghost -> Triple(Color.Transparent, c.ink, c.ink)
+        CtButtonStyle.Danger -> Triple(Color.Transparent, c.dangerInk, c.danger)
         CtButtonStyle.DangerSolid -> Triple(c.danger, c.onDanger, null)
     }
     val sized = when (size) {
@@ -56,24 +56,18 @@ fun CtButton(
     }
     Row(
         sized
-            .ctClickable(enabled, Role.Button, CircleShape, onClick)
-            .clip(CircleShape)
+            .ctClickable(enabled, Role.Button, shape, onClick)
+            .clip(shape)
             .background(bg)
-            .then(if (border != null) Modifier.border(border.first, border.second, CircleShape) else Modifier)
-            .padding(horizontal = if (size == CtButtonSize.Sm) 14.dp else 18.dp),
+            .then(if (border != null) Modifier.outline(border, shape) else Modifier)
+            .padding(horizontal = if (size == CtButtonSize.Sm) 12.dp else 16.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         CompositionLocalProvider(LocalContentColor provides fg) {
             if (icon != null) CtIcon(icon, contentDescription = null, size = 20.dp)
-            CtText(
-                text,
-                style = CragpackTheme.type.body.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = if (size == CtButtonSize.Wide) 16.sp else 15.sp,
-                ),
-                maxLines = 1,
-            )
+            val section = CragpackTheme.type.section
+            CtText(text, style = if (size == CtButtonSize.Wide) section.copy(fontSize = 17.sp) else section, maxLines = 1)
         }
     }
 }
@@ -81,7 +75,7 @@ fun CtButton(
 enum class CtIconButtonStyle { Default, Accent, On }
 enum class CtIconButtonSize { Md, Sm, Xl }
 
-/** `.ib` — round icon button. [contentDescription] is required: icon-only buttons need a label. */
+/** `.ib` — square icon button, radius md: outlined, accent, or ink-filled when on. [contentDescription] is required. */
 @Composable
 fun CtIconButton(
     icon: LucideIcon,
@@ -93,8 +87,9 @@ fun CtIconButton(
     enabled: Boolean = true,
 ) {
     val c = CragpackTheme.colors
+    val shape = RoundedCornerShape(RadiusTokens.md)
     val (bg, fg) = when (style) {
-        CtIconButtonStyle.Default -> c.surface2 to c.ink
+        CtIconButtonStyle.Default -> Color.Transparent to c.ink
         CtIconButtonStyle.Accent -> c.accent to c.onAccent
         CtIconButtonStyle.On -> c.solid to c.onSolid
     }
@@ -106,13 +101,13 @@ fun CtIconButton(
     Box(
         modifier
             .size(box)
-            .ctClickable(enabled, Role.Button, CircleShape, onClick)
+            .ctClickable(enabled, Role.Button, shape, onClick)
             .semantics { this.contentDescription = contentDescription }
-            .clip(CircleShape)
+            .clip(shape)
             .background(bg)
-            .then(if (style == CtIconButtonStyle.Default) Modifier.border(1.dp, c.line, CircleShape) else Modifier),
+            .then(if (style == CtIconButtonStyle.Default) Modifier.outline(c.ink, shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
-        CtIcon(icon, contentDescription = null, size = if (size == CtIconButtonSize.Xl) 28.dp else 24.dp, tint = fg)
+        CtIcon(icon, contentDescription = null, size = if (size == CtIconButtonSize.Xl) 28.dp else 22.dp, tint = fg)
     }
 }

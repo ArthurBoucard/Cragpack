@@ -32,6 +32,7 @@ import app.cragpack.designsystem.component.CtChip
 import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtScreen
 import app.cragpack.designsystem.component.CtSegmented
+import app.cragpack.designsystem.component.CtFieldLabel
 import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.CtTextField
 import app.cragpack.designsystem.component.CtaDock
@@ -117,9 +118,9 @@ fun ObjectiveFormScreen(vm: ObjectiveFormViewModel, onClose: () -> Unit, onSaved
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             )
             CtSegmented(ClimbStyle.entries.map { it.label }, form.style.ordinal, { vm.form = form.withStyle(ClimbStyle.entries[it]) })
-            Label("Grade")
+            CtFieldLabel("Grade")
             StyleGradePicker(form.style, form.grade, { vm.form = form.copy(grade = it) }, Modifier.padding(horizontal = 3.dp))
-            Label("Sector")
+            CtFieldLabel("Sector")
             SectorChips(sectors, form.sectorId, { vm.form = form.copy(sectorId = it) }, { newSector = true })
             // ponytail: Pin location needs the phone's location; it comes with the map (out of v1, D11 stores pins only).
             Spacer(Modifier.height(bottom.calculateBottomPadding()))
@@ -127,6 +128,3 @@ fun ObjectiveFormScreen(vm: ObjectiveFormViewModel, onClose: () -> Unit, onSaved
     }
 }
 
-@Composable
-private fun Label(text: String) =
-    CtText(text, Modifier.padding(start = 18.dp), style = CragpackTheme.type.label, color = CragpackTheme.colors.ink2)

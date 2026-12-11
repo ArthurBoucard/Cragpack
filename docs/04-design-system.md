@@ -71,7 +71,7 @@ Text on bands 1–7 and 9 is #161616. The full Font↔V table and sort indexes a
 
 One family, Archivo, used at two widths, plus JetBrains Mono for numbers.
 
-- **Caps (Archivo condensed, wdth 75, 800, upper case):** structure you navigate by. Screen titles, section headers, tabs and the dock, buttons, chips, field labels. Tokens with `textCase: uppercase` generate `caps = true`; `CtText` applies the upper case, so strings stay in sentence case in code.
+- **Caps (Archivo condensed, wdth 75, 800, upper case):** structure you navigate by. Screen titles, section headers, tabs and the dock, buttons, chips, field labels. These are the tokens with `textCase: uppercase`. `CtText` sets anything in the condensed family upper case, so strings stay in sentence case in code. Grade tags opt out (`caps = false`): French grades are lower case.
 - **Text (Archivo, normal width):** everything you read, in sentence case. Names, notes, meta.
 - **Mono (JetBrains Mono):** numbers only. Counts, times, sizes, dates, codes. Never words.
 - No serif, no handwriting font.
@@ -132,7 +132,7 @@ Quick-add kinds, each with its icon: crashpad, brush, chalk bag, tape, quickdraw
 | `CtButton` | caps `section` label, radius md; solid, `accent`, ghost (outline), danger, danger solid; md 48, sm 40, wide 56 |
 | `CtChip`, `ChipRow` | radius sm, outline; the selected one is ink-filled |
 | `CtSegmented` | 2–4 options in one outlined box, radius md; selected = ink fill |
-| `CtTextField` | caps `tab` label above, 56 high, radius md, `surface` fill; multiline for notes |
+| `CtTextField`, `CtFieldLabel` | caps `tab` label above, 56 high, radius md, 1.5 ink outline, no fill; multiline for notes. `CtFieldLabel` alone labels a group of choices (Grade, Sector) |
 | `CtSwitchRow` | the on state is accent |
 | `CtStepperRow` | − value +, value in mono |
 | `CtRadioRow` | the selected row gets an ink outline |
@@ -153,7 +153,7 @@ Quick-add kinds, each with its icon: crashpad, brush, chalk bag, tape, quickdraw
 | `DayTabs` | day tiles, radius sm: weekday (or Today), day number in mono, sector or Rest; share the width, scroll when they don't fit |
 | drag and drop | dashed accent slot, lifted card on `raised` tilted −3° |
 | `TrayPick` | floating unplanned tray, scrolls sideways; each item has a + |
-| `TabDock` | see Dock |
+| `TabDock` | see Dock; takes (label, icon) pairs |
 | `CtaDock` | slide to confirm: drag the accent knob to the far end; caps label |
 | `LogDock` | Attempt / Sent / Flash; the chosen one is accent |
 | bottom sheet | `raised`, radius lg on top, grab handle, caps title row with ✕ |

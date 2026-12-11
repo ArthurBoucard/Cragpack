@@ -52,7 +52,7 @@ fun Avatar(name: String, colorIndex: Int, modifier: Modifier = Modifier, size: A
             CtText(
                 name.trim().first().uppercase(),
                 style = CragpackTheme.type.body.copy(fontSize = size.text, fontWeight = FontWeight.Bold),
-                color = Color(0xFF1C1814),
+                color = Color(0xFF161616),
             )
         }
     }

@@ -28,8 +28,10 @@ import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.theme.LocalContentColor
 import app.cragpack.designsystem.tokens.IconTokens
+import app.cragpack.designsystem.tokens.SizeTokens
 import org.jetbrains.compose.resources.vectorResource
 
+/** Text. Condensed styles (h1, h3, title, section, tab) are set upper case unless [caps] says otherwise. */
 @Composable
 fun CtText(
     text: String,
@@ -38,7 +40,17 @@ fun CtText(
     color: Color = LocalContentColor.current,
     maxLines: Int = Int.MAX_VALUE,
     textAlign: TextAlign = TextAlign.Unspecified,
-) = BasicText(text, modifier, style.copy(color = color, textAlign = textAlign), overflow = TextOverflow.Ellipsis, maxLines = maxLines)
+    caps: Boolean = style.fontFamily == CragpackTheme.type.condensed,
+) = BasicText(
+    if (caps) text.uppercase() else text,
+    modifier,
+    style.copy(color = color, textAlign = textAlign),
+    overflow = TextOverflow.Ellipsis,
+    maxLines = maxLines,
+)
+
+/** The 1.5-wide outline of anything tappable (rule 2). */
+internal fun Modifier.outline(color: Color, shape: Shape) = border(SizeTokens.outline, color, shape)
 
 /** Lucide icon, 24 by default (18 small). Pass a [contentDescription] unless a label sits next to it. */
 @Composable

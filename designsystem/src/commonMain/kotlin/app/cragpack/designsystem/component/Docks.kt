@@ -1,5 +1,8 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.Dp
+import androidx.compose.foundation.layout.Column
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animate
@@ -70,7 +73,7 @@ import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.tokens.SizeTokens
 
 @Composable
-private fun Dock(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) {
+private fun Dock(modifier: Modifier = Modifier, gap: Dp = 6.dp, content: @Composable RowScope.() -> Unit) {
     val shape = RoundedCornerShape(RadiusTokens.md)
     val c = CragpackTheme.colors
     Row(
@@ -81,7 +84,7 @@ private fun Dock(modifier: Modifier = Modifier, content: @Composable RowScope.()
             .background(c.solid, shape)
             .padding(6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
         CompositionLocalProvider(LocalContentColor provides c.onSolid) { content() }
     }
@@ -133,11 +136,12 @@ fun CtaDock(label: String, icon: LucideIcon, onClick: () -> Unit, modifier: Modi
         Box(Modifier.weight(1f).fillMaxHeight().onSizeChanged { travel = (it.width - it.height).toFloat().coerceAtLeast(0f) }) {
             val knob = with(LocalDensity.current) { x.toDp() } + SizeTokens.tap
             // The trail the knob leaves: shows how far there is to go.
-            Box(Modifier.align(Alignment.CenterStart).width(knob).height(SizeTokens.tap).clip(CircleShape).background(c.accent.copy(alpha = 0.3f)))
+            val knobShape = RoundedCornerShape(RadiusTokens.sm)
+            Box(Modifier.align(Alignment.CenterStart).width(knob).height(SizeTokens.tap).clip(knobShape).background(c.accent.copy(alpha = 0.3f)))
             CtText(
                 label,
                 Modifier.align(Alignment.Center).padding(horizontal = SizeTokens.tap).graphicsLayer { alpha = 1f - progress },
-                style = CragpackTheme.type.body.copy(fontSize = 16.sp, fontWeight = FontWeight.SemiBold),
+                style = CragpackTheme.type.section.copy(fontSize = 16.sp),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
             )
@@ -151,7 +155,7 @@ fun CtaDock(label: String, icon: LucideIcon, onClick: () -> Unit, modifier: Modi
                     .align(Alignment.CenterStart)
                     .offset { IntOffset(x.roundToInt(), 0) }
                     .size(SizeTokens.tap)
-                    .clip(CircleShape)
+                    .clip(knobShape)
                     .background(c.accent),
                 contentAlignment = Alignment.Center,
             ) {
@@ -161,11 +165,11 @@ fun CtaDock(label: String, icon: LucideIcon, onClick: () -> Unit, modifier: Modi
     }
 }
 
-/** `.dock.log` — Attempt / Sent / Flash. The chosen one ([on]) is accent with a tick. */
+/** `.dock.log` — Attempt / Sent / Flash as inset blocks. The chosen one ([on]) is accent with a tick. */
 @Composable
 fun LogDock(labels: List<String>, on: Int?, onClick: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = CragpackTheme.colors
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(RadiusTokens.sm)
     Dock(modifier) {
         labels.forEachIndexed { i, label ->
             val chosen = i == on
@@ -182,7 +186,7 @@ fun LogDock(labels: List<String>, on: Int?, onClick: (Int) -> Unit, modifier: Mo
             ) {
                 CompositionLocalProvider(LocalContentColor provides if (chosen) c.onAccent else c.ink) {
                     if (chosen) CtIcon(LucideIcon.Check, null, size = 20.dp)
-                    CtText(label, style = CragpackTheme.type.body.copy(fontWeight = FontWeight.Bold), maxLines = 1)
+                    CtText(label, style = CragpackTheme.type.section.copy(fontSize = 16.sp), maxLines = 1)
                 }
             }
         }
@@ -205,15 +209,15 @@ fun BoxScope.CtToast(message: String?, actionLabel: String, onAction: () -> Unit
         enter = fadeIn() + slideInVertically { it / 2 },
         exit = fadeOut(),
     ) {
-        val shape = RoundedCornerShape(28.dp)
+        val shape = RoundedCornerShape(RadiusTokens.md)
         Row(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 56.dp)
                 .shadow(16.dp, shape, ambientColor = Color.Black, spotColor = Color.Black)
                 .background(c.raised, shape)
-                .border(1.dp, c.line, shape)
-                .padding(start = 18.dp, end = 8.dp),
+                .outline(c.ink, shape)
+                .padding(start = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
@@ -224,25 +228,32 @@ fun BoxScope.CtToast(message: String?, actionLabel: String, onAction: () -> Unit
     }
 }
 
-/** `.dock` — the 5-tab bar inside a trip. The current tab is an accent pill, like the chosen log style. */
+/**
+ * `.dock` — the 5-tab bar inside a trip: equal columns, each an icon over a caps label.
+ * The current tab is an inset block in the screen colour.
+ */
 @Composable
-fun TabDock(tabs: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+fun TabDock(tabs: List<Pair<String, LucideIcon>>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = CragpackTheme.colors
-    val style = CragpackTheme.type.body.copy(fontWeight = FontWeight.SemiBold)
-    val shape = RoundedCornerShape(26.dp)
-    Dock(modifier) {
-        tabs.forEachIndexed { i, tab ->
+    val shape = RoundedCornerShape(RadiusTokens.sm)
+    // Tighter tracking and no gap so "Projects" fits a fifth of a 360-wide phone.
+    val style = CragpackTheme.type.tab.copy(letterSpacing = 0.03.em)
+    Dock(modifier, gap = 0.dp) {
+        tabs.forEachIndexed { i, (label, icon) ->
             val on = i == selected
-            Row(
-                (if (on) Modifier else Modifier.weight(1f))
-                    .height(SizeTokens.tap)
+            val fg = if (on) c.ink else c.onSolid
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
                     .semantics { this.selected = on }
                     .ctClickable(true, Role.Tab, shape) { onSelect(i) }
-                    .then(if (on) Modifier.clip(shape).background(c.accent).padding(horizontal = 18.dp) else Modifier),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.Center,
+                    .then(if (on) Modifier.clip(shape).background(c.bg) else Modifier),
+                verticalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterVertically),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                CtText(tab, style = style, color = if (on) c.onAccent else c.onSolid, maxLines = 1)
+                CtIcon(icon, null, size = 22.dp, tint = fg)
+                CtText(label, style = style, color = fg, maxLines = 1)
             }
         }
     }

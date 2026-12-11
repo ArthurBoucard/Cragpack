@@ -1,5 +1,7 @@
 package app.cragpack.designsystem.component
 
+import app.cragpack.designsystem.tokens.RadiusTokens
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -126,12 +128,12 @@ private fun MediaPage(item: MediaItem) {
     }
 }
 
-/** What's on screen; YouTube gets the empty "online only" dot. */
+/** What's on screen, in an outlined tag; YouTube gets the empty "online only" dot. */
 @Composable
 private fun SourcePill(text: String, onlineOnly: Boolean) {
     val c = CragpackTheme.colors
     Row(
-        Modifier.height(40.dp).clip(CircleShape).background(c.surface).border(1.dp, c.line, CircleShape).padding(horizontal = 16.dp),
+        Modifier.height(36.dp).outline(c.ink, RoundedCornerShape(RadiusTokens.md)).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
