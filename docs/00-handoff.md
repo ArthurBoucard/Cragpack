@@ -66,8 +66,8 @@ The live, clickable canvas is shared by the product owner. To open the files loc
 
 | Use | Family | Source |
 |---|---|---|
-| Text | Instrument Sans (400–700) | Google Fonts |
-| Headings and numbers | Bricolage Grotesque (500, 700) | Google Fonts |
-| Links and codes | JetBrains Mono (400–700) | Google Fonts |
+| Text | Archivo, normal width (400–900) | Google Fonts, one variable file (wdth, wght) |
+| Caps: titles, sections, tabs, buttons, labels | Archivo, condensed (wdth 75) | same file |
+| Numbers | JetBrains Mono (400–700) | Google Fonts |
 
-All three are open-licence (SIL OFL) and can be bundled with the app.
+Both are open-licence (SIL OFL) and can be bundled with the app.
