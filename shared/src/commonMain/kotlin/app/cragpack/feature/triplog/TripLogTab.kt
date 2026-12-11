@@ -32,6 +32,7 @@ import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.EmptyState
 import app.cragpack.designsystem.component.GradeChip
 import app.cragpack.designsystem.component.ListRow
+import app.cragpack.designsystem.component.SectionHeader
 import app.cragpack.feature.LocalSyncStatus
 import app.cragpack.designsystem.component.SyncStatusPill
 import app.cragpack.designsystem.component.TopBar
@@ -107,12 +108,7 @@ fun TripLogTab(vm: TripLogViewModel, bottom: PaddingValues, onBack: () -> Unit, 
         }
         group(shown).forEach { (header, rows) ->
             item(key = "h-$header") {
-                CtText(
-                    header,
-                    Modifier.padding(start = 8.dp, top = 10.dp),
-                    style = CragpackTheme.type.label.copy(fontSize = CragpackTheme.type.label.fontSize * 14 / 13),
-                    color = CragpackTheme.colors.ink2,
-                )
+                SectionHeader(header, Modifier.padding(top = 22.dp), count = rows.size)
             }
             items(rows, key = { "$header-${it.objectiveId ?: it.first.name}" }) { row -> LogListRow(row, onOpen) }
         }

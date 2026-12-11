@@ -43,6 +43,8 @@
       "peg":        { "$type": "color", "$value": "#e0ded7" },
       "pegDot":     { "$type": "color", "$value": "#16161633", "$description": "20% ink" }
     },
+    "chalk": { "$type": "color", "$value": "#ecebe6", "$description": "Fixed light: text on grade band 8" },
+    "charcoal": { "$type": "color", "$value": "#161616", "$description": "Fixed dark: text on grade tags and avatars in both themes" },
     "bannerLine": { "$type": "color", "$value": "#ecebe6", "$description": "Contour lines: 13% opacity, every 4th line 26% and 1.5 wide" },
     "photoScrim": { "$type": "color", "$value": "#161616e6", "$description": "Bottom of photo surfaces; photos stay dark in both themes" },
     "overlayScrim": { "$type": "color", "$value": "#0a0a0a9e" }
@@ -101,6 +103,7 @@
     "row":     { "$type": "dimension", "$value": "72px" },
     "rowSlim": { "$type": "dimension", "$value": "64px" },
     "outline": { "$type": "dimension", "$value": "1.5px", "$description": "Ink outline of tappable things, dashed outlines" },
+    "outlineStrong": { "$type": "dimension", "$value": "2.5px", "$description": "Focused input, selected radio row, your own recap card" },
     "rule":    { "$type": "dimension", "$value": "2px", "$description": "Rule under a section header" }
   },
   "radius": {

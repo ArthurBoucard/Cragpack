@@ -22,6 +22,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
@@ -31,6 +33,8 @@ import app.cragpack.data.AppGraph
 import app.cragpack.data.Objective
 import app.cragpack.data.PlanDay
 import app.cragpack.designsystem.component.CtBottomSheet
+import app.cragpack.designsystem.component.CtButton
+import app.cragpack.designsystem.component.EmptyState
 import app.cragpack.designsystem.component.CtIcon
 import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtRadioRow
@@ -112,6 +116,8 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
     val day = vm.selected(state.days) ?: return
     val items = state.byDay[day.id].orEmpty()
     val bottomPad = bottom.calculateBottomPadding()
+    val density = LocalDensity.current
+    var trayHeight by remember { mutableStateOf(0.dp) }
 
     Box(Modifier.fillMaxSize()) {
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
@@ -131,14 +137,16 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
                 { vm.selectedDay = state.days[it].id },
             )
             Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, top = 22.dp)) {
-                // The day's sector as the section; Edit day (top right) sets it.
-                val title = when {
-                    day.isRest -> "Rest day"
-                    else -> day.sector?.name ?: "No sector yet"
+                // The day's sector as the section; Edit day (top right) sets it. Rule 2: dashed = not done yet.
+                val sector = day.sector
+                val title = if (day.isRest) "Rest day" else sector?.name
+                if (title == null) {
+                    EmptyState("No sector yet", Modifier.fillMaxWidth()) { CtButton("Edit day", { onEditDay(day.id) }, icon = LucideIcon.NotebookPen) }
+                } else {
+                    SectionHeader(title, count = items.size.takeIf { it > 0 }, note = "planned".takeIf { items.isNotEmpty() })
                 }
-                SectionHeader(title, count = items.size.takeIf { it > 0 }, note = "planned".takeIf { items.isNotEmpty() })
-                val approach = day.sector?.approach
-                if (!approach.isNullOrBlank()) CtText(approach, Modifier.padding(top = 10.dp), color = CragpackTheme.colors.ink2)
+                val line = if (day.isRest) sector?.name else sector?.approach
+                if (!line.isNullOrBlank()) CtText(line, Modifier.padding(top = 10.dp), color = CragpackTheme.colors.ink2)
                 if (day.notes.isNotBlank()) CtText(day.notes, Modifier.padding(top = 10.dp))
                 if (items.isEmpty()) {
                     CtText(
@@ -176,11 +184,12 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
                         }
                     }
                 }
-                Spacer(Modifier.height(bottomPad + if (state.unplanned.isEmpty()) 0.dp else 110.dp))
+                Spacer(Modifier.height(bottomPad + if (state.unplanned.isEmpty()) 0.dp else trayHeight))
             }
         }
         if (state.unplanned.isNotEmpty()) {
-            TrayPanel("Unplanned", state.unplanned.size, Modifier.align(Alignment.BottomStart).padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = bottomPad)) {
+            TrayPanel("Unplanned", state.unplanned.size, Modifier.align(Alignment.BottomStart).padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = bottomPad)
+                .onSizeChanged { trayHeight = with(density) { it.height.toDp() } }) {
                 items(state.unplanned, key = { it.id }) { o -> TrayPick(o.name, o.grade.text(), o.grade.band, { vm.add(o.id, day.id) }) }
             }
         }

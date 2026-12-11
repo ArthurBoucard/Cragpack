@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
 import app.cragpack.designsystem.tokens.ColorTokens
+import app.cragpack.designsystem.tokens.SizeTokens
 import kotlin.math.cos
 import kotlin.math.min
 import kotlin.math.sin
@@ -26,7 +27,7 @@ fun Modifier.contourLines(seed: String) = drawWithCache {
     }
     val line = ColorTokens.bannerLine
     val thinStroke = Stroke(1.dp.toPx())
-    val indexStroke = Stroke(1.5.dp.toPx())
+    val indexStroke = Stroke(SizeTokens.outline.toPx())
     onDrawBehind {
         drawPath(thin, line.copy(alpha = 0.13f), style = thinStroke)
         drawPath(index, line.copy(alpha = 0.26f), style = indexStroke)

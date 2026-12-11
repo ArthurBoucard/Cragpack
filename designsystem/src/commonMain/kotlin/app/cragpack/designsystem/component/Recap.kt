@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.theme.LightContent
 import app.cragpack.designsystem.tokens.RadiusTokens
+import app.cragpack.designsystem.tokens.SizeTokens
 
 /** `.sheet` — the recap card: light in both themes so it reads like the shared image. */
 @Composable
@@ -71,7 +72,7 @@ fun ClimberStat(
     hardest: Pair<String, Int>?,
     me: Boolean,
     modifier: Modifier = Modifier,
-) = CtCard(modifier.height(112.dp).then(if (me) Modifier.border(2.5.dp, CragpackTheme.colors.ink, RoundedCornerShape(RadiusTokens.md)) else Modifier)) {
+) = CtCard(modifier.height(112.dp).then(if (me) Modifier.border(SizeTokens.outlineStrong, CragpackTheme.colors.ink, RoundedCornerShape(RadiusTokens.md)) else Modifier)) {
     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Avatar(name, colorIndex)
         CtText("$sends", style = CragpackTheme.type.big.copy(fontWeight = FontWeight.Bold), maxLines = 1)

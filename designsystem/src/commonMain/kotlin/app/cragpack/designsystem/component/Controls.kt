@@ -149,7 +149,7 @@ fun CtRadioRow(
             .ctClickable(true, Role.RadioButton, shape, onClick)
             .semantics { this.selected = selected }
             .clip(shape)
-            .border(if (selected) 2.5.dp else SizeTokens.outline, if (selected) c.ink else c.line, shape)
+            .border(if (selected) SizeTokens.outlineStrong else SizeTokens.outline, if (selected) c.ink else c.line, shape)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -271,15 +271,6 @@ private fun StepButton(icon: LucideIcon, contentDescription: String, enabled: Bo
         .semantics { this.contentDescription = contentDescription },
     contentAlignment = Alignment.Center,
 ) { CtIcon(icon, null, size = IconTokens.sizeSm) }
-
-/** `.qty` — "2/3": how many are covered out of how many are needed. */
-@Composable
-fun QuantityBox(text: String, modifier: Modifier = Modifier) = Box(
-    modifier.size(48.dp, 40.dp).clip(RoundedCornerShape(RadiusTokens.sm)).background(CragpackTheme.colors.surface2),
-    contentAlignment = Alignment.Center,
-) {
-    CtText(text, style = CragpackTheme.type.mono.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), maxLines = 1)
-}
 
 /** One day in [DayTabs]: "Fri", "20", and where once it's planned (a sector, or Rest). */
 @Immutable

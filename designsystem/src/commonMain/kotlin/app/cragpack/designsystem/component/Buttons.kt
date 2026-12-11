@@ -72,10 +72,10 @@ fun CtButton(
     }
 }
 
-enum class CtIconButtonStyle { Default, Accent, On, Todo }
+enum class CtIconButtonStyle { Default, Accent, Todo }
 enum class CtIconButtonSize { Md, Sm, Xl }
 
-/** `.ib` — square icon button, radius md: outlined, accent, ink-filled when on, dashed for something still to do (invite). [contentDescription] is required. */
+/** `.ib` — square icon button, radius md: outlined, accent, dashed for something still to do (invite). [contentDescription] is required. */
 @Composable
 fun CtIconButton(
     icon: LucideIcon,
@@ -91,7 +91,6 @@ fun CtIconButton(
     val (bg, fg) = when (style) {
         CtIconButtonStyle.Default -> Color.Transparent to c.ink
         CtIconButtonStyle.Accent -> c.accent to c.onAccent
-        CtIconButtonStyle.On -> c.solid to c.onSolid
         CtIconButtonStyle.Todo -> Color.Transparent to c.ink
     }
     val box = when (size) {

@@ -117,7 +117,7 @@ private fun InputBox(
             .fillMaxWidth()
             .then(if (area) Modifier.heightIn(min = 140.dp) else Modifier.height(SizeTokens.input))
             .clip(shape)
-            .border(if (focused) 2.5.dp else SizeTokens.outline, c.ink, shape)
+            .border(if (focused) SizeTokens.outlineStrong else SizeTokens.outline, c.ink, shape)
             .padding(start = 14.dp, end = if (trailing != null) 6.dp else 14.dp, top = if (area) 14.dp else 0.dp, bottom = if (area) 14.dp else 0.dp),
         verticalAlignment = if (area) Alignment.Top else Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),

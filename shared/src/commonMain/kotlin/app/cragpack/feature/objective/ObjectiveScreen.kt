@@ -220,11 +220,9 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
         val o = detail.objective
         LightStatusBarIcons()
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap * 2)) {
-            val cover = detail.beta.firstOrNull { it.type == BetaType.Photo }?.localPath
             PhotoSurface(
                 Modifier.fillMaxWidth(),
                 RoundedCornerShape(bottomStart = RadiusTokens.lg, bottomEnd = RadiusTokens.lg),
-                imagePath = cover?.let(MediaFiles::absolute),
                 seed = o.id,
             ) {
                 Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = SizeTokens.edge)) {

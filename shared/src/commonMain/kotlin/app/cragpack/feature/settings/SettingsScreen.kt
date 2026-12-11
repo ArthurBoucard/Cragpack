@@ -39,6 +39,7 @@ import app.cragpack.designsystem.component.CtSegmented
 import app.cragpack.designsystem.component.CtSwitchRow
 import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.ListRow
+import app.cragpack.designsystem.component.SectionHeader
 import app.cragpack.designsystem.component.TopBar
 import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
@@ -177,9 +178,4 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: (
 }
 
 @Composable
-private fun Section(text: String) = CtText(
-    text,
-    Modifier.padding(start = 8.dp, top = 12.dp),
-    style = CragpackTheme.type.label.copy(fontSize = CragpackTheme.type.label.fontSize * 14 / 13),
-    color = CragpackTheme.colors.ink2,
-)
+private fun Section(text: String) = SectionHeader(text, Modifier.padding(top = 12.dp))

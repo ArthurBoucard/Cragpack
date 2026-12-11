@@ -149,7 +149,6 @@ private fun Modifier.ring(color: Color) = drawBehind {
 private fun GradeShape(text: String, band: Int, shape: Shape, fontSize: TextUnit, modifier: Modifier, padH: Dp = 0.dp) {
     require(band in 1..9) { "Grade band must be 1..9, was $band" }
     // Grade text: charcoal on every band but 8 (black), which gets chalk text and an ink outline.
-    val dark = Color(0xFF161616)
     Box(
         modifier
             .then(
@@ -170,7 +169,7 @@ private fun GradeShape(text: String, band: Int, shape: Shape, fontSize: TextUnit
         CtText(
             text,
             style = CragpackTheme.type.section.copy(fontSize = fontSize, lineHeight = fontSize, letterSpacing = 0.sp),
-            color = if (band == 8) Color(0xFFECEBE6) else dark,
+            color = if (band == 8) ColorTokens.chalk else ColorTokens.charcoal,
             maxLines = 1,
             caps = false, // French grades are lower case
         )

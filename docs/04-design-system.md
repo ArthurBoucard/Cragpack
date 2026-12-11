@@ -44,7 +44,7 @@ Every screen is made only from these pieces.
 | surface2 | ink 14% | ink 12% | Tracks, quantity box |
 | line | ink 16% | ink 16% | Hairline rules between rows |
 | raised | #222220 | #f7f6f2 | Sheets, dialogs, toasts, gear tags, lifted cards |
-| solid / onSolid | #ecebe6 / #161616 | #161616 / #ecebe6 | Selected chip or tab, dock |
+| solid / onSolid | #ecebe6 / #161616 | #161616 / #ecebe6 | Selected chip, dock |
 | accent / onAccent | #ff7a1a / #161616 | same | Actions, ticks, now, progress |
 | accentInk | #ff8a33 | #a34400 | Accent used as text (contrast-safe) |
 | danger / dangerInk / onDanger | #ff7a6b / #ff8f82 / #161616 | #b3261e / #b3261e / #fff | Destructive only |
@@ -96,7 +96,7 @@ One family, Archivo, used at two widths, plus JetBrains Mono for numbers.
 
 - **Tap targets and gaps:** tap 52, small tap 44, screen edge 16, gap 8.
 - **Component heights:** dock 64, input 56, row 72, slim row 64.
-- **Lines:** outline 1.5, section rule 2, row rules are hairlines in `line`.
+- **Lines:** outline 1.5 (`outlineStrong` 2.5 for focus, a selected radio row, your own recap card), section rule 2, row rules are hairlines in `line`.
 - **Radii:** sm 6 (grade tags, small tags, dock tab, day tiles), md 10 (buttons, inputs, tiles, dashed rows, dock), lg 16 (cards, banners, photos, sheets, dialogs).
 - **Round things:** the sync status pill is the only pill. Circles only for avatars and the offline dot. Everything else is a rounded rectangle.
 - **List rows have no boxes:** they sit on the background, separated by hairline rules.
@@ -117,7 +117,7 @@ Each texture has one place. Nowhere else.
 ## Dock
 
 - 5 equal columns. Each has an icon over a 13 `tab` label: Trip (crag), Projects (star), Plan (calendar), Gear (quickdraw), Log (notebook-pen).
-- The current tab is an inset `solid` block (radius sm). The dock itself is radius md.
+- The current tab is an inset block in the screen colour (`bg`, radius sm). The dock itself is radius md.
 - `CtaDock` and `LogDock` replace it when a screen has one primary action.
 
 ## Gear kinds
@@ -130,7 +130,7 @@ Add gear shows them as a 4-column `CtOption` grid above the name. Picking one fi
 
 | Component | Shape and variants |
 |---|---|
-| `CtIconButton` | 1.5 ink outline, radius md; `accent` fill, `on` = ink fill, `todo` = dashed (invite); sm 44, xl 76 |
+| `CtIconButton` | 1.5 ink outline, radius md; `accent` fill, `todo` = dashed (invite); sm 44, xl 76 |
 | `CtButton` | caps `section` label, radius md; solid, `accent`, ghost (outline), danger, danger solid; md 48, sm 40, wide 56 |
 | `CtChip`, `ChipRow` | radius sm, outline; the selected one is ink-filled |
 | `CtSegmented` | 2–4 options in one outlined box, radius md; selected = ink fill |
@@ -144,16 +144,15 @@ Add gear shows them as a 4-column `CtOption` grid above the name. Picking one fi
 | `NowBadge` | accent tag, radius sm, "Now · day 2/5" |
 | `GradeChip`, `GradeTag` | square colour tags, radius sm, grade text always shown |
 | `GradePyramid` | bars per band, length = value |
-| `Avatar`, `AvatarStack` | circles 26 / 36 / 40 / 52; overlap −10 with a `ring` |
+| `Avatar`, `AvatarStack` | circles 26 / 36 / 52; overlap −10 with a `ring` |
 | `SectionHeader` | caps `section` title over a 2 ink rule; optional mono count and `label` note on the right ("Bas Cuvier  4 planned"). Starts every list section: Upcoming, Past, sectors, Beta, Notes, Crew, Sent |
 | `LabelRow` | boxless row with a caps `tab` label on the left (Want, Sent) and anything after it; hairline rule below |
 | `NoteRow` | a climber's note: avatar 26 and text, no box; your own notes open to edit |
-| `ListRow` | no box, hairline rule below; leading (grade tag, avatar, qty, icon), title + meta, trailing action; `todo` = dashed box |
+| `ListRow` | no box, hairline rule below; leading (grade tag, avatar, icon), title + meta, trailing action; `todo` = dashed box |
 | Projects row | square grade tag, name, sector, avatar stack of who wants it |
 | `CtOption` | big choice tile, radius md, icon over a caps `tab` label; `selected` = ink fill, `todo` = dashed (Add beta types, gear kinds) |
 | `GearTag` | 140 high, radius md, hook hole at the top; kind icon, mono claimed/needed, name, then Bring 1 or who brings it; `raised` when complete, dashed on `peg` while missing. Two per row on the pegboard |
 | `StatTile` | radius md, caps label on top, mono number at the bottom |
-| `QuantityBox` | 2/3 in mono on `surface2` |
 | `PhotoSurface` | radius lg, always dark, scrim at the bottom; contour banner when there's no photo |
 | `BetaThumb` | 108×128, radius md; `add` variant dashed; online-only dot |
 | `SegmentedProgress` | accent on a `surface2` track |
@@ -172,7 +171,7 @@ Add gear shows them as a 4-column `CtOption` grid above the name. Picking one fi
 ## States
 
 - **Pressed:** scale 0.97.
-- **Focus:** a 3-wide ink outline.
+- **Focus:** an `outlineStrong` (2.5) ink outline.
 - **Disabled:** 40% opacity, no touch.
 - **Loading:** skeleton rows.
 - **Errors:** never shown in red text. Use a dashed row explaining what's wrong plus one action (see Storage full).

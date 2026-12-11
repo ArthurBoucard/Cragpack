@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.sp
 import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.RadiusTokens
+import app.cragpack.designsystem.tokens.SizeTokens
 
 /** Pegboard dots on the `peg` ground: only behind the Gear board (docs/04 Textures). An ink rule along the top. */
 @Composable
@@ -43,7 +44,7 @@ fun Modifier.pegboard(): Modifier {
             }
             y += step
         }
-        drawLine(c.ink, Offset.Zero, Offset(size.width, 0f), 1.5.dp.toPx())
+        drawLine(c.ink, Offset.Zero, Offset(size.width, 0f), SizeTokens.outline.toPx())
     }
 }
 
