@@ -92,8 +92,8 @@ private fun Dock(modifier: Modifier = Modifier, gap: Dp = 6.dp, content: @Compos
 
 /**
  * `.dock.cta` — the screen's one primary action, as slide-to-confirm: drag the accent knob to the far
- * end of the bar. Let go early and it springs back; a tap nudges it to show it slides. Screen readers
- * get a plain button.
+ * end of the bar. Let go early and it springs back. A tap on the right half slides it home like a swipe;
+ * a tap on the left half nudges it to show it slides. Screen readers get a plain button.
  */
 @Composable
 fun CtaDock(label: String, icon: LucideIcon, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
@@ -131,7 +131,11 @@ fun CtaDock(label: String, icon: LucideIcon, onClick: () -> Unit, modifier: Modi
                 enabled = enabled,
                 onDragStopped = { if (!busy) { if (x >= travel * 0.85f) confirm() else slideTo(0f) } },
             )
-            .pointerInput(enabled) { if (enabled) detectTapGestures { if (!busy) slideTo(nudge) { animate(x, 0f) { v, _ -> x = v } } } },
+            .pointerInput(enabled) {
+                if (enabled) detectTapGestures { at ->
+                    if (!busy) { if (at.x > size.width / 2) confirm() else slideTo(nudge) { animate(x, 0f) { v, _ -> x = v } } }
+                }
+            },
     ) {
         Box(Modifier.weight(1f).fillMaxHeight().onSizeChanged { travel = (it.width - it.height).toFloat().coerceAtLeast(0f) }) {
             val knob = with(LocalDensity.current) { x.toDp() } + SizeTokens.tap

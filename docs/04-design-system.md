@@ -160,7 +160,7 @@ Add gear shows them as a 4-column `CtOption` grid above the name. Picking one fi
 | drag and drop | `Modifier.dropSlot`: dashed accent slot where the row will land; lifted card on `raised` tilted −3°. Plan rows: grip, grade tag, name, then who wants it or Sent |
 | `TrayPanel`, `TrayPick` | the floating unplanned tray: a `raised` panel with an ink outline and shadow, caps title + mono count, picks scrolling sideways; each pick has a + |
 | `TabDock` | see Dock; takes (label, icon) pairs |
-| `CtaDock` | slide to confirm: drag the accent knob to the far end; caps label |
+| `CtaDock` | slide to confirm: drag the accent knob to the far end, or tap its right half; caps label |
 | `LogDock` | Attempt / Sent / Flash; the chosen one is accent |
 | bottom sheet | `raised`, radius lg on top, grab handle, caps title row with ✕ |
 | confirm dialog | `raised`, radius lg; caps title, short consequence text, Cancel + danger |
