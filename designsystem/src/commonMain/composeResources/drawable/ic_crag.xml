@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from Lucide (ISC) by tools/lucide-to-vector.mjs. Do not edit. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+  <path android:pathData="M2 21h20" android:fillColor="#00000000" android:strokeColor="#FF000000"
+      android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+  <path android:pathData="M4 21V6l2.5-3H11l1.5 4 3 1.5 1 4.5 2.5 2 1.5 6" android:fillColor="#00000000" android:strokeColor="#FF000000"
+      android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+  <path android:pathData="M7.5 7v4l1 2.5V17" android:fillColor="#00000000" android:strokeColor="#FF000000"
+      android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+</vector>
