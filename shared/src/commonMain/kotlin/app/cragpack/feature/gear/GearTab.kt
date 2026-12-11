@@ -32,6 +32,7 @@ import app.cragpack.data.PlanDay
 import app.cragpack.designsystem.component.AvatarSize
 import app.cragpack.designsystem.component.AvatarStack
 import app.cragpack.designsystem.component.ChipRow
+import app.cragpack.designsystem.component.CtSegmented
 import app.cragpack.designsystem.component.CtBottomSheet
 import app.cragpack.designsystem.component.CtButton
 import app.cragpack.designsystem.component.CtButtonSize
@@ -73,6 +74,14 @@ data class GearUi(val items: List<GearItem>, val days: List<PlanDay>) {
  */
 internal fun GearUi.shown(dayId: String?): List<GearItem> =
     if (dayId == null) items else items.filter { it.dayId == null || it.dayId == dayId }
+
+/** "11/12 covered by 5 climbers": pieces, like the tags; extra pieces don't cover another item. */
+internal fun coverage(items: List<GearItem>): String {
+    val covered = items.sumOf { minOf(it.claimed, it.needed) }
+    val climbers = items.flatMap { it.bringers }.map { it.person.id }.distinct().size
+    val by = if (climbers == 0) "" else " by $climbers ${if (climbers == 1) "climber" else "climbers"}"
+    return "$covered/${items.sumOf { it.needed }} covered$by"
+}
 
 sealed interface GearSheet {
     data object Add : GearSheet
@@ -127,9 +136,10 @@ fun GearTab(vm: GearViewModel, bottom: PaddingValues, onBack: () -> Unit) {
         }
         // A deleted day's items are gone: fall back to the whole trip.
         val filter = vm.dayFilter?.takeIf { id -> state.filterDays.any { it.id == id } }
+        item { CtText(coverage(state.shown(filter)), edge.padding(top = 6.dp, start = 4.dp), color = CragpackTheme.colors.ink2) }
         if (state.filterDays.isNotEmpty()) {
             item {
-                DayChips(state.filterDays, filter, { vm.dayFilter = it }, edge.padding(top = 6.dp, bottom = 4.dp))
+                DayPicker(state.filterDays, filter, { vm.dayFilter = it }, edge.padding(top = 6.dp, bottom = 4.dp))
             }
         }
         // The board: tags two by two on the pegboard, edge to edge.
@@ -171,13 +181,23 @@ internal val GearKind.icon: LucideIcon get() = when (this) {
     GearKind.Other -> LucideIcon.Tag
 }
 
-/** "Whole trip" (null) or one day. Wraps onto more lines on long trips. */
+/** "Whole trip" (null) or one day: a segmented control, or chips that wrap once there are more than 3 days. */
 @Composable
-private fun DayChips(days: List<PlanDay>, selected: String?, onSelect: (String?) -> Unit, modifier: Modifier = Modifier) =
-    ChipRow(modifier) {
-        CtChip("Whole trip", selected = selected == null, onClick = { onSelect(null) })
-        days.forEach { d -> CtChip(formatWeekday(d.date), selected = selected == d.id, onClick = { onSelect(d.id) }) }
+private fun DayPicker(days: List<PlanDay>, selected: String?, onSelect: (String?) -> Unit, modifier: Modifier = Modifier) {
+    if (days.size <= 3) {
+        CtSegmented(
+            listOf("Whole trip") + days.map { formatWeekday(it.date) },
+            days.indexOfFirst { it.id == selected } + 1,
+            { i -> onSelect(days.getOrNull(i - 1)?.id) },
+            modifier,
+        )
+    } else {
+        ChipRow(modifier) {
+            CtChip("Whole trip", selected = selected == null, onClick = { onSelect(null) })
+            days.forEach { d -> CtChip(formatWeekday(d.date), selected = selected == d.id, onClick = { onSelect(d.id) }) }
+        }
     }
+}
 
 /** Add gear (23) and the row sheet: what you bring, how many are needed, delete. */
 @Composable
@@ -214,7 +234,7 @@ fun BoxScope.GearSheets(vm: GearViewModel) {
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         )
         CtStepperRow("Needed", needed, { needed = (needed + it).coerceIn(1, 99) }, range = 1..99)
-        DayChips(ui?.days.orEmpty(), forDay, { forDay = it })
+        DayPicker(ui?.days.orEmpty(), forDay, { forDay = it })
         CtSwitchRow("I'll bring them", iBringIt, { iBringIt = it })
         CtButton(
             if (name.isBlank()) "Add" else "Add $needed ${name.trim()}",

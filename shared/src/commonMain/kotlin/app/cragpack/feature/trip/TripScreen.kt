@@ -173,18 +173,20 @@ private fun Overview(
                 SegmentedProgress(if (stats.objectives == 0) 0f else stats.sent.toFloat() / stats.objectives, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
+                val today = ui.today
                 val (label, value) = when (val t = ui.timing) {
                     is TripTiming.Now -> "Today" to when {
-                        ui.today?.isRest == true -> "Rest"
-                        else -> ui.today?.sector ?: "Not planned"
+                        today?.isRest == true -> "Rest"
+                        else -> today?.sector ?: "Not planned"
                     }
                     is TripTiming.Upcoming -> "Starts in" to if (t.inDays == 1) "1 day" else "${t.inDays} days"
                     TripTiming.Past -> "Trip" to "${trip.days} days"
                 }
-                StatTile(label, value, Modifier.weight(1f), onClick = { onTab(2) })
+                val planned = today?.takeIf { ui.timing is TripTiming.Now && !it.isRest && it.sector != null }?.planned
+                StatTile(label, value, Modifier.weight(1f), line = planned?.let { "$it planned" }, onClick = { onTab(2) })
                 StatTile(
                     "Projects", "${stats.objectives}", Modifier.weight(1f),
-                    unit = if (stats.objectives > 0) "· ${stats.unplanned} unplanned" else null,
+                    line = if (stats.objectives > 0) "${stats.unplanned} unplanned" else null,
                     onClick = { onTab(1) },
                 )
             }
@@ -192,12 +194,16 @@ private fun Overview(
                 val missing = stats.gear - stats.gearCovered
                 StatTile(
                     "Gear", if (stats.gear == 0) "0" else "${stats.gearCovered}/${stats.gear}", Modifier.weight(1f),
-                    unit = if (missing > 0) "· $missing missing" else if (stats.gear == 0) "items" else null,
+                    line = when {
+                        stats.gear == 0 -> null
+                        missing == 0 -> "All covered"
+                        else -> stats.gearShortName?.let { "$it missing" } ?: "$missing missing"
+                    },
                     todo = missing > 0,
                     onClick = { onTab(3) },
                 )
-                // ponytail: "saved" count and the Download action arrive with the offline pack (Phase 3).
-                StatTile("Beta", "${stats.beta}", Modifier.weight(1f), unit = if (stats.beta == 1) "item" else "items")
+                // ponytail: "saved offline", MB and the Download action arrive with the offline pack (Phase 3).
+                StatTile("Beta", "${stats.beta}", Modifier.weight(1f), line = "videos, photos & notes")
             }
             Spacer(Modifier.height(bottom))
         }

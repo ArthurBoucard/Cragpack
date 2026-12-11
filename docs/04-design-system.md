@@ -133,7 +133,7 @@ Add gear shows them as a 4-column `CtOption` grid above the name. Picking one fi
 | `CtIconButton` | 1.5 ink outline, radius md; `accent` fill, `todo` = dashed (invite); sm 44, xl 76 |
 | `CtButton` | caps `section` label, radius md; solid, `accent`, ghost (outline), danger, danger solid; md 48, sm 40, wide 56 |
 | `CtChip`, `ChipRow` | radius sm, outline; the selected one is ink-filled |
-| `CtSegmented` | 2–4 options in one outlined box, radius md; selected = ink fill |
+| `CtSegmented` | 2–4 options in one outlined box, radius md; selected = ink fill. Past 4 (a day picker on a long trip) use chips that wrap |
 | `CtTextField`, `CtFieldLabel` | caps `tab` label above, 56 high, radius md, 1.5 ink outline, no fill; multiline for notes. `CtFieldLabel` alone labels a group of choices (Grade, Sector) |
 | `CtSwitchRow` | the on state is accent |
 | `CtStepperRow` | − value +, value in mono |
@@ -152,12 +152,12 @@ Add gear shows them as a 4-column `CtOption` grid above the name. Picking one fi
 | Projects row | square grade tag, name, sector, avatar stack of who wants it |
 | `CtOption` | big choice tile, radius md, icon over a caps `tab` label; `selected` = ink fill, `todo` = dashed (Add beta types, gear kinds) |
 | `GearTag` | 140 high, radius md, hook hole at the top; kind icon, mono claimed/needed, name, then Bring 1 or who brings it; `raised` when complete, dashed on `peg` while missing. Two per row on the pegboard |
-| `StatTile` | radius md, caps label on top, mono number at the bottom |
+| `StatTile` | radius md, caps label on top, mono number at the bottom with a short line under it ("6 planned", "Crash pads missing") |
 | `PhotoSurface` | radius lg, always dark, scrim at the bottom; contour banner when there's no photo |
 | `BetaThumb` | 108×128, radius md; `add` variant dashed; online-only dot |
 | `SegmentedProgress` | accent on a `surface2` track |
 | `DayTabs` | day tiles, radius sm: weekday (or Today), day number in mono, sector or Rest; share the width, scroll when they don't fit |
-| drag and drop | dashed accent slot, lifted card on `raised` tilted −3° |
+| drag and drop | `Modifier.dropSlot`: dashed accent slot where the row will land; lifted card on `raised` tilted −3°. Plan rows: grip, grade tag, name, then who wants it or Sent |
 | `TrayPanel`, `TrayPick` | the floating unplanned tray: a `raised` panel with an ink outline and shadow, caps title + mono count, picks scrolling sideways; each pick has a + |
 | `TabDock` | see Dock; takes (label, icon) pairs |
 | `CtaDock` | slide to confirm: drag the accent knob to the far end; caps label |

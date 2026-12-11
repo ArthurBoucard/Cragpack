@@ -168,12 +168,7 @@ private fun ObjectiveRow(o: Objective, onClick: () -> Unit, onStar: () -> Unit) 
     val text = o.grade.text()
     val meta: @Composable RowScope.() -> Unit = {
         if (o.wanters.isNotEmpty()) AvatarStack(o.wanters.map { it.name to it.colorIndex }, size = AvatarSize.Sm)
-        if (o.sent) {
-            Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                CtIcon(LucideIcon.Check, null, size = 18.dp, tint = CragpackTheme.colors.accentInk)
-                CtText("Sent", style = CragpackTheme.type.label, color = CragpackTheme.colors.accentInk)
-            }
-        }
+        if (o.sent) SentMark()
         // What beta is there, one icon per kind: videos (uploaded or YouTube), photos, topos, notes.
         betaIcons.filter { (types, _) -> types.any { it in o.beta } }.forEach { (_, icon) ->
             CtIcon(icon, null, size = 18.dp, tint = CragpackTheme.colors.ink2)
@@ -186,6 +181,13 @@ private fun ObjectiveRow(o: Objective, onClick: () -> Unit, onStar: () -> Unit) 
         trailing = { StarToggle(o.starred, onStar, if (o.starred) "Don't want ${o.name}" else "Want ${o.name}") },
         meta = meta.takeIf { o.wanters.isNotEmpty() || o.sent || o.beta.isNotEmpty() },
     )
+}
+
+/** Someone sent it: an accent tick and "Sent". */
+@Composable
+internal fun SentMark() = Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+    CtIcon(LucideIcon.Check, null, size = 18.dp, tint = CragpackTheme.colors.accentInk)
+    CtText("Sent", style = CragpackTheme.type.label, color = CragpackTheme.colors.accentInk)
 }
 
 private val betaIcons = listOf(

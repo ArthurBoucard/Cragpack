@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -42,7 +41,7 @@ fun SyncStatusPill(status: SyncStatus, modifier: Modifier = Modifier) {
     Row(
         modifier
             .height(36.dp)
-            .then(if (todo) Modifier.dashedBorder(c.ink, RadiusTokens.pill) else Modifier.outline(c.ink, CircleShape))
+            .outline(c.ink, RadiusTokens.pill, todo)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),

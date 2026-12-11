@@ -105,13 +105,7 @@ fun CtIconButton(
             .semantics { this.contentDescription = contentDescription }
             .clip(shape)
             .background(bg)
-            .then(
-                when (style) {
-                    CtIconButtonStyle.Default -> Modifier.outline(c.ink, shape)
-                    CtIconButtonStyle.Todo -> Modifier.dashedBorder(c.ink, RadiusTokens.md)
-                    else -> Modifier
-                },
-            ),
+            .then(if (style == CtIconButtonStyle.Accent) Modifier else Modifier.outline(c.ink, RadiusTokens.md, dashed = style == CtIconButtonStyle.Todo)),
         contentAlignment = Alignment.Center,
     ) {
         CtIcon(icon, contentDescription = null, size = if (size == CtIconButtonSize.Xl) 28.dp else 22.dp, tint = fg)

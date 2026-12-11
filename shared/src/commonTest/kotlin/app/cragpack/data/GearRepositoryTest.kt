@@ -2,6 +2,7 @@ package app.cragpack.data
 
 import app.cragpack.domain.gear.GearKind
 import app.cragpack.feature.gear.GearUi
+import app.cragpack.feature.gear.coverage
 import app.cragpack.feature.gear.shown
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -32,15 +33,19 @@ class GearRepositoryTest {
         val pads = gear.add(tripId, " Crash pads ", needed = 2, dayId = null, iBringIt = false)
         assertEquals(2, items().single().missing)
         assertEquals(0, stats().gearCovered)
+        assertEquals("Crash pads", stats().gearShortName)
 
         gear.changeMine(pads, +1)
         gear.changeMine(pads, +1)
         assertEquals(2, items().single().mine)
-        assertEquals(1, stats().gearCovered)
+        assertEquals(2, stats().gearCovered) // counted in pieces, like the board
+        assertEquals(null, stats().gearShortName)
 
         gear.changeMine(pads, +1) // bringing extra is fine (tech spec §3)
         assertEquals(3, items().single().claimed)
         assertEquals(0, items().single().missing)
+        assertEquals(2, stats().gearCovered) // extra doesn't cover anything else
+        assertEquals("2/2 covered by 1 climber", coverage(items()))
     }
 
     @Test
@@ -62,10 +67,19 @@ class GearRepositoryTest {
         gear.changeNeeded(tape, +2)
         gear.changeNeeded(tape, -5) // never below 1
         gear.changeNeeded(tape, +2)
-        assertEquals(0, stats().gearCovered)
+        assertEquals(3, stats().gear)
+        assertEquals(1, stats().gearCovered)
         gear.delete(tape)
         assertEquals(emptyList(), items())
         assertEquals(0, stats().gear)
+    }
+
+    @Test
+    fun theShortItemIsNamedOnlyWhenItIsTheOnlyOne() = runTest {
+        gear.add(tripId, "Pads", 2, null, false)
+        assertEquals("Pads", stats().gearShortName)
+        gear.add(tripId, "Brush", 1, null, false)
+        assertEquals(null, stats().gearShortName)
     }
 
     @Test

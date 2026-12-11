@@ -37,7 +37,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -49,7 +51,19 @@ import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.tokens.SizeTokens
 
 /** Rule 3: a dashed outline means missing or not done yet. */
-fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = SizeTokens.outline) = drawBehind {
+fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = SizeTokens.outline) = drawBehind { dashedRect(color, radius, width) }
+
+/**
+ * Where a dragged row will land: an accent dashed box the row's size, [offsetY] px from the row's own place.
+ * Put it on the row outside its drag offset, so it stays put while the row moves.
+ */
+@Composable
+fun Modifier.dropSlot(offsetY: () -> Float): Modifier {
+    val accent = CragpackTheme.colors.accent
+    return drawBehind { translate(top = offsetY()) { dashedRect(accent, RadiusTokens.md, SizeTokens.outline) } }
+}
+
+private fun DrawScope.dashedRect(color: Color, radius: Dp, width: Dp) {
     val w = width.toPx()
     val r = radius.toPx().coerceAtMost((size.minDimension - w) / 2)
     drawRoundRect(
@@ -201,13 +215,13 @@ fun AddBetaThumb(onClick: () -> Unit, modifier: Modifier = Modifier) =
         }
     }
 
-/** `.tile` — caps label on top, big mono number at the bottom, optional corner action. Dashed when [todo]. */
+/** `.tile` — caps label on top, big mono number at the bottom with an optional [line] under it, optional corner action. Dashed when [todo]. */
 @Composable
 fun StatTile(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
-    unit: String? = null,
+    line: String? = null,
     todo: Boolean = false,
     onClick: (() -> Unit)? = null,
     action: (@Composable () -> Unit)? = null,
@@ -217,7 +231,10 @@ fun StatTile(
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
         CtText(label, style = CragpackTheme.type.section, maxLines = 1)
-        BigNumber(value, unit)
+        Column {
+            BigNumber(value)
+            line?.let { CtText(it, color = CragpackTheme.colors.ink2, maxLines = 1) }
+        }
     }
     if (action != null) Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { action() }
 }

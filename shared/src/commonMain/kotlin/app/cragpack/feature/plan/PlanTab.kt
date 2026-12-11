@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,12 +18,15 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -32,6 +36,8 @@ import androidx.lifecycle.viewModelScope
 import app.cragpack.data.AppGraph
 import app.cragpack.data.Objective
 import app.cragpack.data.PlanDay
+import app.cragpack.designsystem.component.AvatarSize
+import app.cragpack.designsystem.component.AvatarStack
 import app.cragpack.designsystem.component.CtBottomSheet
 import app.cragpack.designsystem.component.CtButton
 import app.cragpack.designsystem.component.EmptyState
@@ -43,6 +49,7 @@ import app.cragpack.designsystem.component.DayTab
 import app.cragpack.designsystem.component.DayTabs
 import app.cragpack.designsystem.component.GradeChip
 import app.cragpack.designsystem.component.ListRow
+import app.cragpack.designsystem.component.dropSlot
 import app.cragpack.feature.LocalSyncStatus
 import app.cragpack.designsystem.component.SyncStatusPill
 import app.cragpack.designsystem.component.TopBar
@@ -51,10 +58,13 @@ import app.cragpack.designsystem.component.TrayPanel
 import app.cragpack.designsystem.component.SectionHeader
 import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
+import app.cragpack.designsystem.tokens.IconTokens
 import app.cragpack.designsystem.tokens.SizeTokens
 import app.cragpack.domain.format.formatWeekday
 import app.cragpack.domain.format.weekdayName
 import app.cragpack.feature.text
+import app.cragpack.feature.wishlist.SentMark
+import kotlin.math.roundToInt
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.SharingStarted
@@ -165,19 +175,36 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
                         local = local.toMutableList().apply { add(to, removeAt(from)) }
                         vm.reorder(moved.id, day.id, to)
                     },
-                ) { _, o, dragging ->
+                ) { index, o, dragging ->
                     key(o.id) {
-                        ReorderableItem {
+                        // The lifted row's offset from its own place, to draw the slot it will drop into.
+                        var place by remember { mutableFloatStateOf(0f) }
+                        var shown by remember { mutableFloatStateOf(0f) }
+                        var height by remember { mutableFloatStateOf(1f) }
+                        // ponytail: assumes rows of equal height (plan rows have no meta line); measure each row if that changes.
+                        val slot = { ((shown - place) / height).roundToInt().coerceIn(-index, local.lastIndex - index) * height }
+                        ReorderableItem(
+                            Modifier
+                                .onGloballyPositioned { place = it.positionInRoot().y; height = it.size.height.toFloat().coerceAtLeast(1f) }
+                                .then(if (dragging) Modifier.dropSlot(slot) else Modifier),
+                        ) {
                             ListRow(
                                 o.name,
+                                Modifier.onGloballyPositioned { shown = it.positionInRoot().y },
                                 onClick = { onOpen(o.id) },
                                 onLongClick = { vm.moving = o },
                                 lifted = dragging,
-                                leading = { GradeChip(o.grade.text(), o.grade.band) },
-                                trailing = {
-                                    Box(Modifier.size(SizeTokens.tapSm).draggableHandle(), contentAlignment = Alignment.Center) {
-                                        CtIcon(LucideIcon.GripVertical, "Reorder ${o.name}", tint = CragpackTheme.colors.ink2)
+                                leading = {
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Box(Modifier.size(32.dp, SizeTokens.tapSm).draggableHandle(), contentAlignment = Alignment.CenterStart) {
+                                            CtIcon(LucideIcon.GripVertical, "Reorder ${o.name}", size = IconTokens.sizeSm, tint = CragpackTheme.colors.ink2)
+                                        }
+                                        GradeChip(o.grade.text(), o.grade.band)
                                     }
+                                },
+                                trailing = {
+                                    if (o.sent) SentMark()
+                                    else if (o.wanters.isNotEmpty()) AvatarStack(o.wanters.map { it.name to it.colorIndex }, size = AvatarSize.Sm)
                                 },
                                 meta = null,
                             )

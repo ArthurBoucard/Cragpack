@@ -70,7 +70,7 @@ fun GearTag(
             .height(140.dp)
             .ctClickable(true, Role.Button, shape, onClick)
             .clip(shape).background(if (missing) c.peg else c.raised)
-            .then(if (missing) Modifier.dashedBorder(c.ink, RadiusTokens.md) else Modifier.outline(c.ink, shape)),
+            .outline(c.ink, RadiusTokens.md, missing),
     ) {
         // The hook hole: shows the pegboard through the tag.
         Box(Modifier.align(Alignment.TopCenter).offset(y = 6.dp).size(9.dp).clip(CircleShape).background(c.peg).outline(c.ink, CircleShape))

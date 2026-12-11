@@ -191,13 +191,7 @@ fun CtOption(
             .height(84.dp)
             .ctClickable(true, Role.Button, shape, onClick)
             .semantics { this.selected = selected }
-            .then(
-                when {
-                    selected -> Modifier.clip(shape).background(c.solid)
-                    todo -> Modifier.dashedBorder(c.ink, RadiusTokens.md)
-                    else -> Modifier.outline(c.ink, shape)
-                },
-            )
+            .then(if (selected) Modifier.clip(shape).background(c.solid) else Modifier.outline(c.ink, RadiusTokens.md, todo))
             .padding(horizontal = 4.dp),
         verticalArrangement = Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -305,13 +299,7 @@ fun DayTabs(days: List<DayTab>, selected: Int, onSelect: (Int) -> Unit, modifier
                         .size(tile, 76.dp)
                         .ctClickable(true, Role.Tab, shape) { onSelect(i) }
                         .semantics { this.selected = on }
-                        .then(
-                            when {
-                                on -> Modifier.clip(shape).background(c.solid)
-                                todo -> Modifier.dashedBorder(c.ink, RadiusTokens.sm)
-                                else -> Modifier.outline(c.ink, shape)
-                            },
-                        )
+                        .then(if (on) Modifier.clip(shape).background(c.solid) else Modifier.outline(c.ink, RadiusTokens.sm, todo))
                         .padding(horizontal = 6.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
                     horizontalAlignment = Alignment.CenterHorizontally,
