@@ -71,10 +71,10 @@ class TripSettingsViewModel(private val graph: AppGraph, private val tripId: Str
     /** Live trip for the cover, dates and crew size; null while loading or once deleted. */
     val detail = graph.trips.observeTrip(tripId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** What I may do here: organisers reset the link and delete the trip; anyone in a shared trip can leave. */
-    val rights = combine(graph.account.observeSignedIn(), graph.trips.observeCrew(tripId)) { signedIn, crew ->
+    /** What I may do here: organisers reset the link, the trip's creator deletes it, anyone in a shared trip can leave. */
+    val rights = combine(graph.account.observeSignedIn(), graph.trips.observeCrew(tripId), detail) { signedIn, crew, detail ->
         val organiser = crew.any { it.person.id == graph.myId && it.organiser }
-        Rights(resetLink = signedIn && organiser, delete = organiser, leave = signedIn && crew.size > 1)
+        Rights(resetLink = signedIn && organiser, delete = detail?.trip?.ownerId == graph.myId, leave = signedIn && crew.size > 1)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Rights())
 
     data class Rights(val resetLink: Boolean = false, val delete: Boolean = false, val leave: Boolean = false)
@@ -145,7 +145,7 @@ class TripSettingsViewModel(private val graph: AppGraph, private val tripId: Str
 
 /**
  * Trip settings (29) and Confirm delete (30).
- * Leave trip: anyone in a shared trip (the trip leaves this phone). Delete trip and Reset: organisers.
+ * Leave trip: anyone in a shared trip (the trip leaves this phone). Reset: organisers. Delete trip: its creator.
  */
 @Composable
 fun TripSettingsScreen(vm: TripSettingsViewModel, onBack: () -> Unit, onDeleted: () -> Unit) {

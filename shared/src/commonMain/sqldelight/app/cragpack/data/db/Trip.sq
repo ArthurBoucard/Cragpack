@@ -47,12 +47,12 @@ CREATE TABLE day (
 
 -- With the cover photo's path on this phone, if there is one.
 selectAll:
-SELECT t.id, t.name, t.crag, t.start_date, t.end_date, c.local_path AS cover_path
+SELECT t.id, t.name, t.crag, t.start_date, t.end_date, c.local_path AS cover_path, t.owner_id
 FROM trip t LEFT JOIN media_cache c ON c.media_id = t.cover_media_id
 WHERE t.deleted_at IS NULL;
 
 selectById:
-SELECT t.id, t.name, t.crag, t.start_date, t.end_date, c.local_path AS cover_path
+SELECT t.id, t.name, t.crag, t.start_date, t.end_date, c.local_path AS cover_path, t.owner_id
 FROM trip t LEFT JOIN media_cache c ON c.media_id = t.cover_media_id
 WHERE t.id = ? AND t.deleted_at IS NULL;
 

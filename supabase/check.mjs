@@ -16,8 +16,18 @@ await db.exec(`
     $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   create role authenticated;
   create role anon;
+  create role service_role;
   grant usage on schema auth to authenticated, anon;
-  grant usage on schema public to authenticated, anon;
+  grant usage on schema public to authenticated, anon, service_role;
+  -- Storage: the two tables 006 uses, with row-level security on as in Supabase.
+  create schema storage;
+  create table storage.buckets (id text primary key, name text not null, public boolean default false,
+    file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets,
+    name text not null, created_at timestamptz not null default now(), unique (bucket_id, name));
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to authenticated, anon;
+  grant select, insert on storage.objects to authenticated;
 `)
 // Like a new Supabase project: no table grants to the app's roles, so the files must grant what they need.
 // Functions keep Postgres's default (anyone may run them); the files revoke what's internal. Run twice: safe to re-run.
@@ -146,7 +156,8 @@ assert.equal((await as(LEA, `select * from objective`)).rows.length, 0, 'left: t
 await assert.rejects(as(LEA, `select remove_climber('${TRIP}', '${TOM}')`), /Only organisers/)
 
 await fn(LEA, `select join_trip('${fresh}')`) // back as a plain member
-await assert.rejects(as(LEA, `update trip set deleted_at = 1 where id = '${TRIP}'`), /Only organisers can delete/)
+// Only the trip's creator deletes it (006): Tom is an organiser, but Léa made the trip.
+await assert.rejects(as(TOM, `update trip set deleted_at = 1 where id = '${TRIP}'`), /Only the trip's creator/)
 await assert.rejects(as(TOM, `select remove_climber('${TRIP}', '${TOM}')`), /Leave trip/)
 
 await as(TOM, `select leave_trip('${TRIP}')`) // the last organiser goes: Léa, the longest-standing climber, takes over
@@ -171,5 +182,59 @@ assert.equal((await db.query(`select updated_by from plan_item where objective_i
 // Internal helpers aren't callable from the app.
 await assert.rejects(as(TOM, `select keep_an_organiser('${TRIP2}')`), /permission denied/)
 await assert.rejects(as(TOM, `select leave_as('${TRIP2}', '${TOM}')`), /permission denied/)
+
+// ── Media (006) ──
+const SAM = '00000000-0000-4000-8000-00000000000c'
+const PHOTO = '00000000-0000-4000-8000-0000000000e1', BETA = '00000000-0000-4000-8000-0000000000e2'
+await db.exec(`insert into auth.users values ('${SAM}')`)
+const file = (id, trip = TRIP2, ext = 'jpg') => `insert into storage.objects (bucket_id, name) values ('media', '${trip}/${id}.${ext}')`
+const mediaRow = (id, owner = TOM, trip = TRIP2) => `insert into media (id, trip_id, owner_id, mime, size_bytes, created_at, updated_at)
+  values ('${id}', '${trip}', '${owner}', 'image/jpeg', 400000, 1, 1)`
+await fails(SAM, file(PHOTO)) // not in the trip
+await fails(TOM, `insert into storage.objects (bucket_id, name) values ('media', '${TRIP2}/notes.txt')`) // not one of ours
+await fails(TOM, mediaRow(PHOTO)) // the row before its file: no
+await as(TOM, file(PHOTO))
+await fails(TOM, mediaRow(PHOTO, SAM)) // in someone else's name: no
+await as(TOM, mediaRow(PHOTO))
+await assert.rejects(as(TOM, `update storage.objects set name = 'x'`), /permission denied/)
+await assert.rejects(as(TOM, `delete from storage.objects`), /permission denied/)
+await as(TOM, `insert into beta_item (id, objective_id, type, media_id, created_by, created_at, updated_at)
+  values ('${BETA}', '${OBJ2}', 'photo', '${PHOTO}', '${TOM}', 1, 1)`)
+assert.equal((await as(SAM, `select * from media`)).rows.length, 0, 'outsiders see no media')
+assert.equal((await as(SAM, `select * from storage.objects`)).rows.length, 0, 'nor files')
+const sam = await fn(TOM, `select invite_token('${TRIP2}')`)
+assert.equal((await fn(null, `select invite_preview('${sam}')`)).media_bytes, 400000, 'Join shows the trip size')
+await fn(SAM, `select join_trip('${sam}')`)
+assert.equal((await pull(SAM, {})).media[0].id, PHOTO, 'a new member pulls the media rows')
+assert.equal((await as(SAM, `select * from storage.objects`)).rows.length, 1, 'and can download the file')
+await assert.rejects(as(SAM, `update trip set deleted_at = 1 where id = '${TRIP2}'`), /Only the trip's creator/)
+
+// Crew offline status: everyone reads it, each climber writes only their own.
+await as(SAM, `insert into member_offline (trip_id, user_id, saved_bytes, total_bytes, updated_at) values ('${TRIP2}', '${SAM}', 1, 2, 1)`)
+await fails(SAM, `insert into member_offline (trip_id, user_id, saved_bytes, total_bytes, updated_at) values ('${TRIP2}', '${TOM}', 2, 2, 1)`)
+assert.equal((await pull(TOM, {})).member_offline[0].saved_bytes, 1)
+
+// purge-media: only the service role asks; nothing is due while the trip is live and the files are new.
+await assert.rejects(as(TOM, `select * from media_to_purge()`), /permission denied/)
+await assert.rejects(as(TOM, `select media_purged(array['${PHOTO}'::uuid])`), /permission denied/)
+const due = async () => (await db.query(`select id, path from media_to_purge()`)).rows
+assert.deepEqual(await due(), [])
+// Two days on (replica mode: touch() would stamp the row with now()).
+await db.exec(`set session_replication_role = replica; update media set server_updated_at = now() - interval '2 days'; set session_replication_role = default; update storage.objects set created_at = now() - interval '2 days'`)
+await db.exec(`update trip set end_date = '2099-01-01' where id = '${TRIP2}'`)
+assert.deepEqual(await due(), [], 'live beta stays')
+await db.exec(`update trip set end_date = to_char(current_date - 8, 'YYYY-MM-DD') where id = '${TRIP2}'`)
+assert.deepEqual(await due(), [{ id: PHOTO, path: `${TRIP2}/${PHOTO}.jpg` }], 'a week after the trip, beta goes')
+await db.exec(`update trip set cover_media_id = '${PHOTO}' where id = '${TRIP2}'`)
+assert.deepEqual(await due(), [], 'covers stay')
+await db.exec(`update trip set cover_media_id = null, end_date = '2099-01-01' where id = '${TRIP2}'; update beta_item set deleted_at = 5 where id = '${BETA}'`)
+assert.deepEqual(await due(), [{ id: PHOTO, path: `${TRIP2}/${PHOTO}.jpg` }], 'deleted beta goes')
+await db.exec(`insert into storage.objects (bucket_id, name, created_at) values ('media', '${TRIP2}/${OBJ2}.mp4', now() - interval '2 days')`)
+assert.equal((await due()).length, 2, 'and so does a file whose row never came')
+await db.exec(`set role service_role`)
+await db.exec(`select media_purged(array['${PHOTO}'::uuid])`)
+await db.exec(`reset role`)
+assert.notEqual((await db.query(`select deleted_at from media where id = '${PHOTO}'`)).rows[0].deleted_at, null)
+assert.equal((await pull(SAM, {})).media[0].deleted_at !== null, true, 'phones hear it was removed')
 
 console.log('supabase check: all good')

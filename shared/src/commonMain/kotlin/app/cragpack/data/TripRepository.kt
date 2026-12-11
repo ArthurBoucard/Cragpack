@@ -128,6 +128,6 @@ class TripRepository internal constructor(
             rows.groupBy({ it.trip_id }, { Person(it.user_id, it.name, it.color_index.toInt()) })
         }
 
-    private fun toTrip(id: String, name: String, crag: String, start: String, end: String, coverPath: String?) =
-        Trip(id, name, crag, LocalDate.parse(start), LocalDate.parse(end), coverPath)
+    private fun toTrip(id: String, name: String, crag: String, start: String, end: String, coverPath: String?, ownerId: String) =
+        Trip(id, name, crag, LocalDate.parse(start), LocalDate.parse(end), coverPath, ownerId)
 }
