@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v5
-      - run: ./gradlew :shared:testAndroidHostTest :androidApp:assembleDebug
+      - run: ./gradlew :designsystem:testAndroidHostTest :shared:testAndroidHostTest :androidApp:assembleDebug
       - uses: actions/upload-artifact@v4
         with: { name: cragpack-debug-apk, path: androidApp/build/outputs/apk/debug/*.apk }
 

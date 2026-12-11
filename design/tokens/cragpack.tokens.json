@@ -45,9 +45,7 @@
     },
     "bannerLine": { "$type": "color", "$value": "#ecebe6", "$description": "Contour lines: 13% opacity, every 4th line 26% and 1.5 wide" },
     "photoScrim": { "$type": "color", "$value": "#161616e6", "$description": "Bottom of photo surfaces; photos stay dark in both themes" },
-    "overlayScrim": { "$type": "color", "$value": "#0a0a0a9e" },
-    "photoStripeA": { "$type": "color", "$value": "#2b2b29", "$description": "Old photo placeholder; goes when contour banners land" },
-    "photoStripeB": { "$type": "color", "$value": "#262624" }
+    "overlayScrim": { "$type": "color", "$value": "#0a0a0a9e" }
   },
   "grade": {
     "$description": "Band = first digit of the grade as entered (Font 1–9A, French 1a–9c). V grades use their Font equivalent: VB→3, V0→4, V1–V2→5, V3–V5→6, V6–V10→7, V11–V16→8, V17→9. Text on every band is #161616 except 8 (#ecebe6 with an ink outline).",

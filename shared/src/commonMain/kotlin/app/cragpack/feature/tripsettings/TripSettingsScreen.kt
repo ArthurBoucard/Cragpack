@@ -1,5 +1,6 @@
 package app.cragpack.feature.tripsettings
 
+import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.component.ErrorRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,7 +13,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
@@ -204,7 +205,7 @@ fun TripSettingsScreen(vm: TripSettingsViewModel, onBack: () -> Unit, onDeleted:
             )
             ListRow(
                 "Cover",
-                leading = { PhotoSurface(Modifier.size(54.dp), CircleShape, imagePath = trip.coverPath?.let(MediaFiles::absolute)) },
+                leading = { PhotoSurface(Modifier.size(54.dp), RoundedCornerShape(RadiusTokens.sm), imagePath = trip.coverPath?.let(MediaFiles::absolute), seed = trip.id) },
                 trailing = { CtButton("Change", { cover.launch() }, style = CtButtonStyle.Ghost, icon = LucideIcon.Image) },
             )
             val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)

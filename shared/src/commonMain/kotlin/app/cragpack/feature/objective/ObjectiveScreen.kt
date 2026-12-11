@@ -228,6 +228,7 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
                 Modifier.fillMaxWidth(),
                 RoundedCornerShape(bottomStart = RadiusTokens.lg, bottomEnd = RadiusTokens.lg),
                 imagePath = cover?.let(MediaFiles::absolute),
+                seed = o.id,
             ) {
                 Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = SizeTokens.edge)) {
                     TopBar(

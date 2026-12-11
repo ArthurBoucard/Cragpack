@@ -24,7 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -36,10 +35,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -49,7 +46,6 @@ import app.cragpack.designsystem.theme.DarkContent
 import app.cragpack.designsystem.tokens.ColorTokens
 import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.tokens.SizeTokens
-import kotlin.math.sqrt
 
 /** Rule 3: a dashed outline means missing or not done yet. */
 fun Modifier.dashedBorder(color: Color, radius: Dp, width: Dp = SizeTokens.outline) = drawBehind {
@@ -94,8 +90,9 @@ fun CtCard(
 }
 
 /**
- * `.photo` — a dark photo surface: the image at [imagePath] (an absolute file path or a URL), or the striped
- * placeholder without one, a scrim so text stays readable, and dark colours inside in both themes.
+ * `.photo` — a dark photo surface: the image at [imagePath] (an absolute file path or a URL) under a scrim so
+ * text stays readable, or without one the flat banner colour, with contour lines from [seed] when given
+ * (a trip or objective id: banners and trip cards). Dark colours inside in both themes.
  */
 @Composable
 fun PhotoSurface(
@@ -103,25 +100,21 @@ fun PhotoSurface(
     shape: Shape = RoundedCornerShape(RadiusTokens.lg),
     onClick: (() -> Unit)? = null,
     imagePath: String? = null,
+    seed: String? = null,
     content: @Composable BoxScope.() -> Unit = {},
 ) {
-    val stripe = with(LocalDensity.current) { 24.dp.toPx() / sqrt(2f) }
-    val stripes = remember(stripe) {
-        Brush.linearGradient(
-            0f to ColorTokens.photoStripeA, 0.5f to ColorTokens.photoStripeA,
-            0.5f to ColorTokens.photoStripeB, 1f to ColorTokens.photoStripeB,
-            start = Offset.Zero, end = Offset(stripe, stripe), tileMode = TileMode.Repeated,
-        )
-    }
-    val scrim = ColorTokens.photoScrim
     Box(
         modifier
             .then(if (onClick != null) Modifier.ctClickable(true, Role.Button, shape, onClick) else Modifier)
             .clip(shape)
-            .background(stripes),
+            .background(CragpackTheme.colors.banner)
+            .then(if (imagePath == null && seed != null) Modifier.contourLines(seed) else Modifier),
     ) {
-        if (imagePath != null) AsyncImage(imagePath, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
-        Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to scrim.copy(alpha = 0.3f), 0.4f to scrim.copy(alpha = 0f), 1f to scrim)))
+        if (imagePath != null) {
+            val scrim = ColorTokens.photoScrim
+            AsyncImage(imagePath, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to scrim.copy(alpha = 0.3f), 0.4f to scrim.copy(alpha = 0f), 1f to scrim)))
+        }
         DarkContent { content() }
     }
 }

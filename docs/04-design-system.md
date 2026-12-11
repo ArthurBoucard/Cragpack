@@ -51,7 +51,7 @@ Every screen is made only from these pieces.
 | banner | #232321 | #161616 | Contour banner, trip card without a photo |
 | peg / pegDot | #1c1c1a / ink 13% | #e0ded7 / ink 20% | Gear pegboard and its holes |
 
-No warm browns anywhere. `bannerLine` (#ecebe6) draws the contours; `photoStripeA/B` are the old photo placeholder and go when contour banners land.
+No warm browns anywhere. `bannerLine` (#ecebe6) draws the contours.
 
 ## Grade bands
 
@@ -105,7 +105,7 @@ One family, Archivo, used at two widths, plus JetBrains Mono for numbers.
 
 Each texture has one place. Nowhere else.
 
-- **Contour lines, only in dark banners.** The boulder detail banner (about 222 tall, status bar included) and trip cards without a cover photo. Generated from the objective or trip id, so each one is stable and different:
+- **Contour lines, only in dark banners.** The boulder detail banner (about 222 tall, status bar included) and trip banners and cards without a cover photo: `PhotoSurface(seed = id)`, drawn by `Modifier.contourLines` (`Contours.kt`, tested against the mocks' JS). Generated from the objective or trip id, so each one is stable and different. Below 140 tall the rings tighten (scale = height / 140):
   - Seed a mulberry32 rng with the FNV-1a hash of the id.
   - One centre at x = w·(0.2–0.8), y = h·(0.15–0.85).
   - 5 harmonics i = 1..5, each with amplitude (0.08–0.28)/i and a phase.

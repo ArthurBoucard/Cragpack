@@ -146,6 +146,7 @@ private fun Overview(
             Modifier.fillMaxWidth(),
             RoundedCornerShape(bottomStart = RadiusTokens.lg, bottomEnd = RadiusTokens.lg),
             imagePath = trip.coverPath?.let(MediaFiles::absolute),
+            seed = trip.id,
         ) {
             Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = SizeTokens.edge)) {
                 TopBar(

@@ -1,6 +1,7 @@
 package app.cragpack.feature.trips
 
 import androidx.compose.foundation.layout.Box
+import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.component.ErrorRow
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.platform.LocalClipboardManager
@@ -25,7 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -156,7 +157,7 @@ fun TripsScreen(
 
 @Composable
 private fun NowCard(trip: TripCardUi, now: TripTiming.Now, onClick: () -> Unit) {
-    PhotoCard(Modifier.height(290.dp), trip.cover, onClick) {
+    PhotoCard(Modifier.height(290.dp), trip, onClick) {
         NowBadge("Now · day ${now.day}/${now.days}", Modifier.align(Alignment.TopStart).padding(12.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             CtText(trip.name, style = CragpackTheme.type.h2, maxLines = 2)
@@ -169,7 +170,7 @@ private fun NowCard(trip: TripCardUi, now: TripTiming.Now, onClick: () -> Unit) 
 @Composable
 private fun UpcomingCard(trip: TripCardUi, onClick: () -> Unit) {
     // ponytail: the Download button arrives with the offline pack (Phase 3).
-    PhotoCard(Modifier.height(150.dp), trip.cover, onClick) {
+    PhotoCard(Modifier.height(150.dp), trip, onClick) {
         Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
             CtText(trip.name, style = CragpackTheme.type.h3, maxLines = 1)
             CtText(trip.place, maxLines = 1)
@@ -183,14 +184,14 @@ private fun PastRow(trip: TripCardUi, onClick: () -> Unit, onRecap: () -> Unit) 
         title = trip.name,
         meta = trip.pastLine,
         onClick = onClick,
-        leading = { PhotoSurface(Modifier.size(54.dp), CircleShape, imagePath = trip.cover) },
+        leading = { PhotoSurface(Modifier.size(54.dp), RoundedCornerShape(RadiusTokens.sm), imagePath = trip.cover, seed = trip.id) },
         trailing = { CtButton("Recap", onRecap) },
     )
 }
 
 @Composable
-private fun PhotoCard(modifier: Modifier, cover: String?, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) =
-    PhotoSurface(modifier.fillMaxWidth(), onClick = onClick, imagePath = cover, content = content)
+private fun PhotoCard(modifier: Modifier, trip: TripCardUi, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) =
+    PhotoSurface(modifier.fillMaxWidth(), onClick = onClick, imagePath = trip.cover, seed = trip.id, content = content)
 
 /** "Paste invite link": until links open the app on their own (they need the real domain), this is the way in. */
 @Composable
