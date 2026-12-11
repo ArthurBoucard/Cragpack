@@ -118,7 +118,9 @@ insertDay:
 INSERT INTO day (id, trip_id, date, created_at, updated_at) VALUES (?, ?, ?, ?, ?);
 
 selectDayOn:
-SELECT d.is_rest, s.name AS sector_name
+SELECT d.is_rest, s.name AS sector_name,
+    (SELECT count(*) FROM plan_item p JOIN objective o ON o.id = p.objective_id
+        WHERE p.day_id = d.id AND p.deleted_at IS NULL AND o.deleted_at IS NULL) AS planned
 FROM day d LEFT JOIN sector s ON s.id = d.sector_id AND s.deleted_at IS NULL
 WHERE d.trip_id = ? AND d.date = ? AND d.deleted_at IS NULL;
 
@@ -136,9 +138,17 @@ SELECT
         WHERE l.trip_id = :tripId AND l.style IN ('sent', 'flash') AND l.deleted_at IS NULL AND o.deleted_at IS NULL) AS sent,
     (SELECT count(*) FROM objective o WHERE o.trip_id = :tripId AND o.deleted_at IS NULL
         AND NOT EXISTS (SELECT 1 FROM plan_item p WHERE p.objective_id = o.id AND p.deleted_at IS NULL)) AS unplanned,
-    (SELECT count(*) FROM gear_item g WHERE g.trip_id = :tripId AND g.deleted_at IS NULL) AS gear,
-    (SELECT count(*) FROM gear_item g WHERE g.trip_id = :tripId AND g.deleted_at IS NULL
-        AND (SELECT coalesce(sum(c.quantity), 0) FROM gear_claim c WHERE c.gear_item_id = g.id AND c.deleted_at IS NULL) >= g.quantity_needed) AS gear_covered,
+    -- Gear in pieces (3 pads + 1 brush = 4), as on the board; extra pieces don't cover another item.
+    (SELECT coalesce(sum(g.quantity_needed), 0) FROM gear_item g WHERE g.trip_id = :tripId AND g.deleted_at IS NULL) AS gear,
+    (SELECT coalesce(sum(min(g.quantity_needed,
+        (SELECT coalesce(sum(c.quantity), 0) FROM gear_claim c WHERE c.gear_item_id = g.id AND c.deleted_at IS NULL))), 0)
+        FROM gear_item g WHERE g.trip_id = :tripId AND g.deleted_at IS NULL) AS gear_covered,
+    -- One item still short: its name, for "Crash pads missing". nullif: SQLDelight would type it non-null.
+    nullif((SELECT g.name FROM gear_item g WHERE g.trip_id = :tripId AND g.deleted_at IS NULL
+        AND (SELECT coalesce(sum(c.quantity), 0) FROM gear_claim c WHERE c.gear_item_id = g.id AND c.deleted_at IS NULL) < g.quantity_needed
+        AND (SELECT count(*) FROM gear_item h WHERE h.trip_id = :tripId AND h.deleted_at IS NULL
+            AND (SELECT coalesce(sum(c.quantity), 0) FROM gear_claim c WHERE c.gear_item_id = h.id AND c.deleted_at IS NULL) < h.quantity_needed) = 1
+    ), '') AS gear_short_name,
     (SELECT count(*) FROM beta_item b JOIN objective o ON o.id = b.objective_id
         WHERE o.trip_id = :tripId AND b.deleted_at IS NULL AND o.deleted_at IS NULL) AS beta;
 

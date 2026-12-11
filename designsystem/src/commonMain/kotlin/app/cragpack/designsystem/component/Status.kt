@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,50 +33,50 @@ sealed interface SyncStatus {
     data class Pending(val edits: Int) : SyncStatus
 }
 
-/** `.status` — the sync pill in the middle of the top bar. */
+/** `.status` — the sync pill in the middle of the top bar: the only pill in the app. Dashed while edits wait. */
 @Composable
 fun SyncStatusPill(status: SyncStatus, modifier: Modifier = Modifier) {
     val c = CragpackTheme.colors
     val todo = status is SyncStatus.Pending
     Row(
         modifier
-            .height(40.dp)
-            .then(if (todo) Modifier.dashedBorder(c.ink, RadiusTokens.pill) else Modifier.clip(CircleShape).background(c.surface).border(1.dp, c.line, CircleShape))
-            .padding(horizontal = 16.dp),
+            .height(36.dp)
+            .outline(c.ink, RadiusTokens.pill, todo)
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         when (status) {
             SyncStatus.OnThisPhone -> CtIcon(LucideIcon.CloudOff, null, size = IconTokens.sizeSm)
             SyncStatus.Synced -> CtIcon(LucideIcon.Check, null, size = IconTokens.sizeSm, tint = c.accentInk)
-            is SyncStatus.Pending -> Unit
+            is SyncStatus.Pending -> CtText("${status.edits}", style = CragpackTheme.type.mono, maxLines = 1)
         }
         val text = when (status) {
             SyncStatus.OnThisPhone -> "On this phone"
             SyncStatus.Synced -> "Synced"
-            is SyncStatus.Pending -> if (status.edits == 1) "1 edit to sync" else "${status.edits} edits to sync"
+            is SyncStatus.Pending -> if (status.edits == 1) "edit to sync" else "edits to sync"
         }
         CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
     }
 }
 
-/** `.tag` — small pill (Settings: how you signed in). ponytail: the offline dot and dashed `todo` come with the offline pack (Phase 3). */
+/** `.tag` — small tag, radius sm (Settings: how you signed in). ponytail: the offline dot and dashed `todo` come with the offline pack (Phase 3). */
 @Composable
 fun StatusTag(text: String, modifier: Modifier = Modifier) {
     CtText(
         text,
-        modifier.clip(CircleShape).background(CragpackTheme.colors.surface2).padding(horizontal = 14.dp, vertical = 6.dp),
+        modifier.clip(RoundedCornerShape(RadiusTokens.sm)).background(CragpackTheme.colors.surface2).padding(horizontal = 10.dp, vertical = 5.dp),
         style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
         maxLines = 1,
     )
 }
 
-/** `.now` — accent pill: "Now · day 2/5". */
+/** `.now` — accent tag, radius sm, caps: "Now · day 2/5". */
 @Composable
 fun NowBadge(text: String, modifier: Modifier = Modifier) {
     val c = CragpackTheme.colors
-    Box(modifier.height(36.dp).clip(CircleShape).background(c.accent).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-        CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold), color = c.onAccent, maxLines = 1)
+    Box(modifier.height(30.dp).clip(RoundedCornerShape(RadiusTokens.sm)).background(c.accent).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
+        CtText(text, style = CragpackTheme.type.section, color = c.onAccent, maxLines = 1)
     }
 }
 

@@ -60,7 +60,7 @@ fun BoxScope.CtBottomSheet(
         Column(
             Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(topStart = RadiusTokens.xl, topEnd = RadiusTokens.xl))
+                .clip(RoundedCornerShape(topStart = RadiusTokens.lg, topEnd = RadiusTokens.lg))
                 .background(c.raised)
                 .clickable(null, indication = null) {} // taps on the sheet don't reach the scrim
                 .navigationBarsPadding()
@@ -69,7 +69,7 @@ fun BoxScope.CtBottomSheet(
                 .padding(start = SizeTokens.edge, end = SizeTokens.edge, top = 12.dp, bottom = SizeTokens.edge),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(Modifier.align(Alignment.CenterHorizontally).size(44.dp, 5.dp).clip(RoundedCornerShape(3.dp)).background(c.line))
+            Box(Modifier.align(Alignment.CenterHorizontally).size(40.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(c.line))
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 titleLeading?.invoke()
                 CtText(title, Modifier.weight(1f), style = CragpackTheme.type.h3, maxLines = 2)

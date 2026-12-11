@@ -47,6 +47,7 @@ PlanItem                              // an objective is planned on at most one 
 
 GearItem
   tripId, name, quantityNeeded, dayId? // null = whole trip
+  kind?           // crash pad, brush, chalk… (quick-add); unknown or null = other
 
 GearClaim
   gearItemId, userId, quantity

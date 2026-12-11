@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import app.cragpack.designsystem.tokens.RadiusTokens
 import androidx.compose.foundation.text.BasicTextField
@@ -33,7 +32,7 @@ import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.SizeTokens
 
 /**
- * `.field` + `.input` — label above, 56-high pill input; the focused one gets a 2-wide ink outline.
+ * `.field` + `.input` — caps label above, 56-high input with a 1.5 ink outline, radius md; focused, the outline thickens.
  * [area] makes it the multiline notes box. [trailing] sits inside the pill on the right (the link box's Add).
  */
 @Composable
@@ -84,7 +83,7 @@ fun CtTextField(
 fun CtFieldButton(label: String, text: String?, placeholder: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = CragpackTheme.colors
     Field(label, modifier) {
-        InputBox(focused = false, Modifier.ctClickable(true, Role.Button, CircleShape, onClick)) {
+        InputBox(focused = false, Modifier.ctClickable(true, Role.Button, RoundedCornerShape(RadiusTokens.md), onClick)) {
             CtText(text ?: placeholder, style = CragpackTheme.type.rowName, color = if (text == null) c.ink2 else c.ink, maxLines = 1)
         }
     }
@@ -93,10 +92,15 @@ fun CtFieldButton(label: String, text: String?, placeholder: String, onClick: ()
 @Composable
 private fun Field(label: String, modifier: Modifier, content: @Composable () -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        CtText(label, Modifier.padding(horizontal = 18.dp), style = CragpackTheme.type.label, color = CragpackTheme.colors.ink2)
+        CtFieldLabel(label)
         content()
     }
 }
+
+/** The caps label over a field or a group of choices (Grade, Sector). */
+@Composable
+fun CtFieldLabel(text: String, modifier: Modifier = Modifier) =
+    CtText(text, modifier, style = CragpackTheme.type.tab, color = CragpackTheme.colors.ink2)
 
 @Composable
 private fun InputBox(
@@ -107,15 +111,14 @@ private fun InputBox(
     content: @Composable BoxScope.() -> Unit,
 ) {
     val c = CragpackTheme.colors
-    val shape = if (area) RoundedCornerShape(RadiusTokens.md) else CircleShape
+    val shape = RoundedCornerShape(RadiusTokens.md)
     Row(
         modifier
             .fillMaxWidth()
             .then(if (area) Modifier.heightIn(min = 140.dp) else Modifier.height(SizeTokens.input))
             .clip(shape)
-            .background(c.surface)
-            .border(if (focused) 2.dp else 1.dp, if (focused) c.ink else c.line, shape)
-            .padding(start = 20.dp, end = if (trailing != null) 6.dp else 20.dp, top = if (area) 16.dp else 0.dp, bottom = if (area) 16.dp else 0.dp),
+            .border(if (focused) SizeTokens.outlineStrong else SizeTokens.outline, c.ink, shape)
+            .padding(start = 14.dp, end = if (trailing != null) 6.dp else 14.dp, top = if (area) 14.dp else 0.dp, bottom = if (area) 14.dp else 0.dp),
         verticalAlignment = if (area) Alignment.Top else Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {

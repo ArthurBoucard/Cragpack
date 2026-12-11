@@ -6,9 +6,9 @@ The order follows the local-first design. You get a working solo app first, then
 
 - [ ] Check that the name Cragpack is available (domains, stores, trademark) before using it in bundle IDs and URLs
 - [ ] KMP project, CI, iOS + Android app shells, decide the UI toolkit (see tech spec §1)
-- [ ] Bundle the three fonts. Generate theme constants from `tokens/cragpack.tokens.json` (dark + sunlight)
+- [ ] Bundle the fonts (Archivo, JetBrains Mono). Generate theme constants from `tokens/cragpack.tokens.json` (dark + sunlight)
 - [ ] Import `icons/svg/` as vector resources
-- [ ] Build the component library from `04-design-system.md`, and check each component against `design/design-system.png` in both themes
+- [ ] Build the component library from `04-design-system.md`, and check each component against `docs/04-design-system.md` and the design canvas in both themes
 - [ ] Grade module from `data/grades.json`: band, sortIndex, Font↔V display
 - [ ] Local database and schema from `05-data-model.md`, with a local user created on first launch
 

@@ -21,12 +21,13 @@ import androidx.compose.ui.unit.dp
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.theme.LightContent
 import app.cragpack.designsystem.tokens.RadiusTokens
+import app.cragpack.designsystem.tokens.SizeTokens
 
 /** `.sheet` — the recap card: light in both themes so it reads like the shared image. */
 @Composable
 fun RecapSheet(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) = LightContent {
     val c = CragpackTheme.colors
-    val shape = RoundedCornerShape(RadiusTokens.xl)
+    val shape = RoundedCornerShape(RadiusTokens.lg)
     Column(
         modifier.fillMaxWidth().clip(shape).background(c.bg).border(1.dp, c.line, shape).padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -48,10 +49,10 @@ fun SendsPerDay(days: List<DayBar>, modifier: Modifier = Modifier) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.height(80.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        CtText(if (d.rest) "rest" else "${d.sends}", style = label, color = if (d.rest) c.ink2 else c.ink, maxLines = 1)
+                        CtText(if (d.rest) "rest" else "${d.sends}", style = if (d.rest) label else CragpackTheme.type.mono, color = if (d.rest) c.ink2 else c.ink, maxLines = 1)
                         val height = if (d.rest || d.sends == 0) 6.dp else 54.dp * d.sends / max
                         Box(
-                            Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(if (height < 20.dp) 3.dp else 10.dp))
+                            Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(2.dp))
                                 .background(if (d.rest || d.sends == 0) c.surface2 else c.accent),
                         )
                     }
@@ -71,7 +72,7 @@ fun ClimberStat(
     hardest: Pair<String, Int>?,
     me: Boolean,
     modifier: Modifier = Modifier,
-) = CtCard(modifier.height(112.dp).then(if (me) Modifier.border(2.dp, CragpackTheme.colors.ink, RoundedCornerShape(RadiusTokens.lg)) else Modifier)) {
+) = CtCard(modifier.height(112.dp).then(if (me) Modifier.border(SizeTokens.outlineStrong, CragpackTheme.colors.ink, RoundedCornerShape(RadiusTokens.md)) else Modifier)) {
     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Avatar(name, colorIndex)
         CtText("$sends", style = CragpackTheme.type.big.copy(fontWeight = FontWeight.Bold), maxLines = 1)

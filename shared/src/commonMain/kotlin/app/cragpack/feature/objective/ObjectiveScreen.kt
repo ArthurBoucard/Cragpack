@@ -1,7 +1,6 @@
 package app.cragpack.feature.objective
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -43,16 +41,12 @@ import app.cragpack.data.MediaFiles
 import app.cragpack.data.isYoutubeLink
 import app.cragpack.data.youtubeThumbnail
 import app.cragpack.designsystem.component.AddBetaThumb
-import app.cragpack.designsystem.component.Avatar
-import app.cragpack.designsystem.component.AvatarSize
 import app.cragpack.designsystem.component.AvatarStack
 import app.cragpack.designsystem.component.BetaThumb
 import app.cragpack.designsystem.component.CtBottomSheet
 import app.cragpack.designsystem.component.CtButton
 import app.cragpack.designsystem.component.CtButtonSize
 import app.cragpack.designsystem.component.CtButtonStyle
-import app.cragpack.designsystem.component.CtCard
-import app.cragpack.designsystem.component.CtChip
 import app.cragpack.designsystem.component.CtConfirmDialog
 import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtOption
@@ -65,6 +59,9 @@ import app.cragpack.designsystem.component.MediaItem
 import app.cragpack.designsystem.component.MediaViewer
 import app.cragpack.designsystem.component.LightStatusBarIcons
 import app.cragpack.designsystem.component.PhotoSurface
+import app.cragpack.designsystem.component.SectionHeader
+import app.cragpack.designsystem.component.LabelRow
+import app.cragpack.designsystem.component.NoteRow
 import app.cragpack.designsystem.component.StarToggle
 import app.cragpack.feature.LocalSyncStatus
 import app.cragpack.designsystem.component.SyncStatusPill
@@ -223,11 +220,10 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
         val o = detail.objective
         LightStatusBarIcons()
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap * 2)) {
-            val cover = detail.beta.firstOrNull { it.type == BetaType.Photo }?.localPath
             PhotoSurface(
                 Modifier.fillMaxWidth(),
-                RoundedCornerShape(bottomStart = RadiusTokens.xl, bottomEnd = RadiusTokens.xl),
-                imagePath = cover?.let(MediaFiles::absolute),
+                RoundedCornerShape(bottomStart = RadiusTokens.lg, bottomEnd = RadiusTokens.lg),
+                seed = o.id,
             ) {
                 Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = SizeTokens.edge)) {
                     TopBar(
@@ -235,21 +231,24 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
                         center = { SyncStatusPill(LocalSyncStatus.current) },
                         trailing = { CtIconButton(LucideIcon.EllipsisVertical, "More", { sheet = Sheet.More }) },
                     )
-                    Spacer(Modifier.height(140.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // The compact banner (~222): no photo here, the beta strip below is the main content.
+                    Spacer(Modifier.height(40.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                         GradeChip(o.grade.text(), o.grade.band, size = GradeChipSize.Xl)
-                        CtText(o.name, style = CragpackTheme.type.titleXl, maxLines = 2)
+                        Column {
+                            CtText(o.name, style = CragpackTheme.type.titleXl, maxLines = 2)
+                            // ponytail: a Directions button joins this line once objectives can hold a location pin.
+                            if (o.sector != null) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+                                CtIcon(LucideIcon.Crag, null, size = 16.dp, tint = CragpackTheme.colors.ink2)
+                                CtText(o.sector.name, color = CragpackTheme.colors.ink2, maxLines = 1)
+                            }
+                        }
                     }
-                    // ponytail: becomes a Navigate chip once objectives can hold a location pin.
-                    if (o.sector != null) CtChip(o.sector.name, selected = false, onClick = null, Modifier.padding(top = 16.dp), icon = LucideIcon.MapPin)
                 }
             }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // The count says how much of the strip is off screen.
-            Row(Modifier.padding(horizontal = SizeTokens.edge + 4.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                CtText("Beta", style = CragpackTheme.type.h3)
-                if (media.isNotEmpty()) CtText("${media.size}", style = CragpackTheme.type.h3, color = CragpackTheme.colors.ink2)
-            }
+            SectionHeader("Beta", Modifier.padding(horizontal = SizeTokens.edge), count = media.size.takeIf { it > 0 })
             LazyRow(contentPadding = PaddingValues(horizontal = SizeTokens.edge), horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
                 item { AddBetaThumb({ sheet = Sheet.AddBeta }) }
                 itemsIndexed(media, key = { _, b -> b.id }) { i, b ->
@@ -264,20 +263,24 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
                 }
             }
             }
-            Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-                detail.beta.filter { it.type == BetaType.Note }.forEach { n ->
-                    NoteCard(n, onEdit = if (n.author.id == vm.myId) ({ editingNote = n.id; note = n.text.orEmpty(); sheet = Sheet.Note }) else null)
+            val notes = detail.beta.filter { it.type == BetaType.Note }
+            if (notes.isNotEmpty()) Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SectionHeader("Notes", Modifier.padding(bottom = 4.dp))
+                notes.forEach { n ->
+                    val edit = if (n.author.id == vm.myId) ({ editingNote = n.id; note = n.text.orEmpty(); sheet = Sheet.Note }) else null
+                    NoteRow(n.author.name, n.author.colorIndex, n.text.orEmpty(), onClick = edit)
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-                    PeopleTile("Want", o.wanters.map { it.name to it.colorIndex }, Modifier.weight(1f)) {
-                        StarToggle(o.starred, { vm.setStarred(!o.starred) }, if (o.starred) "Don't want it" else "Want it")
-                    }
-                    // Each climber's best: a flash beats a sent.
-                    val senders = logs.filter { it.style.isSend }.groupBy { it.person.id }.values.map { l -> l.maxBy { it.style.ordinal } }
-                    PeopleTile(
-                        "Sent", senders.map { it.person.name to it.person.colorIndex }, Modifier.weight(1f),
-                        tick = senders.singleOrNull()?.style?.label,
-                    )
+            }
+            Column(Modifier.padding(horizontal = SizeTokens.edge)) {
+                SectionHeader("Crew")
+                LabelRow("Want") {
+                    People(o.wanters.map { it.name to it.colorIndex }, Modifier.weight(1f))
+                    StarToggle(o.starred, { vm.setStarred(!o.starred) }, if (o.starred) "Don't want it" else "Want it")
+                }
+                // Each climber's best: a flash beats a sent.
+                val senders = logs.filter { it.style.isSend }.groupBy { it.person.id }.values.map { l -> l.maxBy { it.style.ordinal } }
+                LabelRow("Sent") {
+                    People(senders.map { it.person.name to it.person.colorIndex }, Modifier.weight(1f), tick = senders.singleOrNull()?.style?.label)
                 }
             }
             Spacer(Modifier.height(bottom.calculateBottomPadding()))
@@ -299,38 +302,14 @@ private fun Beta.toMediaItem(frame: String?, mine: Boolean): MediaItem {
     }
 }
 
-/** A climber's note. Your own notes open the Note sheet to edit or delete them. */
+/** Who wants it or sent it, or "Nobody yet"; [tick] labels a single sender's style (Flash). */
 @Composable
-private fun NoteCard(b: Beta, onEdit: (() -> Unit)?) = CtCard(Modifier.fillMaxWidth(), radius = RadiusTokens.lg, onClick = onEdit) {
-    Row(Modifier.padding(start = 16.dp, end = 12.dp, top = 14.dp, bottom = 14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-        Avatar(b.author.name, b.author.colorIndex, size = AvatarSize.Lg)
-        CtText(b.text.orEmpty(), Modifier.weight(1f))
-        if (onEdit != null) CtIcon(LucideIcon.EllipsisVertical, "Edit note", size = 20.dp, tint = CragpackTheme.colors.ink2)
-    }
-}
-
-@Composable
-private fun PeopleTile(
-    label: String,
-    people: List<Pair<String, Int>>,
-    modifier: Modifier,
-    tick: String? = null,
-    action: (@Composable () -> Unit)? = null,
-) =
-    CtCard(modifier) {
-        Column(
-            Modifier.fillMaxWidth().heightIn(min = 104.dp).padding(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            CtText(label, color = CragpackTheme.colors.ink2, maxLines = 1)
-            if (people.isEmpty()) CtText("Nobody yet", color = CragpackTheme.colors.ink2, maxLines = 1)
-            else Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                AvatarStack(people, size = AvatarSize.Lg)
-                if (tick != null) {
-                    CtIcon(LucideIcon.Check, null, size = 18.dp, tint = CragpackTheme.colors.accentInk)
-                    CtText(tick, style = CragpackTheme.type.body.copy(fontWeight = FontWeight.Bold), color = CragpackTheme.colors.accentInk)
-                }
-            }
+private fun People(people: List<Pair<String, Int>>, modifier: Modifier, tick: String? = null) =
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (people.isEmpty()) CtText("Nobody yet", color = CragpackTheme.colors.ink2, maxLines = 1)
+        else AvatarStack(people)
+        if (tick != null) {
+            CtIcon(LucideIcon.Check, null, size = 18.dp, tint = CragpackTheme.colors.accentInk)
+            CtText(tick, style = CragpackTheme.type.body.copy(fontWeight = FontWeight.Bold), color = CragpackTheme.colors.accentInk)
         }
-        if (action != null) Box(Modifier.align(Alignment.TopEnd).padding(10.dp)) { action() }
     }

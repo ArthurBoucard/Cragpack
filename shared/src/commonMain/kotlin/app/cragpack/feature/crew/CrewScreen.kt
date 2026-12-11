@@ -45,6 +45,7 @@ import app.cragpack.designsystem.component.SyncStatusPill
 import app.cragpack.designsystem.component.TopBar
 import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
+import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.tokens.SizeTokens
 import app.cragpack.feature.LocalSyncStatus
 import app.cragpack.feature.explainFailure
@@ -187,7 +188,7 @@ fun CrewScreen(vm: CrewViewModel, invite: Boolean, onBack: () -> Unit, onSetting
     }
 }
 
-/** `.link` — the link in mono with Copy inside the pill, Share beside it. */
+/** `.link` — the link in mono with Copy inside the box, Share beside it. */
 @Composable
 private fun InviteLink(state: LinkState, onRetry: () -> Unit) {
     val clipboard = LocalClipboardManager.current
@@ -198,7 +199,7 @@ private fun InviteLink(state: LinkState, onRetry: () -> Unit) {
         LinkState.Loading -> CtText("Getting the invite link…", Modifier.padding(start = 8.dp), color = CragpackTheme.colors.ink2)
         is LinkState.Failed -> ErrorRow(state.message) { CtButton("Try again", onRetry, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm) }
         is LinkState.Ready -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-            CtCard(Modifier.weight(1f).heightIn(min = SizeTokens.tap), radius = SizeTokens.tap) {
+            CtCard(Modifier.weight(1f).heightIn(min = SizeTokens.tap), radius = RadiusTokens.md) {
                 Row(Modifier.padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     CtText(state.url.substringAfter("://"), Modifier.weight(1f), style = CragpackTheme.type.mono, maxLines = 1)
                     CtButton(if (copied) "Copied" else "Copy", {

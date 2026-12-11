@@ -32,7 +32,7 @@ class TripRepositoryTest {
         assertEquals(null, graph.trips.observeDay(id, LocalDate.parse("2026-04-22")).first())
 
         val stats = graph.trips.observeTrip(id).first()!!.stats
-        assertEquals(TripStats(objectives = 0, sent = 0, unplanned = 0, gear = 0, gearCovered = 0, beta = 0), stats)
+        assertEquals(TripStats(objectives = 0, sent = 0, unplanned = 0, gear = 0, gearCovered = 0, gearShortName = null, beta = 0), stats)
     }
 
     @Test

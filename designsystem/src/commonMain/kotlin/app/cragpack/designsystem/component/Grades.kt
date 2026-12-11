@@ -43,27 +43,30 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.ColorTokens
+import app.cragpack.designsystem.tokens.RadiusTokens
 
 enum class GradeChipSize(internal val box: Dp, internal val text: TextUnit) {
-    Xl(68.dp, 24.sp), Md(54.dp, 18.sp), Sm(44.dp, 15.sp), Xs(40.dp, 13.sp)
+    Xl(60.dp, 25.sp), Md(48.dp, 19.sp), Sm(44.dp, 18.sp), Xs(32.dp, 14.sp)
 }
 
+private val tagShape = RoundedCornerShape(RadiusTokens.sm)
+
 /**
- * `.grade` — round grade chip. [band] is 1..9 (the domain Grade gives it).
+ * `.grade` — square grade tag in the band colour. [band] is 1..9 (the domain Grade gives it).
  * The grade text is always shown, so colour is never the only signal.
  */
 @Composable
 fun GradeChip(text: String, band: Int, modifier: Modifier = Modifier, size: GradeChipSize = GradeChipSize.Md) =
-    GradeShape(text, band, CircleShape, size.text, modifier.size(size.box))
+    GradeShape(text, band, tagShape, size.text, modifier.size(size.box))
 
-/** `.gtag` — small 24-high grade pill used inline in rows and meta lines. */
+/** `.gtag` — small 24-high grade tag used inline in rows and meta lines. */
 @Composable
 fun GradeTag(text: String, band: Int, modifier: Modifier = Modifier) =
-    GradeShape(text, band, RoundedCornerShape(12.dp), 13.sp, modifier.height(24.dp), padH = 9.dp)
+    GradeShape(text, band, RoundedCornerShape(4.dp), 14.sp, modifier.height(24.dp), padH = 7.dp)
 
 /**
  * `.gpick` — every grade, two taps away: a row of numbers (1…9, in band colours), then that number's
- * grades as 4 columns of pills. The selected grade gets an outline ring. [grades] are (text, band) in sort order.
+ * grades as 4 columns of square tags. The selected grade gets an outline ring. [grades] are (text, band) in sort order.
  * V grades (VB, V0- … V17) don't group by first digit (V1 and V10 would share a row), so they show as one grid.
  */
 @Composable
@@ -78,12 +81,12 @@ fun GradePicker(grades: List<Pair<String, Int>>, selected: String?, onSelect: (S
             groups.forEach { (number, list) ->
                 val on = number == open
                 GradeShape(
-                    number, list.first().second, CircleShape, 15.sp,
+                    number, list.first().second, tagShape, 17.sp,
                     Modifier
                         .weight(1f)
                         .height(SizeTokens.tapSm)
                         .alpha(if (on) 1f else 0.35f)
-                        .ctClickable(true, Role.Tab, CircleShape) { open = number }
+                        .ctClickable(true, Role.Tab, tagShape) { open = number }
                         .semantics { this.selected = on; contentDescription = "Grades $number" },
                 )
             }
@@ -93,12 +96,12 @@ fun GradePicker(grades: List<Pair<String, Int>>, selected: String?, onSelect: (S
                 row.forEach { (text, band) ->
                     val on = text == selected
                     GradeShape(
-                        text, band, CircleShape, 17.sp,
+                        text, band, tagShape, 19.sp,
                         Modifier
                             .weight(1f)
                             .height(SizeTokens.tap)
                             .then(if (on) Modifier.ring(ink) else Modifier)
-                            .ctClickable(true, Role.RadioButton, CircleShape) { onSelect(text) }
+                            .ctClickable(true, Role.RadioButton, tagShape) { onSelect(text) }
                             .semantics { this.selected = on },
                     )
                 }
@@ -111,25 +114,25 @@ fun GradePicker(grades: List<Pair<String, Int>>, selected: String?, onSelect: (S
 /** "6A+" → "6"; grades without a digit (VB) keep their first letter. */
 private fun numberOf(grade: String): String = (grade.firstOrNull { it.isDigit() } ?: grade.first()).toString()
 
-/** `.pyramid` — one bar per band row: label, bar in the band colour (length = value / max), count. */
+/** `.pyramid` — one bar per band row: label, bar in the band colour (length = value / max), count in mono. */
 @Composable
 fun GradePyramid(rows: List<Triple<String, Int, Int>>, modifier: Modifier = Modifier) {
     val max = rows.maxOfOrNull { it.third }?.coerceAtLeast(1) ?: 1
-    val style = CragpackTheme.type.h3.copy(fontSize = 13.sp, lineHeight = 13.sp, letterSpacing = 0.sp)
+    val style = CragpackTheme.type.section.copy(letterSpacing = 0.sp)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         rows.forEach { (label, band, count) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CtText(label, Modifier.width(64.dp), style = style, maxLines = 1)
+                CtText(label, Modifier.width(64.dp), style = style, maxLines = 1, caps = false)
                 Box(Modifier.weight(1f)) {
-                    GradeShape("", band, CircleShape, 13.sp, Modifier.fillMaxWidth(count.toFloat() / max).height(16.dp))
+                    GradeShape("", band, RoundedCornerShape(2.dp), 13.sp, Modifier.fillMaxWidth(count.toFloat() / max).height(14.dp))
                 }
-                CtText("$count", Modifier.width(28.dp), style = style, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1)
+                CtText("$count", Modifier.width(28.dp), style = CragpackTheme.type.mono, textAlign = androidx.compose.ui.text.style.TextAlign.End, maxLines = 1)
             }
         }
     }
 }
 
-/** 3-wide outline drawn 3 outside the pill, like CSS `outline-offset: 3px`. */
+/** 3-wide outline drawn 3 outside the tag, like CSS `outline-offset: 3px`. */
 private fun Modifier.ring(color: Color) = drawBehind {
     val w = 3.dp.toPx()
     val inset = 3.dp.toPx() + w / 2
@@ -137,7 +140,7 @@ private fun Modifier.ring(color: Color) = drawBehind {
         color,
         topLeft = Offset(-inset, -inset),
         size = Size(size.width + 2 * inset, size.height + 2 * inset),
-        cornerRadius = CornerRadius(size.height / 2 + inset),
+        cornerRadius = CornerRadius(RadiusTokens.sm.toPx() + inset),
         style = Stroke(w),
     )
 }
@@ -145,7 +148,7 @@ private fun Modifier.ring(color: Color) = drawBehind {
 @Composable
 private fun GradeShape(text: String, band: Int, shape: Shape, fontSize: TextUnit, modifier: Modifier, padH: Dp = 0.dp) {
     require(band in 1..9) { "Grade band must be 1..9, was $band" }
-    val dark = Color(0xFF1C1814)
+    // Grade text: charcoal on every band but 8 (black), which gets chalk text and an ink outline.
     Box(
         modifier
             .then(
@@ -159,15 +162,16 @@ private fun GradeShape(text: String, band: Int, shape: Shape, fontSize: TextUnit
                     Modifier.background(ColorTokens.gradeBands[band - 1], shape)
                 },
             )
-            .then(if (band == 8) Modifier.border(2.dp, CragpackTheme.colors.ink, shape) else Modifier)
+            .then(if (band == 8) Modifier.border(SizeTokens.outline, CragpackTheme.colors.ink, shape) else Modifier)
             .padding(horizontal = padH),
         contentAlignment = Alignment.Center,
     ) {
         CtText(
             text,
-            style = CragpackTheme.type.h3.copy(fontSize = fontSize, lineHeight = fontSize, letterSpacing = 0.sp),
-            color = if (band == 8) Color(0xFFF3EBE0) else dark,
+            style = CragpackTheme.type.section.copy(fontSize = fontSize, lineHeight = fontSize, letterSpacing = 0.sp),
+            color = if (band == 8) ColorTokens.chalk else ColorTokens.charcoal,
             maxLines = 1,
+            caps = false, // French grades are lower case
         )
     }
 }

@@ -26,6 +26,7 @@ import app.cragpack.designsystem.component.CtFieldButton
 import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtScreen
 import app.cragpack.designsystem.component.CtSegmented
+import app.cragpack.designsystem.component.CtFieldLabel
 import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.CtTextField
 import app.cragpack.designsystem.component.CtaDock
@@ -99,7 +100,7 @@ fun LogSendScreen(vm: LogSendViewModel, onClose: () -> Unit) {
                 val s = ClimbStyle.entries[it]
                 vm.form = form.copy(style = s, grade = form.grade.keptFor(s))
             })
-            Label("Grade")
+            CtFieldLabel("Grade")
             StyleGradePicker(form.style, form.grade, { vm.form = form.copy(grade = it) }, Modifier.padding(horizontal = 3.dp))
             CtSegmented(LogStyle.entries.map { it.label }, form.result.ordinal, { vm.form = form.copy(result = LogStyle.entries[it]) })
             CtFieldButton("Date", formatDayShort(form.date), "", { dateOpen = true })
@@ -108,6 +109,3 @@ fun LogSendScreen(vm: LogSendViewModel, onClose: () -> Unit) {
     }
 }
 
-@Composable
-private fun Label(text: String) =
-    CtText(text, Modifier.padding(start = 18.dp), style = CragpackTheme.type.label, color = CragpackTheme.colors.ink2)

@@ -1,4 +1,4 @@
-// Converts design/icons/svg/*.svg (Lucide) into Compose vector drawables + the LucideIcon enum.
+// Converts design/icons/svg/*.svg (Lucide plus the Cragpack climbing icons) into Compose vector drawables + the LucideIcon enum.
 // Run from the repo root after adding an icon:  node tools/lucide-to-vector.mjs
 import { readFileSync, writeFileSync, readdirSync, mkdirSync } from "node:fs";
 
@@ -25,6 +25,10 @@ function toPath(tag, a) {
     case "circle": {
       const [cx, cy, r] = [n(a.cx), n(a.cy), n(a.r)];
       return `M${cx - r} ${cy}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0Z`;
+    }
+    case "ellipse": {
+      const [cx, cy, rx, ry] = [n(a.cx), n(a.cy), n(a.rx), n(a.ry)];
+      return `M${cx - rx} ${cy}a${rx} ${ry} 0 1 0 ${2 * rx} 0a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
     }
     case "rect": {
       const [x, y, w, h] = [n(a.x), n(a.y), n(a.width), n(a.height)];
@@ -73,7 +77,7 @@ package app.cragpack.designsystem.icon
 import app.cragpack.designsystem.generated.resources.*
 import org.jetbrains.compose.resources.DrawableResource
 
-/** Every icon the app may use (Lucide only, design rule 13). */
+/** Every icon the app may use: Lucide plus the Cragpack climbing icons (docs/04 rule 14). */
 enum class LucideIcon(internal val res: DrawableResource) {
 ${entries.map(([k, r]) => `    ${k}(Res.drawable.${r}),`).join("\n")}
 }

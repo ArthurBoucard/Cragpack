@@ -26,11 +26,13 @@ data class TripStats(
     val unplanned: Int,
     val gear: Int,
     val gearCovered: Int,
+    /** The name of the one item still short, when exactly one is. */
+    val gearShortName: String?,
     val beta: Int,
 )
 
 /** What a given date looks like in the plan: a sector, a rest day, or nothing planned yet. */
-data class PlannedDay(val isRest: Boolean, val sector: String?)
+data class PlannedDay(val isRest: Boolean, val sector: String?, val planned: Int)
 
 data class TripDetail(val trip: Trip, val crew: List<Person>, val stats: TripStats)
 
@@ -53,8 +55,8 @@ class TripRepository internal constructor(
     fun observeTrip(id: String): Flow<TripDetail?> = combine(
         db.tripQueries.selectById(id, ::toTrip).asFlow().mapToOneOrNull(io),
         observeCrews(),
-        db.tripQueries.selectStats(id) { objectives, sent, unplanned, gear, covered, beta ->
-            TripStats(objectives.toInt(), sent.toInt(), unplanned.toInt(), gear.toInt(), covered.toInt(), beta.toInt())
+        db.tripQueries.selectStats(id) { objectives, sent, unplanned, gear, covered, shortName, beta ->
+            TripStats(objectives.toInt(), sent.toInt(), unplanned.toInt(), gear.toInt(), covered.toInt(), shortName, beta.toInt())
         }.asFlow().mapToOne(io),
     ) { trip, crews, stats -> trip?.let { TripDetail(it, crews[id].orEmpty(), stats) } }
 
@@ -63,7 +65,7 @@ class TripRepository internal constructor(
             .asFlow().mapToList(io)
 
     fun observeDay(tripId: String, date: LocalDate): Flow<PlannedDay?> =
-        db.tripQueries.selectDayOn(tripId, date.toString()) { isRest, sector -> PlannedDay(isRest != 0L, sector) }
+        db.tripQueries.selectDayOn(tripId, date.toString()) { isRest, sector, planned -> PlannedDay(isRest != 0L, sector, planned.toInt()) }
             .asFlow().mapToOneOrNull(io)
 
     /** Creates the trip with you as organiser and one day per date. Returns the new trip id. */

@@ -11,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -25,7 +24,7 @@ import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.ColorTokens
 
 enum class AvatarSize(internal val box: Dp, internal val text: TextUnit) {
-    Sm(26.dp, 12.sp), Md(36.dp, 14.sp), Lg(40.dp, 15.sp), Xl(52.dp, 19.sp)
+    Sm(26.dp, 12.sp), Md(36.dp, 14.sp), Xl(52.dp, 19.sp)
 }
 
 /**
@@ -52,7 +51,7 @@ fun Avatar(name: String, colorIndex: Int, modifier: Modifier = Modifier, size: A
             CtText(
                 name.trim().first().uppercase(),
                 style = CragpackTheme.type.body.copy(fontSize = size.text, fontWeight = FontWeight.Bold),
-                color = Color(0xFF1C1814),
+                color = ColorTokens.charcoal,
             )
         }
     }

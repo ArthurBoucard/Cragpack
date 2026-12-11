@@ -24,6 +24,7 @@ import app.cragpack.data.AppGraph
 import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtScreen
 import app.cragpack.designsystem.component.CtSwitchRow
+import app.cragpack.designsystem.component.CtFieldLabel
 import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.CtTextField
 import app.cragpack.designsystem.component.CtaDock
@@ -93,7 +94,7 @@ fun EditDayScreen(vm: EditDayViewModel, onClose: () -> Unit) {
                 leading = { CtIconButton(LucideIcon.X, "Close", onClose) },
                 center = { CtText(vm.title, style = CragpackTheme.type.title) },
             )
-            Label("Sector")
+            CtFieldLabel("Sector")
             SectorChips(sectors, form.sectorId, vm::selectSector) { newSector = true }
             if (form.sectorId != null) {
                 CtTextField(form.approach, { vm.form = form.copy(approach = it) }, "Approach · conditions", placeholder = "e.g. 5 min approach · dry from 11:00")
@@ -105,6 +106,3 @@ fun EditDayScreen(vm: EditDayViewModel, onClose: () -> Unit) {
     }
 }
 
-@Composable
-private fun Label(text: String) =
-    CtText(text, Modifier.padding(start = 18.dp), style = CragpackTheme.type.label, color = CragpackTheme.colors.ink2)

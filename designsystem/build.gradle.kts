@@ -11,6 +11,7 @@ kotlin {
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
         androidResources { enable = true }
+        withHostTest {}
     }
     iosArm64()
     iosSimulatorArm64()
@@ -24,6 +25,9 @@ kotlin {
             implementation(libs.compose.resources)
             implementation(libs.coil.compose)
             implementation(libs.coil.network) // YouTube previews: the only images from the web
+        }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
         }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)

@@ -1,0 +1,18 @@
+<!-- Cragpack climbing icon, drawn on the Lucide grid (24, stroke 2, round caps). ISC like Lucide. -->
+<svg
+  class="cragpack cragpack-crashpad"
+  xmlns="http://www.w3.org/2000/svg"
+  width="24"
+  height="24"
+  viewBox="0 0 24 24"
+  fill="none"
+  stroke="currentColor"
+  stroke-width="2"
+  stroke-linecap="round"
+  stroke-linejoin="round"
+>
+  <path d="M2 12l4-3h16l-4 3z" />
+  <path d="M2 12h16v6H2z" />
+  <path d="M18 12l4-3v6l-4 3" />
+  <path d="M10 12v6M14 9l-4 3" />
+</svg>

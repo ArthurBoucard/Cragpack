@@ -30,16 +30,14 @@ import app.cragpack.data.AppGraph
 import app.cragpack.data.MediaFiles
 import app.cragpack.data.PlannedDay
 import app.cragpack.data.TripDetail
-import app.cragpack.designsystem.component.AvatarSize
 import app.cragpack.designsystem.component.AvatarStack
-import app.cragpack.designsystem.component.BigNumber
-import app.cragpack.designsystem.component.CtCard
 import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtScreen
 import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.LightStatusBarIcons
 import app.cragpack.designsystem.component.NowBadge
 import app.cragpack.designsystem.component.PhotoSurface
+import app.cragpack.designsystem.component.SectionHeader
 import app.cragpack.designsystem.component.SegmentedProgress
 import app.cragpack.designsystem.component.StatTile
 import app.cragpack.feature.LocalSyncStatus
@@ -79,7 +77,13 @@ class TripViewModel(graph: AppGraph, tripId: String) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
-private val tabs = listOf("Trip", "Projects", "Plan", "Gear", "Log")
+private val tabs = listOf(
+    "Trip" to LucideIcon.Crag,
+    "Projects" to LucideIcon.Star,
+    "Plan" to LucideIcon.Calendar,
+    "Gear" to LucideIcon.Quickdraw,
+    "Log" to LucideIcon.NotebookPen,
+)
 
 /** Inside a trip: the 5-tab dock. Screen 02 is the Trip tab. */
 @Composable
@@ -138,8 +142,9 @@ private fun Overview(
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
         PhotoSurface(
             Modifier.fillMaxWidth(),
-            RoundedCornerShape(bottomStart = RadiusTokens.xl, bottomEnd = RadiusTokens.xl),
+            RoundedCornerShape(bottomStart = RadiusTokens.lg, bottomEnd = RadiusTokens.lg),
             imagePath = trip.coverPath?.let(MediaFiles::absolute),
+            seed = trip.id,
         ) {
             Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = SizeTokens.edge)) {
                 TopBar(
@@ -147,37 +152,41 @@ private fun Overview(
                     center = { SyncStatusPill(LocalSyncStatus.current) },
                     trailing = { CtIconButton(LucideIcon.EllipsisVertical, "Trip settings", onSettings) },
                 )
-                Spacer(Modifier.height(120.dp))
-                if (ui.timing is TripTiming.Now) NowBadge("Day ${ui.timing.day}/${ui.timing.days}", Modifier.padding(bottom = 12.dp))
+                Spacer(Modifier.height(32.dp))
+                if (ui.timing is TripTiming.Now) NowBadge("Now · day ${ui.timing.day}/${ui.timing.days}", Modifier.padding(bottom = 10.dp))
                 CtText(trip.name, style = CragpackTheme.type.titleXl)
                 val place = listOf(trip.crag, formatDateRange(trip.start, trip.end)).filter { it.isNotBlank() }.joinToString(" · ")
-                CtText(place, Modifier.padding(top = 8.dp, bottom = 16.dp))
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    AvatarStack(crew.map { it.name to it.colorIndex }, size = AvatarSize.Xl, onClick = onCrew)
-                    CtIconButton(LucideIcon.Plus, "Invite", onInvite, style = CtIconButtonStyle.On)
+                CtText(place, Modifier.padding(top = 4.dp, bottom = 12.dp), color = CragpackTheme.colors.ink2)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    AvatarStack(crew.map { it.name to it.colorIndex }, onClick = onCrew)
+                    CtIconButton(LucideIcon.Plus, "Invite", onInvite, style = CtIconButtonStyle.Todo)
                 }
             }
         }
         Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-            CtCard(Modifier.fillMaxWidth(), onClick = { onTab(4) }) {
-                Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                    BigNumber("${stats.sent}", "/${stats.objectives} sent", xl = true)
-                    SegmentedProgress(if (stats.objectives == 0) 0f else stats.sent.toFloat() / stats.objectives)
+            SectionHeader("Sent", Modifier.padding(top = 6.dp), note = "objectives with a send")
+            Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row {
+                    CtText("${stats.sent}", style = CragpackTheme.type.bigXl, maxLines = 1)
+                    CtText("/${stats.objectives}", style = CragpackTheme.type.bigXl, color = CragpackTheme.colors.ink2, maxLines = 1)
                 }
+                SegmentedProgress(if (stats.objectives == 0) 0f else stats.sent.toFloat() / stats.objectives, Modifier.weight(1f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
+                val today = ui.today
                 val (label, value) = when (val t = ui.timing) {
                     is TripTiming.Now -> "Today" to when {
-                        ui.today?.isRest == true -> "Rest"
-                        else -> ui.today?.sector ?: "Not planned"
+                        today?.isRest == true -> "Rest"
+                        else -> today?.sector ?: "Not planned"
                     }
                     is TripTiming.Upcoming -> "Starts in" to if (t.inDays == 1) "1 day" else "${t.inDays} days"
                     TripTiming.Past -> "Trip" to "${trip.days} days"
                 }
-                StatTile(label, value, Modifier.weight(1f), onClick = { onTab(2) })
+                val planned = today?.takeIf { ui.timing is TripTiming.Now && !it.isRest && it.sector != null }?.planned
+                StatTile(label, value, Modifier.weight(1f), line = planned?.let { "$it planned" }, onClick = { onTab(2) })
                 StatTile(
                     "Projects", "${stats.objectives}", Modifier.weight(1f),
-                    unit = if (stats.objectives > 0) "· ${stats.unplanned} unplanned" else null,
+                    line = if (stats.objectives > 0) "${stats.unplanned} unplanned" else null,
                     onClick = { onTab(1) },
                 )
             }
@@ -185,12 +194,16 @@ private fun Overview(
                 val missing = stats.gear - stats.gearCovered
                 StatTile(
                     "Gear", if (stats.gear == 0) "0" else "${stats.gearCovered}/${stats.gear}", Modifier.weight(1f),
-                    unit = if (missing > 0) "· $missing missing" else if (stats.gear == 0) "items" else null,
+                    line = when {
+                        stats.gear == 0 -> null
+                        missing == 0 -> "All covered"
+                        else -> stats.gearShortName?.let { "$it missing" } ?: "$missing missing"
+                    },
                     todo = missing > 0,
                     onClick = { onTab(3) },
                 )
-                // ponytail: "saved" count and the Download action arrive with the offline pack (Phase 3).
-                StatTile("Beta", "${stats.beta}", Modifier.weight(1f), unit = if (stats.beta == 1) "item" else "items")
+                // ponytail: "saved offline", MB and the Download action arrive with the offline pack (Phase 3).
+                StatTile("Beta", "${stats.beta}", Modifier.weight(1f), line = "videos, photos & notes")
             }
             Spacer(Modifier.height(bottom))
         }

@@ -43,7 +43,7 @@ fun BoxScope.CtConfirmDialog(
             Modifier.fillMaxSize().background(ColorTokens.overlayScrim).clickable(null, indication = null, onClick = onDismiss),
             contentAlignment = Alignment.Center,
         ) {
-            val shape = RoundedCornerShape(RadiusTokens.xl)
+            val shape = RoundedCornerShape(RadiusTokens.lg)
             Column(
                 Modifier
                     .padding(horizontal = 24.dp)
@@ -51,6 +51,7 @@ fun BoxScope.CtConfirmDialog(
                     .shadow(24.dp, shape)
                     .clip(shape)
                     .background(CragpackTheme.colors.raised)
+                    .outline(CragpackTheme.colors.ink, shape)
                     .clickable(null, indication = null) {} // taps on the card don't dismiss
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),

@@ -158,7 +158,7 @@ fun JoinScreen(vm: JoinViewModel, onJoined: (tripId: String) -> Unit, onTrips: (
 private fun Invitation(p: InvitePreview, error: String?) {
     LightStatusBarIcons()
     Column(verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-        PhotoSurface(Modifier.fillMaxWidth().fillMaxHeight(0.6f), RoundedCornerShape(bottomStart = RadiusTokens.xl, bottomEnd = RadiusTokens.xl)) {
+        PhotoSurface(Modifier.fillMaxWidth().fillMaxHeight(0.6f), RoundedCornerShape(bottomStart = RadiusTokens.lg, bottomEnd = RadiusTokens.lg)) {
             CtText("Cragpack", Modifier.statusBarsPadding().padding(SizeTokens.edge), style = CragpackTheme.type.title)
             Column(Modifier.align(Alignment.BottomStart).padding(SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
