@@ -41,9 +41,20 @@ data class Person(val id: String, val name: String, val colorIndex: Int) {
 
 /**
  * A climber in one trip's crew. Organisers reset the invite link and manage the crew (tech spec §5).
- * [saved]: how much of the trip's beta their phone holds (0..1], null when it holds none or they don't save it offline.
+ * [offline]: their phone's copy of the trip's beta, null when it holds none or they don't save it offline.
  */
-data class CrewMember(val person: Person, val organiser: Boolean, val saved: Float? = null)
+data class CrewMember(val person: Person, val organiser: Boolean, val offline: OfflineCopy? = null)
+
+/** How much of a trip's beta a climber's phone holds (0..1], and why it isn't all of it. */
+data class OfflineCopy(val fraction: Float, val state: State) {
+    enum class State {
+        /** Still fetching, or waiting for Wi-Fi or space. */
+        Saving,
+        Paused,
+        /** Everything they kept is there; they removed some days. */
+        Partial,
+    }
+}
 
 sealed interface TripTiming {
     /** On the trip today: day [day] of [days]. */

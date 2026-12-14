@@ -30,12 +30,14 @@ CREATE TABLE media_wanted (
 );
 
 -- Each climber's offline copy of a trip, for Crew (07, 31). Synced; I write only mine (reportOffline), the last
--- of my phones to report wins. deleted_at: Save offline turned off.
+-- of my phones to report wins. deleted_at: Save offline turned off. state: why it isn't full, saving (fetching, or
+-- waiting for Wi-Fi or space), paused, or partial (some days removed in Settings → Storage).
 CREATE TABLE member_offline (
     trip_id TEXT NOT NULL,
     user_id TEXT NOT NULL,
     saved_bytes INTEGER NOT NULL,
     total_bytes INTEGER NOT NULL,
+    state TEXT NOT NULL DEFAULT 'saving',
     updated_at INTEGER NOT NULL,
     deleted_at INTEGER,
     PRIMARY KEY (trip_id, user_id)
@@ -156,7 +158,11 @@ INSERT OR IGNORE INTO offline_skip (trip_id, day_id) VALUES (?, ?);
 
 -- My offline copy of each trip saved offline, as the crew sees it: all its beta, removed days included.
 CREATE VIEW pack_size AS
-SELECT p.trip_id, coalesce(sum(CASE WHEN f.saved THEN f.size_bytes ELSE 0 END), 0) AS saved_bytes, coalesce(sum(f.size_bytes), 0) AS total_bytes
+SELECT p.trip_id, coalesce(sum(CASE WHEN f.saved THEN f.size_bytes ELSE 0 END), 0) AS saved_bytes, coalesce(sum(f.size_bytes), 0) AS total_bytes,
+       CASE WHEN p.paused THEN 'paused'
+            WHEN NOT EXISTS (SELECT 1 FROM pack_file k WHERE k.trip_id = p.trip_id AND k.saved = 0)
+             AND EXISTS (SELECT 1 FROM trip_file k WHERE k.trip_id = p.trip_id AND k.saved = 0) THEN 'partial'
+            ELSE 'saving' END AS state
 FROM trip_offline p
 JOIN trip t ON t.id = p.trip_id AND t.deleted_at IS NULL
 LEFT JOIN trip_file f ON f.trip_id = p.trip_id
@@ -164,14 +170,16 @@ GROUP BY p.trip_id;
 
 -- Brings my member_offline rows in line with pack_size, touching (so syncing) only what changed.
 reportOffline {
-    INSERT OR IGNORE INTO member_offline (trip_id, user_id, saved_bytes, total_bytes, updated_at)
-    SELECT trip_id, :me, saved_bytes, total_bytes, :now FROM pack_size;
+    INSERT OR IGNORE INTO member_offline (trip_id, user_id, saved_bytes, total_bytes, state, updated_at)
+    SELECT trip_id, :me, saved_bytes, total_bytes, state, :now FROM pack_size;
     UPDATE member_offline SET
         saved_bytes = (SELECT s.saved_bytes FROM pack_size s WHERE s.trip_id = member_offline.trip_id),
         total_bytes = (SELECT s.total_bytes FROM pack_size s WHERE s.trip_id = member_offline.trip_id),
+        state = (SELECT s.state FROM pack_size s WHERE s.trip_id = member_offline.trip_id),
         deleted_at = NULL, updated_at = :now
     WHERE user_id = :me AND EXISTS (SELECT 1 FROM pack_size s WHERE s.trip_id = member_offline.trip_id
-        AND (s.saved_bytes <> member_offline.saved_bytes OR s.total_bytes <> member_offline.total_bytes OR member_offline.deleted_at IS NOT NULL));
+        AND (s.saved_bytes <> member_offline.saved_bytes OR s.total_bytes <> member_offline.total_bytes
+            OR s.state <> member_offline.state OR member_offline.deleted_at IS NOT NULL));
     UPDATE member_offline SET deleted_at = :now, updated_at = :now
     WHERE user_id = :me AND deleted_at IS NULL AND trip_id NOT IN (SELECT trip_id FROM pack_size);
 }

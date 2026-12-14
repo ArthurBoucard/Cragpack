@@ -219,6 +219,9 @@ await assert.rejects(as(SAM, `update trip set deleted_at = 1 where id = '${TRIP2
 await as(SAM, `insert into member_offline (trip_id, user_id, saved_bytes, total_bytes, updated_at) values ('${TRIP2}', '${SAM}', 1, 2, 1)`)
 await fails(SAM, `insert into member_offline (trip_id, user_id, saved_bytes, total_bytes, updated_at) values ('${TRIP2}', '${TOM}', 2, 2, 1)`)
 assert.equal((await pull(TOM, {})).member_offline[0].saved_bytes, 1)
+assert.equal((await pull(TOM, {})).member_offline[0].state, 'saving')
+await as(SAM, `update member_offline set state = 'paused' where user_id = '${SAM}'`)
+await fails(SAM, `update member_offline set state = 'gone' where user_id = '${SAM}'`)
 
 // purge-media: only the service role asks; nothing is due while the trip is live and the files are new.
 await assert.rejects(as(TOM, `select * from media_to_purge()`), /permission denied/)

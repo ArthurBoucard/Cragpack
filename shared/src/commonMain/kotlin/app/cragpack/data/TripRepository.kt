@@ -6,6 +6,7 @@ import app.cash.sqldelight.coroutines.mapToOne
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import app.cragpack.data.db.CragpackDb
 import app.cragpack.domain.trip.CrewMember
+import app.cragpack.domain.trip.OfflineCopy
 import app.cragpack.domain.trip.Person
 import app.cragpack.domain.trip.Trip
 import kotlinx.coroutines.Dispatchers
@@ -61,10 +62,11 @@ class TripRepository internal constructor(
     ) { trip, crews, stats -> trip?.let { TripDetail(it, crews[id].orEmpty(), stats) } }
 
     fun observeCrew(tripId: String): Flow<List<CrewMember>> =
-        db.tripQueries.selectCrew(tripId) { id, name, color, role, saved, total ->
+        db.tripQueries.selectCrew(tripId) { id, name, color, role, saved, total, state ->
             // Holding nothing (just started, or every day removed) reads as not saved.
             val held = if (saved == null || total == null) null else if (total == 0L) 1f else (saved.toFloat() / total).takeIf { saved > 0 }
-            CrewMember(Person(id, name, color.toInt()), role == "organiser", held)
+            val why = OfflineCopy.State.entries.firstOrNull { it.name.equals(state, ignoreCase = true) } ?: OfflineCopy.State.Saving
+            CrewMember(Person(id, name, color.toInt()), role == "organiser", held?.let { OfflineCopy(it, why) })
         }
             .asFlow().mapToList(io)
 

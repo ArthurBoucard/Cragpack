@@ -158,13 +158,20 @@ class SyncRepositoryTest {
         graph.sync.syncNow()
         val q = graph.db.mediaQueries
         fun downloads() = q.selectDownloads().executeAsList().map { it.id }
+        /** What my phone tells the crew about its copy (member_offline.state). */
+        fun told(): String? {
+            q.reportOffline(lea, 1)
+            return graph.db.tripQueries.selectCrew(trip).executeAsList().single { it.user_id == lea }.state
+        }
         assertEquals(emptyList(), downloads(), "not saved offline: fetched only when tapped")
 
         graph.media.saveOffline(trip)
         assertEquals(listOf("m2"), downloads())
         assertEquals(TripOffline(saving = true, files = 1, bytes = 9_000_000, objectivesMissing = 1), graph.media.observeOffline().first()[trip])
+        assertEquals("saving", told())
         graph.media.pauseOffline(trip, true)
         assertEquals(emptyList(), downloads())
+        assertEquals("paused", told())
 
         q.downloaded("m2", "media/m2.mp4", 9_000_000)
         val saved = graph.media.observeOffline().first().getValue(trip)
@@ -179,8 +186,10 @@ class SyncRepositoryTest {
         q.forgetFile("m2")
         assertEquals(emptyList(), downloads(), "a removed day stays off")
         assertEquals(1, graph.media.observeOffline().first().getValue(trip).skipped, "so Download comes back")
+        assertEquals("partial", told(), "nothing more is coming")
         graph.media.saveOffline(trip)
         assertEquals(listOf("m2"), downloads(), "until Download")
+        assertEquals("saving", told())
 
         q.downloaded("m2", "media/m2.mp4", 9_000_000)
         assertEquals(emptyList(), q.selectOrphans().executeAsList())
@@ -192,7 +201,7 @@ class SyncRepositoryTest {
     fun theCrewSeesHowMuchOfTheTripIHoldOffline() = runTest {
         val trip = signedInWithATrip()
         val q = graph.db.mediaQueries
-        suspend fun mine() = graph.trips.observeCrew(trip).first().single { it.person.id == lea }.saved
+        suspend fun mine() = graph.trips.observeCrew(trip).first().single { it.person.id == lea }.offline?.fraction
         q.reportOffline(lea, 1)
         assertEquals(null, mine(), "not saved offline")
 

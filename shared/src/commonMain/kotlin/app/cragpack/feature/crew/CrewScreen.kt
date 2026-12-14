@@ -3,6 +3,7 @@ package app.cragpack.feature.crew
 import app.cragpack.designsystem.component.ActionRow
 import app.cragpack.designsystem.component.ErrorRow
 import app.cragpack.domain.trip.CrewMember
+import app.cragpack.domain.trip.OfflineCopy
 import app.cragpack.designsystem.component.CtButtonSize
 import app.cragpack.designsystem.component.CtBottomSheet
 import androidx.compose.foundation.layout.BoxScope
@@ -182,7 +183,7 @@ fun CrewScreen(vm: CrewViewModel, invite: Boolean, onBack: () -> Unit, onSetting
                     onClick = { vm.climberId = member.person.id }.takeIf { iOrganise && !me && signedIn == true },
                     meta = listOfNotNull("You".takeIf { me && member.person.name.isNotBlank() }, "Organiser".takeIf { member.organiser }).joinToString(" · ").ifEmpty { null },
                     leading = { Avatar(member.person.name, member.person.colorIndex, size = AvatarSize.Xl) },
-                    trailing = { CrewOfflineTag(member.saved) },
+                    trailing = { CrewOfflineTag(member.offline) },
                 )
             }
         }
@@ -230,7 +231,7 @@ private fun BoxScope.ClimberSheet(
         climber?.person?.label.orEmpty(),
         onDismiss,
         titleLeading = climber?.let { c -> { Avatar(c.person.name, c.person.colorIndex, size = AvatarSize.Xl) } },
-        titleTrailing = climber?.let { c -> { CrewOfflineTag(c.saved) } },
+        titleTrailing = climber?.let { c -> { CrewOfflineTag(c.offline) } },
     ) {
         val c = climber ?: return@CtBottomSheet
         if (!c.organiser) ActionRow("Make organiser", LucideIcon.ShieldCheck, { onMakeOrganiser(c.person.id) }, enabled = !busy)
@@ -239,10 +240,15 @@ private fun BoxScope.ClimberSheet(
     }
 }
 
-/** A climber's offline copy of the trip (design rule 4): Saved, Saving N% (their last report), or Not saved (dashed). */
+/**
+ * A climber's offline copy of the trip, as their phone last reported it (design rules 4 and 5): Saved, Saving N%,
+ * Partly saved (half dot), or Paused and Not saved (dashed).
+ */
 @Composable
-private fun CrewOfflineTag(saved: Float?) = when {
-    saved == null -> StatusTag("Not saved", dot = 0f, todo = true)
-    saved >= 1f -> StatusTag("Saved", dot = 1f)
-    else -> StatusTag("Saving ${(saved * 100).toInt()}%", dot = saved, saving = true)
+private fun CrewOfflineTag(copy: OfflineCopy?) = when {
+    copy == null -> StatusTag("Not saved", dot = 0f, todo = true)
+    copy.fraction >= 1f -> StatusTag("Saved", dot = 1f)
+    copy.state == OfflineCopy.State.Paused -> StatusTag("Paused", dot = copy.fraction, todo = true)
+    copy.state == OfflineCopy.State.Partial -> StatusTag("Partly saved", dot = 0.5f)
+    else -> StatusTag("Saving ${(copy.fraction * 100).toInt()}%", dot = copy.fraction, saving = true)
 }

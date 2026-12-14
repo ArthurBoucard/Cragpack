@@ -63,7 +63,7 @@ internal val syncTables = listOf(
     ),
     SyncTable(
         "member_offline", listOf("trip_id", "user_id"),
-        cols("trip_id" to text, "user_id" to text, "saved_bytes" to int, "total_bytes" to int, *stamps(created = false)),
+        cols("trip_id" to text, "user_id" to text, "saved_bytes" to int, "total_bytes" to int, "state" to text, *stamps(created = false)),
         mine = "user_id = (SELECT id FROM user WHERE is_me = 1)",
     ),
     SyncTable(

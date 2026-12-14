@@ -34,6 +34,10 @@ create table if not exists member_offline (
     server_updated_at timestamptz not null default now(),
     primary key (trip_id, user_id)
 );
+-- Why a copy isn't full: saving (still fetching, or waiting for Wi-Fi or space), paused (by the climber), or partial
+-- (everything they kept is there, but they removed some days in Settings → Storage).
+alter table member_offline add column if not exists state text not null default 'saving'
+    check (state in ('saving', 'paused', 'partial'));
 
 create or replace function synced_tables() returns text[] language sql immutable as $$
     select array['profile', 'trip', 'trip_member', 'media', 'sector', 'day', 'objective', 'interest', 'plan_item', 'beta_item',
