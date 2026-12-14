@@ -27,7 +27,9 @@ await db.exec(`
     name text not null, created_at timestamptz not null default now(), unique (bucket_id, name));
   alter table storage.objects enable row level security;
   grant usage on schema storage to authenticated, anon;
-  grant select, insert on storage.objects to authenticated;
+  -- Supabase grants Storage's tables to its roles; only the policies decide.
+  grant select, insert, update, delete on storage.objects to authenticated;
+  grant select on storage.objects to anon;
 `)
 // Like a new Supabase project: no table grants to the app's roles, so the files must grant what they need.
 // Functions keep Postgres's default (anyone may run them); the files revoke what's internal. Run twice: safe to re-run.
@@ -196,8 +198,8 @@ await fails(TOM, mediaRow(PHOTO)) // the row before its file: no
 await as(TOM, file(PHOTO))
 await fails(TOM, mediaRow(PHOTO, SAM)) // in someone else's name: no
 await as(TOM, mediaRow(PHOTO))
-await assert.rejects(as(TOM, `update storage.objects set name = 'x'`), /permission denied/)
-await assert.rejects(as(TOM, `delete from storage.objects`), /permission denied/)
+assert.equal((await as(TOM, `update storage.objects set name = 'x'`)).affectedRows, 0, 'media files never change')
+assert.equal((await as(TOM, `delete from storage.objects`)).affectedRows, 0, 'only purge-media removes them')
 await as(TOM, `insert into beta_item (id, objective_id, type, media_id, created_by, created_at, updated_at)
   values ('${BETA}', '${OBJ2}', 'photo', '${PHOTO}', '${TOM}', 1, 1)`)
 assert.equal((await as(SAM, `select * from media`)).rows.length, 0, 'outsiders see no media')
@@ -245,5 +247,37 @@ await db.exec(`select media_purged(array['${PHOTO}'::uuid])`)
 await db.exec(`reset role`)
 assert.notEqual((await db.query(`select deleted_at from media where id = '${PHOTO}'`)).rows[0].deleted_at, null)
 assert.equal((await pull(SAM, {})).media[0].deleted_at !== null, true, 'phones hear it was removed')
+
+// â”€â”€ Recap links (007) â”€â”€
+const recap = await fn(TOM, `select recap_token('${TRIP2}')`)
+assert.match(recap, /^[0-9a-f]{16}$/)
+assert.equal(await fn(SAM, `select recap_token('${TRIP2}')`), recap, 'one link per trip, for any member')
+await assert.rejects(as(LEA, `select recap_token('${TRIP2}')`), /crew can share/)
+await assert.rejects(as(null, `select recap_token('${TRIP2}')`), /permission denied/)
+await assert.rejects(as(TOM, `select * from recap`), /permission denied/)
+await assert.rejects(as(null, `select * from recap`), /permission denied/)
+const card = `insert into storage.objects (bucket_id, name) values ('recap', '${recap}.png')`
+await fails(LEA, card) // an outsider can't put one up
+await fails(TOM, `insert into storage.objects (bucket_id, name) values ('recap', 'f00df00df00df00d.png')`) // nor a member, for no trip
+await as(TOM, card)
+const replace = `update storage.objects set created_at = now() where bucket_id = 'recap'`
+assert.equal((await as(SAM, replace)).affectedRows, 1, 'another member replaces it')
+assert.equal((await as(LEA, replace)).affectedRows, 0, 'an outsider can not')
+assert.equal((await as(TOM, `delete from storage.objects where bucket_id = 'recap'`)).affectedRows, 0, 'only purge-media removes it')
+assert.equal((await as(null, `select * from storage.objects where bucket_id = 'recap'`)).rows.length, 0, 'nobody can list the bucket')
+assert.equal((await as(LEA, `select * from storage.objects where bucket_id = 'recap'`)).rows.length, 0, 'not even signed in')
+
+// purge-media: the recap goes once its trip is deleted, then the row.
+await assert.rejects(as(TOM, `select * from recaps_to_purge()`), /permission denied/)
+await assert.rejects(as(TOM, `select recaps_purged(array['${recap}'])`), /permission denied/)
+const recapsDue = async () => (await db.query(`select * from recaps_to_purge() as token`)).rows.map(r => r.token)
+assert.deepEqual(await recapsDue(), [], 'a live trip keeps its link')
+await as(TOM, `update trip set deleted_at = 9, updated_at = 9 where id = '${TRIP2}'`)
+await assert.rejects(as(TOM, `select recap_token('${TRIP2}')`), /crew can share/, 'no new link for a deleted trip')
+assert.deepEqual(await recapsDue(), [recap])
+await db.exec(`set role service_role`)
+await db.exec(`select recaps_purged(array['${recap}'])`)
+await db.exec(`reset role`)
+assert.deepEqual(await recapsDue(), [])
 
 console.log('supabase check: all good')
