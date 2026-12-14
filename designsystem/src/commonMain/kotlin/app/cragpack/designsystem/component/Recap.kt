@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -77,5 +80,47 @@ fun ClimberStat(
         Avatar(name, colorIndex)
         CtText("$sends", style = CragpackTheme.type.big.copy(fontWeight = FontWeight.Bold), maxLines = 1)
         if (hardest != null) GradeTag(hardest.first, hardest.second)
+    }
+}
+
+/**
+ * Share card (28): the recap image, 360×450 so it renders to 1080×1350 at density 3. Square corners: the
+ * shared image is a plain rectangle (the preview rounds it). The photo band takes what the stats leave.
+ * Sunlight colours whatever the theme, so the image is the same for everyone.
+ * [pyramid] holds at most 3 rows to fit; [crew] are (name, colour index).
+ */
+@Composable
+fun ShareCard(
+    title: String,
+    subtitle: String,
+    imagePath: String?,
+    seed: String,
+    sends: Int,
+    hardest: Pair<String, Int>?,
+    pyramid: List<Triple<String, Int, Int>>,
+    crew: List<Pair<String, Int>>,
+    modifier: Modifier = Modifier,
+) = LightContent {
+    Column(modifier.size(360.dp, 450.dp)) {
+        PhotoSurface(Modifier.fillMaxWidth().weight(1f), RectangleShape, imagePath = imagePath, seed = seed) {
+            Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
+                CtText(title, style = CragpackTheme.type.titleXl, maxLines = 2)
+                CtText(subtitle, Modifier.padding(top = 4.dp), maxLines = 1)
+            }
+        }
+        Column(
+            Modifier.fillMaxWidth().background(CragpackTheme.colors.bg).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                BigNumber("$sends", if (sends == 1) "send" else "sends", Modifier.weight(1f), xl = true)
+                if (hardest != null) GradeTag(hardest.first, hardest.second)
+            }
+            if (pyramid.isNotEmpty()) GradePyramid(pyramid)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AvatarStack(crew, Modifier.weight(1f).clipToBounds())
+                CtText("Cragpack", style = CragpackTheme.type.title, maxLines = 1)
+            }
+        }
     }
 }

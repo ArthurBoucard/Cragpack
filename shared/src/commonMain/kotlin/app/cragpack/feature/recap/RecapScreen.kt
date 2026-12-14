@@ -28,6 +28,7 @@ import app.cragpack.designsystem.component.CtCard
 import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtScreen
 import app.cragpack.designsystem.component.CtText
+import app.cragpack.designsystem.component.CtaDock
 import app.cragpack.designsystem.component.DayBar
 import app.cragpack.designsystem.component.GradePyramid
 import app.cragpack.designsystem.component.LightStatusBarIcons
@@ -64,11 +65,11 @@ class RecapViewModel(private val graph: AppGraph, tripId: String) : ViewModel() 
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
-/** Trip recap (08). ponytail: "Share recap" (the share card, 28) arrives in Phase 4. */
+/** Trip recap (08). Dock: Share recap opens the share card (28). */
 @Composable
-fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit) {
+fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit, onShare: () -> Unit) {
     val ui by vm.state.collectAsStateWithLifecycle()
-    CtScreen(statusBarStrip = false) { bottom ->
+    CtScreen(statusBarStrip = false, dock = { CtaDock("Share recap", LucideIcon.Share, onShare) }) { bottom ->
         val (trip, crewSize, r) = ui ?: return@CtScreen
         LightStatusBarIcons()
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap * 2)) {
@@ -94,9 +95,7 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit) {
                         BigNumber("${r.sends}", if (r.sends == 1) "send" else "sends", Modifier.weight(1f), xl = true)
                         CtText(plural(r.flashes, "flash", "flashes"), Modifier.padding(bottom = 6.dp))
                     }
-                    // Labels in the trip's own grades: boulder grades if it has any, else route grades.
-                    val scale = if (r.sentGrades.any { it.isBoulder }) ClimbStyle.Boulder.entryScale() else GradeScale.French
-                    GradePyramid(pyramid(r.sentGrades, scale).map { Triple(it.label, it.band, it.count) })
+                    GradePyramid(r.pyramid())
                 }
                 CtCard(Modifier.fillMaxWidth()) {
                     SendsPerDay(
@@ -123,6 +122,13 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit) {
     }
 }
 
+/** The pyramid's rows, labelled in the trip's own grades: boulder grades if it has any, else route grades. */
+@Composable
+internal fun Recap.pyramid(maxRows: Int = Int.MAX_VALUE): List<Triple<String, Int, Int>> {
+    val scale = if (sentGrades.any { it.isBoulder }) ClimbStyle.Boulder.entryScale() else GradeScale.French
+    return pyramid(sentGrades, scale, maxRows).map { Triple(it.label, it.band, it.count) }
+}
+
 private fun shortDay(d: DayOfWeek) = d.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
 
-private fun plural(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
+internal fun plural(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"
