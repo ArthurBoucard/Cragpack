@@ -37,6 +37,7 @@ import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.LightStatusBarIcons
 import app.cragpack.designsystem.component.NowBadge
 import app.cragpack.designsystem.component.PhotoSurface
+import app.cragpack.designsystem.component.NoticeRow
 import app.cragpack.designsystem.component.SectionHeader
 import app.cragpack.designsystem.component.SegmentedProgress
 import app.cragpack.designsystem.component.StatTile
@@ -49,6 +50,7 @@ import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.tokens.SizeTokens
 import app.cragpack.domain.format.formatDateRange
+import app.cragpack.domain.format.formatDayShort
 import app.cragpack.domain.trip.TripTiming
 import app.cragpack.domain.trip.timing
 import app.cragpack.feature.gear.GearSheets
@@ -66,14 +68,15 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-data class TripUi(val detail: TripDetail, val timing: TripTiming, val today: PlannedDay?)
+/** [betaLeavingSoon]: the trip is over and the server deletes its beta files at the end of the week. */
+data class TripUi(val detail: TripDetail, val timing: TripTiming, val today: PlannedDay?, val betaLeavingSoon: Boolean = false)
 
 class TripViewModel(graph: AppGraph, tripId: String) : ViewModel() {
     private val todayDate = graph.today()
 
     /** null while loading. */
     val state = combine(graph.trips.observeTrip(tripId), graph.trips.observeDay(tripId, todayDate)) { detail, day ->
-        detail?.let { TripUi(it, it.trip.timing(todayDate), day) }
+        detail?.let { TripUi(it, it.trip.timing(todayDate), day, it.trip.betaLeavingSoon(todayDate)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
@@ -204,6 +207,9 @@ private fun Overview(
                 )
                 // ponytail: "saved offline", MB and the Download action arrive with the offline pack (Phase 3).
                 StatTile("Beta", "${stats.beta}", Modifier.weight(1f), line = "videos, photos & notes")
+            }
+            if (ui.betaLeavingSoon && stats.beta > 0) {
+                NoticeRow("Beta photos and videos leave the server after ${formatDayShort(trip.betaKeptUntil)}. Save the trip offline to keep them.")
             }
             Spacer(Modifier.height(bottom))
         }

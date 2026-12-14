@@ -1,7 +1,9 @@
 package app.cragpack.domain.trip
 
+import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
+import kotlinx.datetime.plus
 
 /**
  * [coverPath] is the cover photo on this phone, relative to the app's files folder (null = striped placeholder).
@@ -17,6 +19,15 @@ data class Trip(
     val ownerId: String = "",
 ) {
     val days: Int get() = start.daysUntil(end) + 1
+
+    /**
+     * Beta photos and videos stay on the server through this day, a week after the trip; the daily purge
+     * removes them after it (supabase/006_media.sql). Covers, notes and YouTube links stay.
+     */
+    val betaKeptUntil: LocalDate get() = end.plus(7, DateTimeUnit.DAY)
+
+    /** The last week the server keeps beta files: the trip is over, save it offline now or lose them. */
+    fun betaLeavingSoon(today: LocalDate): Boolean = today > end && today <= betaKeptUntil
 }
 
 /** A climber shown as an avatar. [colorIndex] is the join order (1..5 then repeat). Blank [name] = no name yet. */

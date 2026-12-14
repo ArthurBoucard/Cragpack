@@ -51,6 +51,12 @@ Without them the app builds and runs on this phone only (no accounts).
 Before changing them, check them locally: `npm i --no-save @electric-sql/pglite && node supabase/check.mjs`.
 A synced table changes in three places: its `.sq` file, `SyncTables.kt` and the SQL.
 
+**Media clean-up (daily):** `supabase/functions/purge-media` removes beta files a week after their trip ends, and files
+nothing uses any more. Deploy it once: Dashboard → Edge Functions → Deploy a new function → Via editor, name it
+`purge-media`, paste `index.ts`, deploy (or `npx supabase functions deploy purge-media`). Then Integrations → Cron →
+Create job: schedule `0 3 * * *`, type *Supabase Edge Function*, `POST` to `purge-media`, keeping the Authorization
+header the form adds. Check a run under the job's history: it answers `{"removed":n}`.
+
 **Google sign-in (Android):** in Google Cloud Console → APIs & Services → Credentials, create two OAuth clients:
 a *Web application* one, and an *Android* one for package `app.cragpack` with the debug keystore's SHA-1
 `09:4E:75:34:27:9E:6B:3A:F8:BB:29:55:8A:8E:5F:C7:80:23:F8:D9` (add the release key's later).

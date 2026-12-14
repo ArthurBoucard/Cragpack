@@ -62,7 +62,7 @@ Screen numbers are IDs, not an order. The device frame is 390×844 pt (iPhone 14
 
 | # | Screen | Purpose and content | Goes to |
 |---|---|---|---|
-| 20 | Add beta (sheet) | A YouTube link field (online only), plus Video, Photo, Topo and Note options. Pending uploads show "Waits for Wi-Fi". | Boulder detail |
+| 20 | Add beta (sheet) | A YouTube link field (online only), plus Video, Photo, Topo and Note options. Pending uploads show "Needs Wi-Fi" (shortened from "Waits for Wi-Fi" to fit the tile). | Boulder detail |
 | 21 | Media viewer | Full-screen video or photo, always dark. Source and offline status, position (3/3), who added it, and a scrubber. | Boulder detail |
 
 ## Flow 6 · At the crag

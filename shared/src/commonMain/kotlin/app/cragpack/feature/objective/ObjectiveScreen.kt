@@ -79,11 +79,17 @@ import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import app.cragpack.domain.format.formatDayShort
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.LocalDate
 import app.cragpack.designsystem.component.NoticeRow
 
 class ObjectiveViewModel(private val graph: AppGraph, private val id: String) : ViewModel() {
@@ -91,6 +97,26 @@ class ObjectiveViewModel(private val graph: AppGraph, private val id: String) : 
     val state = graph.objectives.observeObjective(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val logs = graph.logs.observeForObjective(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val myId get() = graph.myId
+
+    /** The last day the server keeps this trip's beta files (Trip.betaKeptUntil); null while loading. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val keptUntil = state.map { it?.objective?.tripId }.distinctUntilChanged()
+        .flatMapLatest { trip -> trip?.let { graph.trips.observeTrip(it) } ?: flowOf(null) }
+        .map { it?.trip?.betaKeptUntil }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The Add beta sheet's line about the server keeping files. */
+    fun keptLine(until: LocalDate) =
+        if (graph.today() <= until) "Photos and videos stay on the server until ${formatDayShort(until)}, a week after the trip."
+        else "The server stopped keeping this trip's photos and videos after ${formatDayShort(until)}. YouTube links and notes still work."
+
+    /** Files can't be added once the server no longer keeps them: says why instead (links and notes still go). */
+    fun canAddFiles(): Boolean {
+        val until = keptUntil.value ?: return true
+        if (graph.today() <= until) return true
+        refused = keptLine(until)
+        return false
+    }
 
     /** Each video's first frame (absolute path) by beta id, made the first time the video is shown. */
     val frames = state.map { detail ->
@@ -169,6 +195,7 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
     val ui by vm.state.collectAsStateWithLifecycle()
     val logs by vm.logs.collectAsStateWithLifecycle()
     val frames by vm.frames.collectAsStateWithLifecycle()
+    val keptUntil by vm.keptUntil.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     /** The media viewer's page while it's open. */
     var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -210,11 +237,12 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
                     },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-                    CtOption("Video", LucideIcon.Video, { sheet = null; videos.launch() }, Modifier.weight(1f))
-                    CtOption("Photo", LucideIcon.Image, { sheet = null; pickingType = BetaType.Photo; images.launch() }, Modifier.weight(1f))
-                    CtOption("Topo", LucideIcon.FileText, { sheet = null; pickingType = BetaType.Topo; images.launch() }, Modifier.weight(1f))
+                    CtOption("Video", LucideIcon.Video, { sheet = null; if (vm.canAddFiles()) videos.launch() }, Modifier.weight(1f))
+                    CtOption("Photo", LucideIcon.Image, { sheet = null; pickingType = BetaType.Photo; if (vm.canAddFiles()) images.launch() }, Modifier.weight(1f))
+                    CtOption("Topo", LucideIcon.FileText, { sheet = null; pickingType = BetaType.Topo; if (vm.canAddFiles()) images.launch() }, Modifier.weight(1f))
                     CtOption("Note", LucideIcon.NotebookPen, { editingNote = null; note = ""; sheet = Sheet.Note }, Modifier.weight(1f))
                 }
+                keptUntil?.let { CtText(vm.keptLine(it), color = CragpackTheme.colors.ink2) }
             }
             val editing = editingNote
             CtBottomSheet(sheet == Sheet.Note, if (editing == null) "Add note" else "Edit note", { sheet = null }) {
