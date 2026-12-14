@@ -131,7 +131,11 @@ downloaded {
 
 -- Uploads due now: with selectDownloads, what the transfer worker has to do (MediaRepository.observeWork).
 countUploadsDue:
-SELECT count(*) FROM media m WHERE m.owner_id = :me AND m.upload_state = 'queued' AND m.deleted_at IS NULL AND coalesce(m.retry_at, 0) <= :now;
+SELECT count(*) FROM media m
+WHERE m.owner_id = :me AND m.upload_state = 'queued' AND m.deleted_at IS NULL AND coalesce(m.retry_at, 0) <= :now
+  AND (EXISTS (SELECT 1 FROM beta_item b JOIN objective o ON o.id = b.objective_id
+        WHERE b.media_id = m.id AND b.deleted_at IS NULL AND o.deleted_at IS NULL)
+    OR EXISTS (SELECT 1 FROM trip t WHERE t.cover_media_id = m.id AND t.deleted_at IS NULL));
 
 -- Download: Save offline goes on, for every day again.
 saveOffline {

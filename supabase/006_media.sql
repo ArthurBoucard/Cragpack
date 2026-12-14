@@ -45,12 +45,17 @@ create or replace function media_trip(path text) returns uuid language sql immut
     select case when path ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.(jpg|mp4)$'
         then split_part(path, '/', 1)::uuid end
 $$;
+revoke execute on function media_trip(text) from public, anon;
+grant execute on function media_trip(text) to authenticated;
 
--- The file a media row stands for is in the bucket. security definer: reads Storage's own table.
+-- The file a media row stands for is in the bucket. security definer: reads Storage's own table, so it answers
+-- only about your own trips (nobody probes for files elsewhere).
 create or replace function media_uploaded(trip uuid, media_id uuid, mime text) returns boolean language sql stable security definer set search_path = public as $$
-    select exists (select 1 from storage.objects o where o.bucket_id = 'media'
+    select is_member(trip) and exists (select 1 from storage.objects o where o.bucket_id = 'media'
         and o.name = trip::text || '/' || media_id::text || case mime when 'video/mp4' then '.mp4' else '.jpg' end)
 $$;
+revoke execute on function media_uploaded(uuid, uuid, text) from public, anon;
+grant execute on function media_uploaded(uuid, uuid, text) to authenticated;
 
 do $$
 declare t text; p record;
@@ -108,7 +113,7 @@ begin
 end $$;
 
 -- ── Join (10): "Save offline · 412 MB" ─────────────────────────────────────────────
--- 002's preview, plus what saving the trip offline would download: every file on the server now.
+-- 002's preview, plus what saving the trip offline would download: the files of its live beta on the server now.
 create or replace function invite_preview(token text) returns jsonb language sql stable security definer set search_path = public as $$
     select case when i.revoked_at is not null or t.deleted_at is not null then jsonb_build_object('expired', true)
     else jsonb_build_object(
@@ -124,7 +129,9 @@ create or replace function invite_preview(token text) returns jsonb language sql
             from trip_member m left join profile p on p.id = m.user_id
             where m.trip_id = t.id and m.deleted_at is null
         ), '[]'),
-        'media_bytes', (select coalesce(sum(m.size_bytes), 0) from media m where m.trip_id = t.id and m.deleted_at is null)
+        'media_bytes', (select coalesce(sum(m.size_bytes), 0) from media m where m.trip_id = t.id and m.deleted_at is null
+            and exists (select 1 from beta_item b join objective o on o.id = b.objective_id
+                where b.media_id = m.id and b.deleted_at is null and o.deleted_at is null))
     ) end
     from invite i join trip t on t.id = i.trip_id
     where i.token = invite_preview.token

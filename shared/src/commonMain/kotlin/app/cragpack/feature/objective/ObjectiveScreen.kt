@@ -327,7 +327,7 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
                     } else {
                         val (label, icon) = when (b.file) {
                             BetaFile.OnServer -> "Tap to download" to LucideIcon.Download
-                            BetaFile.Wanted -> if (waitsForWifi) "Needs Wi-Fi" to LucideIcon.Wifi else "Downloading…" to LucideIcon.Download
+                            BetaFile.Wanted -> if (waitsForWifi) "Needs Wi-Fi" to LucideIcon.Wifi else "Downloading…" to LucideIcon.RefreshCw // ↓ is only the Download action (rule 4)
                             BetaFile.Removed -> "Removed from the server" to LucideIcon.CloudOff
                             else -> "Uploading…" to LucideIcon.RefreshCw
                         }

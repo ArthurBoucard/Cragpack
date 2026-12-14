@@ -202,8 +202,14 @@ await as(TOM, `insert into beta_item (id, objective_id, type, media_id, created_
   values ('${BETA}', '${OBJ2}', 'photo', '${PHOTO}', '${TOM}', 1, 1)`)
 assert.equal((await as(SAM, `select * from media`)).rows.length, 0, 'outsiders see no media')
 assert.equal((await as(SAM, `select * from storage.objects`)).rows.length, 0, 'nor files')
+assert.equal((await as(SAM, `select media_uploaded('${TRIP2}', '${PHOTO}', 'image/jpeg') as up`)).rows[0].up, false, 'nor can they probe for one')
+const COVER = '00000000-0000-4000-8000-0000000000e3'
+await as(TOM, file(COVER))
+await as(TOM, mediaRow(COVER))
+await as(TOM, `update trip set cover_media_id = '${COVER}' where id = '${TRIP2}'`) // a cover: Save offline doesn't fetch it
 const sam = await fn(TOM, `select invite_token('${TRIP2}')`)
-assert.equal((await fn(null, `select invite_preview('${sam}')`)).media_bytes, 400000, 'Join shows the trip size')
+assert.equal((await fn(null, `select invite_preview('${sam}')`)).media_bytes, 400000, 'Join shows what Save offline fetches')
+await db.exec(`update trip set cover_media_id = null where id = '${TRIP2}'; delete from media where id = '${COVER}'; delete from storage.objects where name like '%${COVER}%'`)
 await fn(SAM, `select join_trip('${sam}')`)
 assert.equal((await pull(SAM, {})).media[0].id, PHOTO, 'a new member pulls the media rows')
 assert.equal((await as(SAM, `select * from storage.objects`)).rows.length, 1, 'and can download the file')

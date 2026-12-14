@@ -77,12 +77,13 @@ internal val everyFewSeconds: Flow<Unit> = flow { while (true) { emit(Unit); del
 
 /**
  * What the pill says inside a trip saved offline (design rule 5): edits waiting to sync come first, then
- * Paused, Saving N% while files are coming, else how many objectives have all their files.
+ * Paused (by the user, or held for Wi-Fi or space: design 18), Saving N% while files are coming, else how many
+ * objectives have all their files.
  */
 internal fun SyncStatus.inTrip(offline: TripOffline?, objectives: Int, hold: SaveHold?): SyncStatus = when {
     this is SyncStatus.Pending || this == SyncStatus.OnThisPhone || offline?.saving != true -> this
-    offline.paused -> SyncStatus.Paused
-    !offline.done && hold == null -> SyncStatus.Saving((offline.fraction * 100).toInt())
+    offline.paused || (!offline.done && hold != null) -> SyncStatus.Paused
+    !offline.done -> SyncStatus.Saving((offline.fraction * 100).toInt())
     else -> SyncStatus.Saved(objectives - offline.objectivesMissing, objectives)
 }
 
@@ -176,7 +177,8 @@ fun OfflineScreen(vm: OfflineViewModel, onBack: () -> Unit, onFreeUp: () -> Unit
                             when {
                                 o.savedFiles >= o.files -> StatusTag("Saved", dot = 1f)
                                 o.savedFiles > 0 -> SegmentedProgress(o.savedFiles.toFloat() / o.files, Modifier.width(72.dp))
-                                else -> CtText(if (offline.done) "Not saved" else "Queued", color = CragpackTheme.colors.ink2, maxLines = 1)
+                                offline.done -> StatusTag("Not saved", dot = 0f, todo = true)
+                                else -> CtText("Queued", color = CragpackTheme.colors.ink2, maxLines = 1)
                             }
                         },
                     )

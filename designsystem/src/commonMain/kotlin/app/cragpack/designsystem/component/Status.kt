@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
+import app.cragpack.designsystem.tokens.SizeTokens
 import app.cragpack.designsystem.tokens.IconTokens
 import app.cragpack.designsystem.tokens.RadiusTokens
 
@@ -48,7 +49,7 @@ sealed interface SyncStatus {
 fun OfflineDot(fraction: Float, modifier: Modifier = Modifier, saving: Boolean = false) {
     val c = CragpackTheme.colors
     Canvas(modifier.size(14.dp)) {
-        val stroke = 1.5f.dp.toPx()
+        val stroke = SizeTokens.outline.toPx()
         val inset = Offset(stroke / 2, stroke / 2)
         val box = Size(size.width - stroke, size.height - stroke)
         if (saving) {
@@ -160,7 +161,7 @@ fun NoticeRow(
     onAction: () -> Unit = {},
 ) = CtCard(modifier.fillMaxWidth(), todo = true) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 16.dp, end = 8.dp, top = 8.dp, bottom = 8.dp),
+        Modifier.fillMaxWidth().heightIn(min = SizeTokens.input).padding(start = SizeTokens.edge, end = 8.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
