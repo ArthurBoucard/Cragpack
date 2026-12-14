@@ -180,3 +180,8 @@ private fun shortSideTo(width: Int, height: Int): Pair<Int, Int> {
     fun even(v: Double) = (v / 2).roundToInt() * 2
     return even(width * scale) to even(height * scale)
 }
+
+@OptIn(ExperimentalForeignApi::class)
+internal actual fun freeBytes(): Long =
+    (platform.Foundation.NSFileManager.defaultManager.attributesOfFileSystemForPath(platform.Foundation.NSHomeDirectory(), null)
+        ?.get(platform.Foundation.NSFileSystemFreeSize) as? platform.Foundation.NSNumber)?.longLongValue ?: Long.MAX_VALUE

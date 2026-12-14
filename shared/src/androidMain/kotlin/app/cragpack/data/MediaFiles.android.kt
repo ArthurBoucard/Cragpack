@@ -139,3 +139,5 @@ internal actual suspend fun compressVideo(src: String, out: String, onProgress: 
         }
     }
 }
+
+internal actual fun freeBytes(): Long = appContext.filesDir.usableSpace

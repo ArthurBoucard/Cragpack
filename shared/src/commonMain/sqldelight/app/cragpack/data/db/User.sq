@@ -43,6 +43,8 @@ wipe {
     DELETE FROM beta_item;
     DELETE FROM media;
     DELETE FROM media_cache;
+    DELETE FROM media_wanted;
+    DELETE FROM trip_offline;
     DELETE FROM gear_item;
     DELETE FROM gear_claim;
     DELETE FROM log_entry;

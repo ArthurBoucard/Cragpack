@@ -135,3 +135,6 @@ internal const val VIDEO_SHORT_SIDE = 720
 
 /** 1.4 Mbps: two minutes plus audio stay under [MediaFiles.MAX_BYTES], with room for an encoder that overshoots. */
 internal const val VIDEO_BITRATE = 1_400_000
+
+/** Bytes this app can still write to the phone's storage. */
+internal expect fun freeBytes(): Long

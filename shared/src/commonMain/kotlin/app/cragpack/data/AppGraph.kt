@@ -87,12 +87,15 @@ class AppGraph internal constructor(driver: SqlDriver, private val clock: Clock,
         }
     }
 
-    /** Moves files until nothing more does, then books the next upload retry. The platform's worker calls it. */
+    /** Moves files until nothing more does, then books the next retry (an upload's backoff, or a failed download a minute on). The platform's worker calls it. */
     suspend fun runTransfers() {
         val wifiOnly = settings.current().wifiOnly
         if (wifiOnly && !onUnmeteredNetwork()) return // the platform runs it again on Wi-Fi
-        while (media.transferOnce()) Unit
-        media.nextRetryAt()?.let { scheduleTransfers(this, wifiOnly, delayMs = maxOf(1_000, it - nowMillis())) }
+        var pass = media.transferOnce()
+        while (pass.moved) pass = media.transferOnce()
+        val downloadRetry = if (pass.downloadFailed) nowMillis() + 60_000 else null
+        listOfNotNull(media.nextRetryAt(), downloadRetry).minOrNull()
+            ?.let { scheduleTransfers(this, wifiOnly, delayMs = maxOf(1_000, it - nowMillis())) }
     }
 
     fun today(): LocalDate = clock.todayIn(TimeZone.currentSystemDefault())

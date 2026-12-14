@@ -25,6 +25,8 @@ data class InvitePreview(
     val inviter: Pair<String, Int>,
     /** Name and crew colour, in join order. */
     val crew: List<Pair<String, Int>>,
+    /** What Save offline would download: the trip's beta files on the server. */
+    val mediaBytes: Long = 0,
 )
 
 /** The link is dead: reset by an organiser, or the trip was deleted (Invite expired, 17). */

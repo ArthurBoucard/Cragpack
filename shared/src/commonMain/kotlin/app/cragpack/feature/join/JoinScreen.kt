@@ -36,6 +36,8 @@ import app.cragpack.designsystem.component.CtIcon
 import app.cragpack.designsystem.component.CtScreen
 import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.CtaDock
+import app.cragpack.designsystem.component.CtSwitchRow
+import app.cragpack.domain.settings.formatBytes
 import app.cragpack.designsystem.component.LightStatusBarIcons
 import app.cragpack.designsystem.component.PhotoSurface
 import app.cragpack.designsystem.component.EmptyState
@@ -50,6 +52,9 @@ import app.cragpack.feature.account.AccountPromptSheet
 import app.cragpack.feature.explainFailure
 import app.cragpack.feature.account.AccountReason
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
@@ -65,13 +70,16 @@ class JoinViewModel(private val graph: AppGraph, private val token: String) : Vi
     var joining by mutableStateOf(false)
     var error by mutableStateOf<String?>(null)
 
+    /** "Save offline": on by default (docs/03, screen 10). */
+    var saveOffline by mutableStateOf(true)
+
     /** The account prompt is up: join as soon as there's an account. */
     var askingForAccount by mutableStateOf(false)
 
     /** Set once joined: the screen moves on, to the trip or (when it isn't on the phone yet) to Trips home. */
     var joined by mutableStateOf<Joined?>(null)
 
-    class Joined(val tripOnPhone: String?)
+    class Joined(val tripOnPhone: String?, val saving: Boolean)
 
     init {
         load()
@@ -105,7 +113,8 @@ class JoinViewModel(private val graph: AppGraph, private val token: String) : Vi
         error = null
         try {
             val trip = graph.invites.join(token)
-            joined = Joined(trip.takeIf { graph.trips.observeTrip(it).first() != null })
+            if (saveOffline) withContext(Dispatchers.IO) { graph.media.saveOffline(trip) }
+            joined = Joined(trip.takeIf { graph.trips.observeTrip(it).first() != null }, saveOffline)
         } catch (e: CancellationException) {
             throw e
         } catch (_: InviteExpiredException) {
@@ -121,13 +130,13 @@ class JoinViewModel(private val graph: AppGraph, private val token: String) : Vi
 /**
  * Join (10) and Invite expired (17). Opened from an invite link (pasted, or opened on Android). Joining needs
  * an account (D4): the prompt comes first, and the join carries on once signed in.
- * ponytail: the "Save offline" switch arrives with the offline pack (Phase 3).
+ * With Save offline on, joining goes on to Saving offline (11).
  */
 @Composable
-fun JoinScreen(vm: JoinViewModel, onJoined: (tripId: String) -> Unit, onTrips: () -> Unit, onCreateAccount: () -> Unit) {
+fun JoinScreen(vm: JoinViewModel, onJoined: (tripId: String, saving: Boolean) -> Unit, onTrips: () -> Unit, onCreateAccount: () -> Unit) {
     var prompt by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(vm.askingForAccount) { prompt = vm.askingForAccount }
-    LaunchedEffect(vm.joined) { vm.joined?.let { it.tripOnPhone?.let(onJoined) ?: onTrips() } }
+    LaunchedEffect(vm.joined) { vm.joined?.let { j -> j.tripOnPhone?.let { onJoined(it, j.saving) } ?: onTrips() } }
     when (val state = vm.state) {
         JoinState.Expired -> Expired(onTrips)
         else -> CtScreen(
@@ -144,7 +153,7 @@ fun JoinScreen(vm: JoinViewModel, onJoined: (tripId: String) -> Unit, onTrips: (
             },
         ) {
             when (state) {
-                is JoinState.Open -> Invitation(state.preview, vm.error)
+                is JoinState.Open -> Invitation(state.preview, vm.error, vm.saveOffline) { vm.saveOffline = it }
                 JoinState.Unavailable -> Message("Can't open this link right now", "Check your connection and try again.") {
                     CtButton("Try again", { vm.load() }, style = CtButtonStyle.Ghost)
                 }
@@ -155,7 +164,7 @@ fun JoinScreen(vm: JoinViewModel, onJoined: (tripId: String) -> Unit, onTrips: (
 }
 
 @Composable
-private fun Invitation(p: InvitePreview, error: String?) {
+private fun Invitation(p: InvitePreview, error: String?, saveOffline: Boolean, onSaveOffline: (Boolean) -> Unit) {
     LightStatusBarIcons()
     Column(verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
         PhotoSurface(Modifier.fillMaxWidth().fillMaxHeight(0.6f), RoundedCornerShape(bottomStart = RadiusTokens.lg, bottomEnd = RadiusTokens.lg)) {
@@ -171,6 +180,8 @@ private fun Invitation(p: InvitePreview, error: String?) {
                 AvatarStack(p.crew, Modifier.padding(top = 8.dp), size = AvatarSize.Xl)
             }
         }
+        val size = if (p.mediaBytes > 0) " · ${formatBytes(p.mediaBytes)}" else ""
+        CtSwitchRow("Save offline$size", saveOffline, onSaveOffline, Modifier.padding(horizontal = SizeTokens.edge))
         error?.let { ErrorRow(it, Modifier.padding(horizontal = SizeTokens.edge)) }
     }
 }

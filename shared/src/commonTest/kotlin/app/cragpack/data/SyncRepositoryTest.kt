@@ -145,6 +145,32 @@ class SyncRepositoryTest {
     }
 
     @Test
+    fun savingATripOfflineFetchesAllItsBetaUnlessPaused() = runTest {
+        val trip = signedInWithATrip()
+        val objective = graph.objectives.add(trip, "La Joker", ClimbStyle.Boulder, Grade.of(GradeScale.Font, "7A")!!, null)
+        graph.sync.syncNow()
+        pull = """{"trips":["$trip"],"cursor":"2026-11-20T10:00:00+00:00",
+            "media":[{"id":"m2","trip_id":"$trip","owner_id":"$tom","mime":"video/mp4","size_bytes":9000000,"created_at":1,"updated_at":1,"deleted_at":null}],
+            "beta_item":[{"id":"b2","objective_id":"$objective","trip_id":"$trip","type":"video","media_id":"m2","url":null,"text":null,
+                "duration_sec":42,"created_by":"$tom","created_at":1,"updated_at":1,"deleted_at":null}]}"""
+        graph.sync.syncNow()
+        val q = graph.db.mediaQueries
+        fun downloads() = q.selectDownloads().executeAsList().map { it.id }
+        assertEquals(emptyList(), downloads(), "not saved offline: fetched only when tapped")
+
+        graph.media.saveOffline(trip)
+        assertEquals(listOf("m2"), downloads())
+        assertEquals(TripOffline(saving = true, files = 1, bytes = 9_000_000, objectivesMissing = 1), graph.media.observeOffline().first()[trip])
+        graph.media.pauseOffline(trip, true)
+        assertEquals(emptyList(), downloads())
+
+        q.downloaded("m2", "media/m2.mp4", 9_000_000)
+        val saved = graph.media.observeOffline().first().getValue(trip)
+        assertEquals(listOf(true, 1f, 0), listOf(saved.done, saved.fraction, saved.objectivesMissing))
+        assertEquals(listOf(1 to 1), graph.media.observeOfflineObjectives(trip).first().map { it.files to it.savedFiles })
+    }
+
+    @Test
     fun theWorkerHearsAboutUploadsMadeAfterSigningIn() = runTest {
         val work = graph.media.observeWork() // startSync asks once, at launch, signed out
         val trip = signedInWithATrip()
