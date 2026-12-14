@@ -44,6 +44,7 @@ import app.cragpack.designsystem.component.TopBar
 import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.SizeTokens
+import app.cragpack.domain.grade.Grade
 import app.cragpack.domain.grade.GradeDisplay
 import app.cragpack.domain.objective.BetaType
 import app.cragpack.feature.LocalGradeDisplay
@@ -90,20 +91,23 @@ class WishlistViewModel(private val graph: AppGraph, tripId: String) : ViewModel
 internal fun options(ui: WishlistUi, filter: WishlistFilter, display: GradeDisplay): List<FilterOption> = when (filter) {
     WishlistFilter.Sector -> ui.sectors + if (ui.all.any { it.sector == null }) listOf(FilterOption(NO_SECTOR, NO_SECTOR)) else emptyList()
     WishlistFilter.Who -> ui.crew.map { FilterOption(it.id, it.label) }
-    // One option per colour band, labelled with the grades actually on the list: "6A – 6C".
-    WishlistFilter.Grade -> ui.all.groupBy { it.grade.band }.entries.sortedBy { it.key }.map { (band, list) ->
+    // One option per colour band and discipline, labelled with the grades actually on the list: "6A – 6C", "6a – 6b+".
+    WishlistFilter.Grade -> ui.all.groupBy { it.grade.filterKey }.entries.sortedBy { (_, list) -> list.first().grade.band }.map { (key, list) ->
         val grades = list.map { it.grade }.distinct().sortedBy { it.sortIndex }.map { it.display(display) }
-        FilterOption("$band", if (grades.size == 1) grades.single() else "${grades.first()} – ${grades.last()}")
+        FilterOption(key, if (grades.size == 1) grades.single() else "${grades.first()} – ${grades.last()}")
     }
 }
 
 internal fun Objective.matches(filter: WishlistFilter, key: String): Boolean = when (filter) {
     WishlistFilter.Sector -> (sector?.id ?: NO_SECTOR) == key
-    WishlistFilter.Grade -> "${grade.band}" == key
+    WishlistFilter.Grade -> grade.filterKey == key
     WishlistFilter.Who -> wanters.any { it.id == key }
 }
 
 private const val NO_SECTOR = "No sector"
+
+/** Boulders and routes of one band are separate grade options: a 6A boulder and a 6a route aren't the same grade. */
+private val Grade.filterKey get() = "${if (isBoulder) "b" else "r"}$band"
 
 /** Screens 03 and 16 (empty), shown as "Projects". Draw [WishlistFilterSheet] in the screen overlay. */
 @Composable
