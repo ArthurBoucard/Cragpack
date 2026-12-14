@@ -45,6 +45,7 @@ The schema lives in `shared/src/commonMain/sqldelight/`. Until the first release
 after a schema change, clear the app's data (or reinstall).
 
 Supabase keys go in `local.properties` (never committed): `supabase.url=…` and `supabase.key=…` (publishable key only).
+CI's APK gets them from the repository secrets `SUPABASE_URL`, `SUPABASE_KEY` and `GOOGLE_WEB_CLIENT_ID` (Settings → Secrets and variables → Actions); without them it stays on the phone.
 Without them the app builds and runs on this phone only (no accounts).
 
 **Supabase setup:** run each `supabase/NNN_*.sql` file, in order, in the dashboard's SQL editor (re-running one is safe).
