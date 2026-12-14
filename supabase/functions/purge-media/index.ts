@@ -1,6 +1,7 @@
 // purge-media: run once a day by Supabase Cron (README → Supabase setup). Removes the files media_to_purge()
 // lists (supabase/006_media.sql): beta media a week after its trip ends, and files nothing uses any more.
 // Rows are marked removed only after their files are, so a failed run just tries again the next day.
+// Also the public recap images of deleted trips (supabase/007_recap.sql), the same way.
 import { createClient } from 'jsr:@supabase/supabase-js@2'
 
 Deno.serve(async () => {
@@ -16,6 +17,15 @@ Deno.serve(async () => {
     const marked = await db.rpc('media_purged', { ids })
     if (marked.error) return new Response(marked.error.message, { status: 500 })
   }
+  const recaps = await db.rpc('recaps_to_purge')
+  if (recaps.error) return new Response(recaps.error.message, { status: 500 })
+  const tokens = recaps.data as string[]
+  if (tokens.length > 0) {
+    const removed = await db.storage.from('recap').remove(tokens.map((t) => `${t}.png`))
+    if (removed.error) return new Response(removed.error.message, { status: 500 })
+    const purged = await db.rpc('recaps_purged', { tokens })
+    if (purged.error) return new Response(purged.error.message, { status: 500 })
+  }
   // At most 1000 a run (media_to_purge's limit); more simply wait for tomorrow.
-  return Response.json({ removed: due.length })
+  return Response.json({ removed: due.length, recaps: tokens.length })
 })

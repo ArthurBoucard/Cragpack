@@ -16,6 +16,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -68,13 +70,14 @@ fun GradeTag(text: String, band: Int, modifier: Modifier = Modifier) =
  * `.gpick` — every grade, two taps away: a row of numbers (1…9, in band colours), then that number's
  * grades as 4 columns of square tags. The selected grade gets an outline ring. [grades] are (text, band) in sort order.
  * V grades (VB, V0- … V17) don't group by first digit (V1 and V10 would share a row), so they show as one grid.
+ * YDS grades group by the number after "5.": ≤9, 10 … 15.
  */
 @Composable
 fun GradePicker(grades: List<Pair<String, Int>>, selected: String?, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
     val ink = CragpackTheme.colors.ink
     val flat = remember(grades) { grades.any { (text, _) -> !text.first().isDigit() } }
     val groups = remember(grades) { if (flat) mapOf("" to grades) else grades.groupBy { (text, _) -> numberOf(text) } }
-    var open by rememberSaveable(grades) { mutableStateOf(if (flat) "" else selected?.let(::numberOf) ?: groups.keys.firstOrNull { it == "6" } ?: groups.keys.first()) }
+    var open by rememberSaveable(grades) { mutableStateOf(if (flat) "" else selected?.let(::numberOf) ?: groups.keys.firstOrNull { it == "6" || it == "10" } ?: groups.keys.first()) }
     LaunchedEffect(selected) { if (selected != null && !flat) open = numberOf(selected) }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
         if (!flat) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -111,18 +114,27 @@ fun GradePicker(grades: List<Pair<String, Int>>, selected: String?, onSelect: (S
     }
 }
 
-/** "6A+" → "6"; grades without a digit (VB) keep their first letter. */
-private fun numberOf(grade: String): String = (grade.firstOrNull { it.isDigit() } ?: grade.first()).toString()
+/** "6A+" → "6"; YDS "5.11a" → "11", "5.9" → "≤9"; grades without a digit (VB) keep their first letter. */
+internal fun numberOf(grade: String): String = when {
+    grade.startsWith("5.") -> grade.drop(2).takeWhile { it.isDigit() }.let { if (it.length < 2) "≤9" else it }
+    else -> (grade.firstOrNull { it.isDigit() } ?: grade.first()).toString()
+}
 
 /** `.pyramid` — one bar per band row: label, bar in the band colour (length = value / max), count in mono. */
 @Composable
 fun GradePyramid(rows: List<Triple<String, Int, Int>>, modifier: Modifier = Modifier) {
     val max = rows.maxOfOrNull { it.third }?.coerceAtLeast(1) ?: 1
     val style = CragpackTheme.type.section.copy(letterSpacing = 0.sp)
+    // As wide as the widest label: "6A–6C+" needs 64, YDS "5.10a–5.11c" more.
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    val labelWidth = remember(rows, style, density) {
+        with(density) { rows.maxOfOrNull { measurer.measure(it.first, style).size.width }?.toDp() ?: 0.dp }.coerceAtLeast(64.dp)
+    }
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         rows.forEach { (label, band, count) ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                CtText(label, Modifier.width(64.dp), style = style, maxLines = 1, caps = false)
+                CtText(label, Modifier.width(labelWidth), style = style, maxLines = 1, caps = false)
                 Box(Modifier.weight(1f)) {
                     GradeShape("", band, RoundedCornerShape(2.dp), 13.sp, Modifier.fillMaxWidth(count.toFloat() / max).height(14.dp))
                 }

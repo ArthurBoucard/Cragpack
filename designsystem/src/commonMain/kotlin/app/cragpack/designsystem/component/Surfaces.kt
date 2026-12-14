@@ -158,6 +158,7 @@ fun CtCard(
  * `.photo` — a dark photo surface: the image at [imagePath] (an absolute file path or a URL) under a scrim so
  * text stays readable, or without one the flat banner colour, with contour lines from [seed] when given
  * (a trip or objective id: banners and trip cards). Dark colours inside in both themes.
+ * [onImageDone] fires once the image has loaded or failed to (the share card waits for it before capturing).
  */
 @Composable
 fun PhotoSurface(
@@ -166,6 +167,7 @@ fun PhotoSurface(
     onClick: (() -> Unit)? = null,
     imagePath: String? = null,
     seed: String? = null,
+    onImageDone: () -> Unit = {},
     content: @Composable BoxScope.() -> Unit = {},
 ) {
     Box(
@@ -177,7 +179,10 @@ fun PhotoSurface(
     ) {
         if (imagePath != null) {
             val scrim = ColorTokens.photoScrim
-            AsyncImage(imagePath, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            AsyncImage(
+                imagePath, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop,
+                onSuccess = { onImageDone() }, onError = { onImageDone() },
+            )
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to scrim.copy(alpha = 0.3f), 0.4f to scrim.copy(alpha = 0f), 1f to scrim)))
         }
         DarkContent { content() }

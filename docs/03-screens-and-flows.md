@@ -55,7 +55,7 @@ Screen numbers are IDs, not an order. The device frame is 390×844 pt (iPhone 14
 | # | Screen | Purpose and content | Goes to |
 |---|---|---|---|
 | 03 | Wishlist | Filters: Sector, Grade, Who. Rows are grouped by sector. Each row shows a grade chip, name, interested avatars, sent/not-saved state and a ★ toggle (I want to try it). The top-right **+** adds an objective. | Add objective (12), Boulder detail (05) |
-| 12 | Add objective | Name, style (Boulder / Sport / Trad), a grade picker in band colours, sector chips (plus a new sector), and Pin location. Dock: **Add to projects**. | Boulder detail (05) of the new objective, to add beta right away |
+| 12 | Add objective | Name, style (Boulder / Sport / Trad; starts on the last style picked), a grade picker in band colours, sector chips (plus a new sector), and Pin location. Dock: **Add to projects**. | Boulder detail (05) of the new objective, to add beta right away |
 | 05 | Boulder / route detail | Photo hero with grade and name, and a Navigate chip for the sector. A beta strip (+ add, videos, topo; YouTube items marked online only), a note from a climber, and tiles for who wants it and who sent it. Dock: **Attempt · Sent · Flash**. | Add beta (20), Media viewer (21), Logged (24) |
 
 ## Flow 5 · Add beta
@@ -80,14 +80,14 @@ Screen numbers are IDs, not an order. The device frame is 390×844 pt (iPhone 14
 |---|---|---|---|
 | 24 | Logged | The boulder detail just after tapping **Sent**: the Sent button is filled, the climber's avatar is added to Sent, the status shows "1 edit to sync", and a toast says "Sent · La Joker" with **Undo**. | Undo → Boulder detail |
 | 25 | Trip log (Log tab) | Filters: Everyone, Me, Sends. Entries are grouped by day and sector, each showing who did what (Flash · Sent, or 3 attempts). | Boulder detail |
-| 26 | My logbook | The personal logbook across all trips. Filters: All, Boulder, Route, year. Total sends, hardest grade, grade pyramid, and recent entries with trip and date (including "Outside a trip"). Dock: **Log a send**. | Settings (27), Boulder detail |
-| 27 | Settings | The account (provider), boulder grade display (As entered / Font / V), theme (Auto / Dark / Sunlight), Wi-Fi only, storage used, Sign out and Delete account. | Saving offline / storage |
+| 26 | My logbook | The personal logbook across all trips. Filters: All, Boulder, Route, year. Total sends, hardest grade, grade pyramid (on All, the discipline with more sends), and recent entries with trip and date (including "Outside a trip"). Dock: **Log a send**. | Settings (27), Boulder detail |
+| 27 | Settings | The account (provider), boulder grade display (As entered / Font / V), route grade display (As entered / French / YDS), theme (Auto / Dark / Sunlight), Wi-Fi only, storage used, Sign out and Delete account. | Saving offline / storage |
 
 ## Flow 8 · After the trip
 
 | # | Screen | Purpose and content | Goes to |
 |---|---|---|---|
-| 08 | Trip recap | Total sends and flashes, a grade pyramid by band, sends per day (with rest days), and each climber's sends and hardest grade. Dock: **Share recap**. | Share card (28) |
+| 08 | Trip recap | Total sends and flashes, a grade pyramid by band, sends per day (with rest days), and each climber's sends and hardest grade. The pyramid and hardest grades cover one discipline, the one with more sends (routes on a tie); a trip with both shows a Boulders / Routes switch, and the share card follows it. Dock: **Share recap**. | Share card (28) |
 | 28 | Share card | A preview of the recap image (photo, total, pyramid, crew, wordmark), with Save image and Copy link. Dock: **Share** opens the phone's share menu. | Recap. Copy link needs an account |
 
 ## Flow 9 · Manage the trip

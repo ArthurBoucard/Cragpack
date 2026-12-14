@@ -7,7 +7,7 @@ This is a starting point derived from the screens and decisions. The developer o
 ```text
 User
   name, email?, authProvider: apple | google | email | local
-  settings: boulderGradeDisplay (asEntered | font | v), theme (auto | dark | light), wifiOnly (bool)
+  settings: boulderGradeDisplay (asEntered | font | v), routeGradeDisplay (asEntered | french | yds), theme (auto | dark | light), wifiOnly (bool), lastStyle (boulder | sport | trad)
   // "local" = no account yet. On sign-up the local id is replaced by the account's id everywhere and its data is uploaded (decision D4, tech spec §2).
 
 Trip
@@ -31,9 +31,9 @@ Objective
   createdBy
 
 Grade (value object, stored on Objective and LogEntry)
-  scale: font | v | french           // as entered (D7); room for yds/uk later
-  value: "7A+" | "V6" | "6c+"
-  band: 1..9                         // derived: first digit, V via its Font equivalent
+  scale: font | v | french | yds     // as entered (D7); room for uk later
+  value: "7A+" | "V6" | "6c+" | "5.11d"
+  band: 1..9                         // derived: first digit, V via its Font equivalent, YDS via its French one
   sortIndex: int                     // derived from data/grades.json, per discipline
 
 Interest                              // the ★ "I want to try it"
@@ -85,5 +85,5 @@ The crew screen shows each climber's offline status ("Saved", "Saving 62%"). Eac
 - Trip progress "7/18 sent": distinct objectives with at least one sent/flash entry ÷ objectives in the trip.
 - "6 unplanned": objectives without a PlanItem.
 - Gear "5/6": items whose claimed quantity ≥ needed.
-- Grade pyramid: count of sent/flash entries per band.
-- Recap: totals per climber, per day, hardest grade (max sortIndex).
+- Grade pyramid: count of sent/flash entries per band, one discipline at a time (the one with more sends; the recap can switch).
+- Recap: totals per climber, per day, hardest grade (max sortIndex) in the pyramid's discipline.

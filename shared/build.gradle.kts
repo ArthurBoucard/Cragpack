@@ -77,10 +77,10 @@ val generateGradeTable = tasks.register("generateGradeTable") {
     doLast {
         val json = groovy.json.JsonSlurper().parse(input.asFile) as Map<*, *>
         fun table(key: String, valueKey: String, equivalentKey: String?) =
-            (json[key] as List<*>).joinToString(",\n", "linkedMapOf(\n", ",\n    )") {
+            (json[key] as List<*>).withIndex().joinToString(",\n", "linkedMapOf(\n", ",\n    )") { (order, it) ->
                 val row = it as Map<*, *>
                 val eq = equivalentKey?.let { k -> "\"${row[k]}\"" } ?: "null"
-                "        \"${row[valueKey]}\" to GradeRow(band = ${row["band"]}, index = ${row["index"]}, equivalent = $eq)"
+                "        \"${row[valueKey]}\" to GradeRow(band = ${row["band"]}, index = ${row["index"]}, order = $order, equivalent = $eq)"
             }
         val file = output.get().file("app/cragpack/domain/grade/GradeTable.kt").asFile
         file.parentFile.mkdirs()
@@ -92,7 +92,8 @@ val generateGradeTable = tasks.register("generateGradeTable") {
             |internal object GradeTable {
             |    val font = ${table("boulder_font_to_v", "font", "v")}
             |    val v = ${table("boulder_v", "v", "font")}
-            |    val french = ${table("route_french", "french", null)}
+            |    val french = ${table("route_french", "french", "yds")}
+            |    val yds = ${table("route_yds", "yds", "french")}
             |}
             |""".trimMargin()
         )

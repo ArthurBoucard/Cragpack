@@ -80,13 +80,18 @@ Items marked **[decide]** are open choices for the developer and product owner. 
 
 - Store `scale + value` exactly as entered.
 - `band` and `sortIndex` come from `data/grades.json`. Keep that table in the shared module as the single source.
-- The display setting (As entered / Font / V) only changes how grades are shown, never what is stored. Convert Font ↔ V with the table, and keep French route grades as they are.
-- Filters and the pyramid group by band, so mixed scales sort correctly.
+- The display settings (boulders: As entered / Font / V; routes: As entered / French / YDS) only change how grades are shown, never what is stored. Convert Font ↔ V and French ↔ YDS with the table; a grade never converts across disciplines.
+- Filters and the pyramid group by band within one discipline, so mixed scales sort correctly and a 6A boulder never shares a row with a 6a route. Where a list mixes both (recap, logbook "All"), the pyramid and hardest grade cover the discipline with more sends; the recap shows a Boulders / Routes switch.
 
 ## 7. Recap share image
 
 - Render the share card (screen 28) to an image on the device, for example 1080×1350, and hand it to the phone's share menu.
 - "Copy link" creates a read-only public recap link and needs an account.
+- **Built (decided 2026-12-14):**
+  - The preview is the image: the card is laid out at 360×450 with density 3, so it is a 1080×1350 PNG on every phone. It keeps Sunlight colours in both themes. Photo: the trip cover, else its contour pattern; no picker. At most 3 pyramid rows (lower bands fold into "≤5+").
+  - Save image: Android 10+ saves to Pictures/Cragpack without a permission; Android 8–9 opens the share menu instead; iOS asks for add-only Photos access.
+  - The link is a frozen snapshot of the card, nothing more: one per trip, made by any member; each Copy link uploads the current card under it. Until the domain is ours it is the image's public Storage URL (`…/storage/v1/object/public/recap/<token>.png`); later `cragpack.app/r/<token>`, a page with the image as `og:image` (an Edge Function can't serve HTML on the supabase.co domain).
+  - Links don't expire and can't be removed on their own; deleting the trip removes the image within a day (purge-media).
 
 ## 8. Platform details
 

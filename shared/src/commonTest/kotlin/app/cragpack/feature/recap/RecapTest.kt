@@ -40,21 +40,28 @@ class RecapTest {
         assertEquals(listOf(false, true, false), r.days.map { it.isRest })
         val me = r.climbers.single()
         assertEquals(2, me.sends)
-        assertEquals("7A", me.hardest?.value)
+        assertEquals("7A", me.hardest(boulders = true)?.value)
+        assertEquals(null, me.hardest(boulders = false))
+        assertEquals(true, r.mostlyBoulders)
+        assertEquals(false, r.mixed)
     }
 
     @Test
     fun settingsKeepChoicesAndFallBackToDefaults() = runTest {
         val settings = graph.settings
-        assertEquals(GradeDisplay.AsEntered, settings.current().gradeDisplay)
-        settings.setGradeDisplay(GradeDisplay.V)
+        assertEquals(GradeDisplay(), settings.current().gradeDisplay)
+        assertEquals(ClimbStyle.Sport, settings.current().style)
+        settings.setGradeDisplay(GradeDisplay(boulders = GradeScale.V, routes = GradeScale.YDS))
+        settings.setStyle(ClimbStyle.Boulder)
         settings.setTheme(Theme.Sunlight)
         settings.setWifiOnly(false)
         val s = settings.observe().first()
-        assertEquals(GradeDisplay.V, s.gradeDisplay)
+        assertEquals(GradeDisplay(GradeScale.V, GradeScale.YDS), s.gradeDisplay)
+        assertEquals(ClimbStyle.Boulder, s.style)
         assertEquals(Theme.Sunlight, s.theme)
         assertEquals(false, s.wifiOnly)
         assertEquals("V6", Grade(GradeScale.Font, "7A").display(s.gradeDisplay))
+        assertEquals("5.11d", Grade(GradeScale.French, "7a").display(s.gradeDisplay))
     }
 
     @Test

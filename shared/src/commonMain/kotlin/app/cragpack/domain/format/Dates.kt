@@ -24,6 +24,9 @@ fun formatDayShort(date: LocalDate): String =
 fun formatMonth(date: LocalDate, today: LocalDate): String =
     if (date.year == today.year) date.mon() else "${date.mon()} ${date.year}"
 
+/** "Oct 2026": the share card, which outlives the year. */
+fun formatMonthYear(date: LocalDate): String = "${date.mon()} ${date.year}"
+
 /** "Sun". */
 fun weekdayName(date: LocalDate): String = date.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
 

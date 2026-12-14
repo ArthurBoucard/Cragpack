@@ -20,13 +20,15 @@ targets:
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSPhotoLibraryAddUsageDescription: Save your trip recap to Photos.
     settings:
       base:
         # ponytail: placeholder id until the name is secured (D13).
         PRODUCT_BUNDLE_IDENTIFIER: app.cragpack
         PRODUCT_NAME: Cragpack
         # Shared is a static framework: its SQLite use (SQLDelight's native driver) must be linked here.
-        OTHER_LDFLAGS: ["$(inherited)", "-framework", "Shared", "-lsqlite3"]
+        # Photos: Save image on the share card (a static framework doesn't bring its system frameworks along).
+        OTHER_LDFLAGS: ["$(inherited)", "-framework", "Shared", "-lsqlite3", "-framework", "Photos"]
         # Kotlin builds the simulator framework for Apple silicon only (iosSimulatorArm64).
         EXCLUDED_ARCHS[sdk=iphonesimulator*]: x86_64
         FRAMEWORK_SEARCH_PATHS: ["$(inherited)", "$(SRCROOT)/../shared/build/xcode-frameworks/$(CONFIGURATION)/$(SDK_NAME)"]

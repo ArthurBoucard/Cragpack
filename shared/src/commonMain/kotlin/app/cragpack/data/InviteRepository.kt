@@ -16,8 +16,8 @@ import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /**
- * Invite links (tech spec §5), through the functions in supabase/002_invites.sql. Online only:
- * a link has to come from the server to work for others.
+ * Links for others: invites (tech spec §5, supabase/002_invites.sql) and the public recap (§7, 007_recap.sql).
+ * Online only: a link has to come from the server to work for others.
  */
 class InviteRepository internal constructor(
     private val supabase: Supabase?,
@@ -59,12 +59,28 @@ class InviteRepository internal constructor(
         return tripId
     }
 
-    private suspend fun token(function: String, tripId: String): String {
+    /**
+     * The trip's public recap link, now showing [png] (the share card, replacing what it showed before). Signed in only.
+     * ponytail: the bare Storage URL until cragpack.app is ours (D13); then cragpack.app/r/<token>, a page with the image as og:image.
+     */
+    suspend fun recapLink(tripId: String, png: ByteArray): String {
+        val token = rpcToken("recap_token", tripId)
+        api().uploadFile(RECAP_BUCKET, "$token.png", png, "image/png", signedIn(), replace = true)
+        return api().publicUrl(RECAP_BUCKET, "$token.png")
+    }
+
+    private suspend fun token(function: String, tripId: String): String = inviteLink(rpcToken(function, tripId))
+
+    private suspend fun rpcToken(function: String, tripId: String): String {
         sync.syncNow() // the trip has to be on the server before it can be shared
-        return inviteLink(api().rpc(function, buildJsonObject { put("trip", tripId) }, signedIn()).jsonPrimitive.content)
+        return api().rpc(function, buildJsonObject { put("trip", tripId) }, signedIn()).jsonPrimitive.content
     }
 
     private suspend fun signedIn() = account.accessToken() ?: throw SupabaseException("Sign in first", null)
 
     private fun api() = supabase ?: throw SupabaseException("Accounts aren't set up in this build", null)
+
+    private companion object {
+        const val RECAP_BUCKET = "recap"
+    }
 }

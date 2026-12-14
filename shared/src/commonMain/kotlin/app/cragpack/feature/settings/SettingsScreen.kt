@@ -45,6 +45,7 @@ import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.SizeTokens
 import app.cragpack.domain.grade.GradeDisplay
+import app.cragpack.domain.grade.GradeScale
 import app.cragpack.domain.settings.Theme
 import app.cragpack.domain.settings.formatBytes
 import kotlinx.coroutines.Dispatchers
@@ -82,7 +83,10 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
     private fun write(block: () -> Unit) = viewModelScope.launch(Dispatchers.IO) { block() }
 }
 
-private val gradeLabels = listOf(GradeDisplay.AsEntered to "As entered", GradeDisplay.Font to "Font", GradeDisplay.V to "V")
+/** Each discipline's display choices (D7): null shows grades as entered. */
+private val boulderScales = listOf(null, GradeScale.Font, GradeScale.V)
+private val routeScales = listOf(null, GradeScale.French, GradeScale.YDS)
+private fun labels(scales: List<GradeScale?>) = scales.map { it?.name ?: "As entered" }
 
 /**
  * Settings (27). Without an account the account row reads "Create account" and opens the account prompt (design gap, decided).
@@ -153,7 +157,10 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: (
                 )
             }
             Section("Boulder grades")
-            CtSegmented(gradeLabels.map { it.second }, gradeLabels.indexOfFirst { it.first == settings.gradeDisplay }, { vm.setGradeDisplay(gradeLabels[it].first) })
+            val grades = settings.gradeDisplay
+            CtSegmented(labels(boulderScales), boulderScales.indexOf(grades.boulders), { vm.setGradeDisplay(grades.copy(boulders = boulderScales[it])) })
+            Section("Route grades")
+            CtSegmented(labels(routeScales), routeScales.indexOf(grades.routes), { vm.setGradeDisplay(grades.copy(routes = routeScales[it])) })
             Section("Theme")
             CtSegmented(Theme.entries.map { it.name }, settings.theme.ordinal, { vm.setTheme(Theme.entries[it]) })
             Section("Offline")

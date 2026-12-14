@@ -50,6 +50,7 @@ import app.cragpack.feature.plan.EditDayViewModel
 import app.cragpack.feature.plan.PlanViewModel
 import app.cragpack.feature.recap.RecapScreen
 import app.cragpack.feature.recap.RecapViewModel
+import app.cragpack.feature.recap.ShareScreen
 import app.cragpack.feature.settings.SettingsScreen
 import app.cragpack.feature.settings.SettingsViewModel
 import app.cragpack.feature.trip.TripScreen
@@ -67,6 +68,7 @@ import kotlinx.serialization.Serializable
 @Serializable private data class TripRoute(val id: String)
 @Serializable private data object SettingsRoute
 @Serializable private data class RecapRoute(val tripId: String)
+@Serializable private data class ShareRoute(val tripId: String, val boulders: Boolean)
 @Serializable private data class TripSettingsRoute(val tripId: String)
 @Serializable private data class ObjectiveFormRoute(val tripId: String, val objectiveId: String? = null)
 @Serializable private data class ObjectiveRoute(val id: String)
@@ -230,7 +232,11 @@ private fun AppNav(graph: AppGraph) {
         }
         composable<RecapRoute> { entry ->
             val tripId = entry.toRoute<RecapRoute>().tripId
-            RecapScreen(viewModel { RecapViewModel(graph, tripId) }, onBack = { nav.back() })
+            RecapScreen(viewModel { RecapViewModel(graph, tripId) }, onBack = { nav.back() }, onShare = { nav.open(ShareRoute(tripId, it)) })
+        }
+        composable<ShareRoute> { entry ->
+            val (tripId, boulders) = entry.toRoute<ShareRoute>()
+            ShareScreen(viewModel { RecapViewModel(graph, tripId) }, boulders, onClose = { nav.back() }, onCreateAccount = { nav.open(AccountRoute) })
         }
     }
 }
