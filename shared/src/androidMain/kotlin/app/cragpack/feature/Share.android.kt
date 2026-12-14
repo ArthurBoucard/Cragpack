@@ -33,11 +33,11 @@ actual fun rememberShareText(): (text: String) -> Unit {
 }
 
 @Composable
-actual fun rememberShareImage(): (png: ByteArray) -> Unit {
+actual fun rememberShareImage(): suspend (png: ByteArray) -> Unit {
     val context = LocalContext.current
     return remember(context) {
         { png ->
-            val uri = sharedImage(context, png)
+            val uri = withContext(Dispatchers.IO) { sharedImage(context, png) }
             val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             // The chooser shows a preview of the image, and passes on the read grant, through the clip data.
@@ -85,7 +85,7 @@ private fun saveToPictures(context: Context, png: ByteArray) {
 }
 
 /** One file, overwritten by each share: the share menu only needs it until the other app has read it. */
-internal fun sharedImage(context: Context, png: ByteArray): Uri {
+private fun sharedImage(context: Context, png: ByteArray): Uri {
     val file = File(context.cacheDir, "share/cragpack-recap.png").apply { parentFile!!.mkdirs(); writeBytes(png) }
     return FileProvider.getUriForFile(context, "${context.packageName}.share", file)
 }

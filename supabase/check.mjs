@@ -248,7 +248,7 @@ await db.exec(`reset role`)
 assert.notEqual((await db.query(`select deleted_at from media where id = '${PHOTO}'`)).rows[0].deleted_at, null)
 assert.equal((await pull(SAM, {})).media[0].deleted_at !== null, true, 'phones hear it was removed')
 
-// â”€â”€ Recap links (007) â”€â”€
+// ── Recap links (007) ──
 const recap = await fn(TOM, `select recap_token('${TRIP2}')`)
 assert.match(recap, /^[0-9a-f]{16}$/)
 assert.equal(await fn(SAM, `select recap_token('${TRIP2}')`), recap, 'one link per trip, for any member')

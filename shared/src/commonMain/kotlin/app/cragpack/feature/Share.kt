@@ -9,7 +9,7 @@ expect fun rememberShareText(): (text: String) -> Unit
 
 /** Opens the phone's share menu with a PNG image (the recap card). */
 @Composable
-expect fun rememberShareImage(): (png: ByteArray) -> Unit
+expect fun rememberShareImage(): suspend (png: ByteArray) -> Unit
 
 enum class SavedImage { Saved, Shared, Denied }
 

@@ -38,6 +38,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.cragpack.data.MediaFiles
 import app.cragpack.designsystem.component.CtButton
@@ -72,7 +73,7 @@ import kotlinx.coroutines.withContext
 /**
  * Share card (28): the recap image exactly as it's shared. Save image needs no account; Copy link does (tech spec §2):
  * without one it opens the account prompt, and once signed in (here, or back from Create account) the link is copied.
- * Dock: Share opens the phone's share menu.
+ * Dock: Share opens the phone's share menu. The actions wait for the cover photo, so the image never lacks it.
  */
 @Composable
 fun ShareScreen(vm: RecapViewModel, onClose: () -> Unit, onCreateAccount: () -> Unit) {
@@ -83,40 +84,53 @@ fun ShareScreen(vm: RecapViewModel, onClose: () -> Unit, onCreateAccount: () -> 
     val save = rememberSaveImage()
     val clipboard = LocalClipboardManager.current
     val signedIn by vm.signedIn.collectAsStateWithLifecycle()
-    var saved by remember { mutableStateOf(false) }
-    var copied by remember { mutableStateOf(false) }
-    var linking by remember { mutableStateOf(false) }
+    val cover = ui?.trip?.coverPath
+    var photoDone by remember(cover) { mutableStateOf(false) }
+    val ready = ui != null && (cover == null || photoDone)
+    var busy by remember { mutableStateOf(false) }
+    var done by remember { mutableStateOf<String?>(null) } // "Saved" or "Copied", for 2 s on its button
+    var error by remember { mutableStateOf<String?>(null) }
     var prompt by rememberSaveable { mutableStateOf(false) }
     var wantsLink by rememberSaveable { mutableStateOf(false) } // asked for a link before having an account
-    var error by remember { mutableStateOf<String?>(null) }
-    // After a frame, so the card is drawn (and recorded) even if this screen was just shown again.
-    suspend fun png(): ByteArray {
-        withFrameNanos { }
-        return card.toImageBitmap().let { withContext(Dispatchers.Default) { it.toPng() } }
-    }
-    fun copyLink() = scope.launch {
-        linking = true
+    LaunchedEffect(done) { if (done != null) { delay(2_000); done = null } }
+
+    /** One action on the card's image at a time; [action] returns what to say on the button, [failure] what went wrong. */
+    fun act(failure: (Exception) -> String, action: suspend (png: ByteArray) -> String?) = scope.launch {
+        busy = true
         error = null
         try {
-            clipboard.setText(AnnotatedString(vm.link(png())))
-            copied = true
-            launch { delay(2_000); copied = false }
+            withFrameNanos { } // the card has been drawn (and recorded) since it last changed
+            val png = card.toImageBitmap().let { withContext(Dispatchers.Default) { it.toPng() } }
+            done = action(png)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            error = explainFailure(e, "make a link")
+            error = failure(e)
         } finally {
-            linking = false
+            busy = false
         }
     }
-    LaunchedEffect(signedIn) {
-        if (signedIn == true && wantsLink) {
+    fun copyLink() = act({ explainFailure(it, "make a link") }) { png ->
+        clipboard.setText(AnnotatedString(vm.link(png)))
+        "Copied"
+    }
+    LaunchedEffect(signedIn, ready) {
+        if (signedIn == true && wantsLink && ready) {
             wantsLink = false
             copyLink()
         }
     }
+    // Back from Create account without one: forget the link, or a later sign-in would copy one nobody asked for now.
+    LifecycleStartEffect(Unit) {
+        if (vm.signedIn.value == false) wantsLink = false
+        onStopOrDispose {}
+    }
     CtScreen(
-        dock = { CtaDock("Share", LucideIcon.Share, { scope.launch { share(png()) } }, enabled = ui != null) },
+        dock = {
+            CtaDock("Share", LucideIcon.Share, {
+                act({ "Couldn't open the share menu. Try again." }) { png -> share(png); null }
+            }, enabled = ready && !busy)
+        },
         overlay = {
             AccountPromptSheet(
                 AccountReason.Share.takeIf { prompt },
@@ -146,28 +160,22 @@ fun ShareScreen(vm: RecapViewModel, onClose: () -> Unit, onCreateAccount: () -> 
                     hardest = hardest(r.sentGrades)?.let { it.text() to it.band },
                     pyramid = r.pyramid(maxRows = 3),
                     crew = r.climbers.map { it.person.name to it.person.colorIndex },
+                    onPhotoDone = { photoDone = true },
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-                CtButton(if (saved) "Saved" else "Save image", {
-                    scope.launch {
-                        error = null
-                        error = try {
-                            when (save(png())) {
-                                SavedImage.Saved -> { saved = true; launch { delay(2_000); saved = false }; null }
-                                SavedImage.Shared -> null
-                                SavedImage.Denied -> "Allow Cragpack to add to Photos in Settings, then try again."
-                            }
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            "Couldn't save the image. Check the phone's free space and try again."
+                CtButton(if (done == "Saved") "Saved" else "Save image", {
+                    act({ "Couldn't save the image. Check the phone's free space and try again." }) { png ->
+                        when (save(png)) {
+                            SavedImage.Saved -> "Saved"
+                            SavedImage.Shared -> null
+                            SavedImage.Denied -> { error = "Allow Cragpack to add to Photos in Settings, then try again."; null }
                         }
                     }
-                }, Modifier.weight(1f), style = CtButtonStyle.Ghost, icon = LucideIcon.Download)
-                CtButton(if (copied) "Copied" else "Copy link", {
+                }, Modifier.weight(1f), style = CtButtonStyle.Ghost, icon = LucideIcon.Download, enabled = ready && !busy)
+                CtButton(if (done == "Copied") "Copied" else "Copy link", {
                     if (signedIn == true) copyLink() else { wantsLink = true; prompt = true }
-                }, Modifier.weight(1f), style = CtButtonStyle.Ghost, icon = LucideIcon.Link, enabled = !linking && signedIn != null)
+                }, Modifier.weight(1f), style = CtButtonStyle.Ghost, icon = LucideIcon.Link, enabled = ready && !busy && signedIn != null)
             }
             error?.let { ErrorRow(it) }
             Spacer(Modifier.height(bottom.calculateBottomPadding()))

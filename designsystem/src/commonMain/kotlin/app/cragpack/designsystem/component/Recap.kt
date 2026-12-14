@@ -87,7 +87,7 @@ fun ClimberStat(
  * Share card (28): the recap image, 360×450 so it renders to 1080×1350 at density 3. Square corners: the
  * shared image is a plain rectangle (the preview rounds it). The photo band takes what the stats leave.
  * Sunlight colours whatever the theme, so the image is the same for everyone.
- * [pyramid] holds at most 3 rows to fit; [crew] are (name, colour index).
+ * [pyramid] holds at most 3 rows to fit; [crew] are (name, colour index). [onPhotoDone]: see [PhotoSurface].
  */
 @Composable
 fun ShareCard(
@@ -100,9 +100,10 @@ fun ShareCard(
     pyramid: List<Triple<String, Int, Int>>,
     crew: List<Pair<String, Int>>,
     modifier: Modifier = Modifier,
+    onPhotoDone: () -> Unit = {},
 ) = LightContent {
     Column(modifier.size(360.dp, 450.dp)) {
-        PhotoSurface(Modifier.fillMaxWidth().weight(1f), RectangleShape, imagePath = imagePath, seed = seed) {
+        PhotoSurface(Modifier.fillMaxWidth().weight(1f), RectangleShape, imagePath = imagePath, seed = seed, onImageDone = onPhotoDone) {
             Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
                 CtText(title, style = CragpackTheme.type.titleXl, maxLines = 2)
                 CtText(subtitle, Modifier.padding(top = 4.dp), maxLines = 1)

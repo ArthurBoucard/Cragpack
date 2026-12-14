@@ -24,7 +24,7 @@ import platform.UIKit.UIImage
 actual fun rememberShareText(): (text: String) -> Unit = remember { { text -> shareSheet(text) } }
 
 @Composable
-actual fun rememberShareImage(): (png: ByteArray) -> Unit = remember { { png -> shareSheet(UIImage(data = png.toNSData())) } }
+actual fun rememberShareImage(): suspend (png: ByteArray) -> Unit = remember { { png -> shareSheet(UIImage(data = png.toNSData())) } }
 
 /** iOS asks for add-only Photos access the first time (NSPhotoLibraryAddUsageDescription in project.yml). */
 @Composable
