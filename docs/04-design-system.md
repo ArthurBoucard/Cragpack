@@ -55,17 +55,17 @@ No warm browns anywhere. `bannerLine` (#ecebe6) draws the contours.
 
 ## Grade bands
 
-| Band | Colour | Boulder (Font) | Route (French) | Boulder (V) |
-|---|---|---|---|---|
-| 1, 2 | soft lilac #d9cdef | 1 – 2+ | 1a – 2c | VB |
-| 3, 4 | soft pink #f2b6c6 | 3 – 4+ | 3a – 4c | VB – V0+ |
-| 5 | light green #a6d98c | 5 – 5+ | 5a – 5c | V1 – V2 |
-| 6 | blue #6aa5e0 | 6A – 6C+ | 6a – 6c+ | V3 – V5 |
-| 7 | red #e2604f | 7A – 7C+ | 7a – 7c+ | V6 – V10 |
-| 8 | black #161616 (chalk text, ink outline) | 8A – 8C+ | 8a – 8c+ | V11 – V16 |
-| 9 | gold gradient #f7dc7e → #d9a531 → #b9841c | 9A | 9a – 9c | V17 |
+| Band | Colour | Boulder (Font) | Route (French) | Boulder (V) | Route (YDS) |
+|---|---|---|---|---|---|
+| 1, 2 | soft lilac #d9cdef | 1 – 2+ | 1a – 2c | VB | – |
+| 3, 4 | soft pink #f2b6c6 | 3 – 4+ | 3a – 4c | VB – V0+ | 5.0 – 5.6 |
+| 5 | light green #a6d98c | 5 – 5+ | 5a – 5c | V1 – V2 | 5.7 – 5.9 |
+| 6 | blue #6aa5e0 | 6A – 6C+ | 6a – 6c+ | V3 – V5 | 5.10a – 5.11c |
+| 7 | red #e2604f | 7A – 7C+ | 7a – 7c+ | V6 – V10 | 5.11d – 5.13a |
+| 8 | black #161616 (chalk text, ink outline) | 8A – 8C+ | 8a – 8c+ | V11 – V16 | 5.13b – 5.14c |
+| 9 | gold gradient #f7dc7e → #d9a531 → #b9841c | 9A | 9a – 9c | V17 | 5.14d – 5.15d |
 
-Text on bands 1–7 and 9 is #161616. The full Font↔V table and sort indexes are in `data/grades.json`. V grades on their own: VB counts as band 3.
+Text on bands 1–7 and 9 is #161616. The full Font↔V and French↔YDS tables and sort indexes are in `data/grades.json`. V grades on their own: VB counts as band 3.
 
 ## Type
 

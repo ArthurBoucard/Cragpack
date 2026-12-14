@@ -80,8 +80,8 @@ Items marked **[decide]** are open choices for the developer and product owner. 
 
 - Store `scale + value` exactly as entered.
 - `band` and `sortIndex` come from `data/grades.json`. Keep that table in the shared module as the single source.
-- The display setting (As entered / Font / V) only changes how grades are shown, never what is stored. Convert Font ↔ V with the table, and keep French route grades as they are.
-- Filters and the pyramid group by band, so mixed scales sort correctly.
+- The display settings (boulders: As entered / Font / V; routes: As entered / French / YDS) only change how grades are shown, never what is stored. Convert Font ↔ V and French ↔ YDS with the table; a grade never converts across disciplines.
+- Filters and the pyramid group by band within one discipline, so mixed scales sort correctly and a 6A boulder never shares a row with a 6a route. Where a list mixes both (recap, logbook "All"), the pyramid and hardest grade cover the discipline with more sends; the recap shows a Boulders / Routes switch.
 
 ## 7. Recap share image
 
