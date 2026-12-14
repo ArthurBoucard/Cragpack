@@ -111,8 +111,8 @@ class TripRepository internal constructor(
     fun setCover(id: String, mediaId: String, mime: String, bytes: Long, localPath: String) {
         val t = now()
         db.transaction {
-            db.objectiveQueries.insertMedia(mediaId, myId, mime, bytes, t, t)
-            db.objectiveQueries.insertMediaCache(mediaId, localPath, bytes)
+            db.mediaQueries.insertMedia(mediaId, id, myId, mime, bytes, t, t)
+            db.mediaQueries.insertMediaCache(mediaId, localPath, bytes)
             db.tripQueries.setCover(mediaId, t, id)
         }
     }

@@ -1,0 +1,100 @@
+-- Beta photos, topos, videos and trip covers (tech spec §4). The media row syncs (supabase/006_media.sql);
+-- the file is uploaded to Storage first, then the row is pushed, so a row on the server means its file is there.
+
+CREATE TABLE media (
+    id TEXT NOT NULL PRIMARY KEY,
+    trip_id TEXT NOT NULL,
+    owner_id TEXT NOT NULL,
+    mime TEXT NOT NULL,           -- image/jpeg | video/mp4 (compressed at import, MediaFiles)
+    size_bytes INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER,           -- removed from the server (purge-media); a phone that has the file keeps it
+    -- Device only, never synced. A row pulled from the server was uploaded by whoever made it.
+    upload_state TEXT NOT NULL DEFAULT 'uploaded', -- queued | uploaded | failed
+    attempts INTEGER NOT NULL DEFAULT 0,
+    retry_at INTEGER,             -- epoch ms: a failed try waits until then (backoff)
+    error TEXT                    -- why it failed, for the error row
+);
+
+-- Device only, never synced: a media file on this phone. A row means the file is there.
+CREATE TABLE media_cache (
+    media_id TEXT NOT NULL PRIMARY KEY,
+    local_path TEXT NOT NULL,     -- relative to the app's files folder (MediaFiles)
+    bytes INTEGER NOT NULL
+);
+
+-- Device only: files someone tapped to download (a tile not saved on this phone).
+CREATE TABLE media_wanted (
+    media_id TEXT NOT NULL PRIMARY KEY
+);
+
+insertMedia:
+INSERT INTO media (id, trip_id, owner_id, mime, size_bytes, upload_state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'queued', ?, ?);
+
+insertMediaCache:
+INSERT OR REPLACE INTO media_cache (media_id, local_path, bytes) VALUES (?, ?, ?);
+
+want:
+INSERT OR IGNORE INTO media_wanted (media_id) VALUES (?);
+
+-- Mine to upload now: queued, its time has come, and still in use (a beta item, or a trip's cover).
+-- Deleting the beta before it went up drops it from the queue; Storage management clears the file.
+selectUploads:
+SELECT m.id, m.trip_id, m.mime, m.attempts, c.local_path
+FROM media m JOIN media_cache c ON c.media_id = m.id
+WHERE m.owner_id = :me AND m.upload_state = 'queued' AND m.deleted_at IS NULL AND coalesce(m.retry_at, 0) <= :now
+  AND (EXISTS (SELECT 1 FROM beta_item b JOIN objective o ON o.id = b.objective_id
+        WHERE b.media_id = m.id AND b.deleted_at IS NULL AND o.deleted_at IS NULL)
+    OR EXISTS (SELECT 1 FROM trip t WHERE t.cover_media_id = m.id AND t.deleted_at IS NULL))
+ORDER BY m.created_at;
+
+-- When the next queued upload may be tried; null when none waits.
+selectNextRetry:
+SELECT min(retry_at) FROM media WHERE owner_id = ? AND upload_state = 'queued' AND retry_at IS NOT NULL AND deleted_at IS NULL;
+
+uploaded:
+UPDATE media SET upload_state = 'uploaded', attempts = 0, retry_at = NULL, error = NULL WHERE id = ?;
+
+-- The media row goes up only now that its file is there (SyncTables.kt: media is "mine" once uploaded).
+queuePush:
+INSERT OR REPLACE INTO outbox (tbl, row_key, col) VALUES ('media', ?, '*');
+
+uploadFailed:
+UPDATE media SET upload_state = :state, attempts = :attempts, retry_at = :retryAt, error = :error WHERE id = :id;
+
+-- Retry on the error row: every failed upload of mine goes back in the queue, from the first attempt.
+retryFailed:
+UPDATE media SET upload_state = 'queued', attempts = 0, retry_at = NULL, error = NULL WHERE owner_id = ? AND upload_state = 'failed';
+
+-- Files this phone should fetch: every trip cover, and the tiles tapped. On the server, not here yet.
+selectDownloads:
+SELECT m.id, m.trip_id, m.mime, m.size_bytes
+FROM media m
+WHERE m.deleted_at IS NULL AND m.upload_state = 'uploaded'
+  AND NOT EXISTS (SELECT 1 FROM media_cache c WHERE c.media_id = m.id)
+  AND (m.id IN (SELECT media_id FROM media_wanted)
+    OR m.id IN (SELECT cover_media_id FROM trip WHERE deleted_at IS NULL AND cover_media_id IS NOT NULL))
+ORDER BY m.id IN (SELECT media_id FROM media_wanted) DESC, m.created_at;
+
+downloaded {
+    INSERT OR REPLACE INTO media_cache (media_id, local_path, bytes) VALUES (:mediaId, :localPath, :bytes);
+    DELETE FROM media_wanted WHERE media_id = :mediaId;
+}
+
+-- What the transfer worker has to do: uploads due now, and files to fetch. It's started whenever this changes.
+countTransfers:
+SELECT
+    (SELECT count(*) FROM media m WHERE m.owner_id = :me AND m.upload_state = 'queued' AND m.deleted_at IS NULL AND coalesce(m.retry_at, 0) <= :now) +
+    (SELECT count(*) FROM media m WHERE m.deleted_at IS NULL AND m.upload_state = 'uploaded'
+        AND NOT EXISTS (SELECT 1 FROM media_cache c WHERE c.media_id = m.id)
+        AND (m.id IN (SELECT media_id FROM media_wanted)
+          OR m.id IN (SELECT cover_media_id FROM trip WHERE deleted_at IS NULL AND cover_media_id IS NOT NULL)));
+
+-- Uploads of mine not on the server yet (queued or failed), for the sign-out warning and the status pill.
+countUnsent:
+SELECT count(*) FROM media m
+WHERE m.owner_id = ? AND m.upload_state <> 'uploaded' AND m.deleted_at IS NULL
+  AND (EXISTS (SELECT 1 FROM beta_item b JOIN objective o ON o.id = b.objective_id
+        WHERE b.media_id = m.id AND b.deleted_at IS NULL AND o.deleted_at IS NULL)
+    OR EXISTS (SELECT 1 FROM trip t WHERE t.cover_media_id = m.id AND t.deleted_at IS NULL));

@@ -10,7 +10,9 @@ import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.exists
 import io.github.vinceglb.filekit.filesDir
 import io.github.vinceglb.filekit.resolve
+import io.github.vinceglb.filekit.readBytes
 import io.github.vinceglb.filekit.size
+import io.github.vinceglb.filekit.write
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
 import kotlinx.coroutines.withContext
@@ -84,6 +86,16 @@ object MediaFiles {
 
     fun absolute(localPath: String): String = FileKit.filesDir.resolve(localPath).absolutePath()
 
+    /** Where a media file lives on this phone, relative to the files folder. */
+    internal fun pathFor(mediaId: String, mime: String) = "media/$mediaId.${extension(mime)}"
+
+    internal suspend fun read(localPath: String): ByteArray = FileKit.filesDir.resolve(localPath).readBytes()
+
+    internal suspend fun write(localPath: String, bytes: ByteArray) {
+        FileKit.filesDir.resolve("media").createDirectories()
+        FileKit.filesDir.resolve(localPath).write(bytes)
+    }
+
     /**
      * A video's first frame as a JPEG next to it ("media/x.mp4.jpg"), made the first time it's asked for.
      * Returns its absolute path, or null if the phone can't read the video.
@@ -94,6 +106,9 @@ object MediaFiles {
         out.takeIf { frame.exists() || runCatching { writeVideoFrame(absolute(localPath), out) }.getOrDefault(false) }
     }
 }
+
+/** The file extension the server and the phone use for [mime] (only these two exist: 006_media.sql). */
+internal fun extension(mime: String) = if (mime == "video/mp4") "mp4" else "jpg"
 
 /** [width]×[height] shrunk to fit [maxEdge] on its longer side, keeping the ratio; never enlarged. */
 internal fun fitWithin(width: Int, height: Int, maxEdge: Int): Pair<Int, Int> {

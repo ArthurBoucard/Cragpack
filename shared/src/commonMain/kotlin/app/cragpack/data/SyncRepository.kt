@@ -67,7 +67,10 @@ class SyncRepository internal constructor(
         send(Unit)
         awaitClose { driver.removeListener(*tables, listener = listener) }
     }.conflate()
-    private val pending: Flow<Int> = changes.map { db.syncQueries.countPending().executeAsOne().toInt() }.flowOn(io).distinctUntilChanged()
+    /** Rows waiting, plus my files not uploaded yet (they wait for Wi-Fi, or failed): both are lost on sign-out. */
+    private val pending: Flow<Int> = changes.map {
+        (db.syncQueries.countPending().executeAsOne() + db.mediaQueries.countUnsent(me.value).executeAsOne()).toInt()
+    }.flowOn(io).distinctUntilChanged()
 
     /** What the loop wakes up for: not a move held by an open conflict, or it would sync every 2 s until someone chooses. */
     private val sendable: Flow<Int> = changes.map { db.syncQueries.countSendable().executeAsOne().toInt() }.flowOn(io).distinctUntilChanged()

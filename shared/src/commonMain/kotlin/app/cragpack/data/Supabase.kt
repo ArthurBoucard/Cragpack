@@ -5,6 +5,7 @@ import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.request.header
 import io.ktor.client.request.request
 import io.ktor.client.request.setBody
+import io.ktor.client.statement.bodyAsBytes
 import io.ktor.client.statement.bodyAsText
 import io.ktor.http.ContentType
 import io.ktor.http.HttpMethod
@@ -39,7 +40,7 @@ class SupabaseException(message: String, val code: String?, val status: Int = 0)
     val refused get() = status in 400..499 && status !in setOf(401, 408, 429)
 }
 
-/** Supabase over plain HTTP (Auth and the REST API): only the calls the app makes. */
+/** Supabase over plain HTTP (Auth, the REST API and Storage): only the calls the app makes. */
 internal class Supabase(private val http: HttpClient, private val url: String, private val key: String) {
 
     /** Null when the account must be confirmed from the email first (Supabase's "Confirm email" is on). */
@@ -93,6 +94,32 @@ internal class Supabase(private val http: HttpClient, private val url: String, p
         send("rest/v1/$table?$filter", fields.toString(), accessToken, "return=minimal", HttpMethod.Patch)
     }
 
+    /** Puts a file in Storage. One already there (an earlier try that landed after all) counts as done: files never change. */
+    suspend fun uploadFile(bucket: String, path: String, bytes: ByteArray, mime: String, accessToken: String) {
+        val response = http.request("$url/storage/v1/object/$bucket/$path") {
+            method = HttpMethod.Post
+            header("apikey", key)
+            header("Authorization", "Bearer $accessToken")
+            contentType(ContentType.parse(mime))
+            setBody(bytes)
+        }
+        if (response.status.isSuccess()) return
+        val error = failure(response.status.value, response.bodyAsText())
+        if (error.status == 409) return
+        throw error
+    }
+
+    /** A file from Storage, read with the caller's access (bucket rules apply). */
+    suspend fun downloadFile(bucket: String, path: String, accessToken: String): ByteArray {
+        val response = http.request("$url/storage/v1/object/authenticated/$bucket/$path") {
+            method = HttpMethod.Get
+            header("apikey", key)
+            header("Authorization", "Bearer $accessToken")
+        }
+        if (!response.status.isSuccess()) throw failure(response.status.value, response.bodyAsText())
+        return response.bodyAsBytes()
+    }
+
     private suspend fun call(path: String, body: JsonObject, bearer: String = key): JsonObject =
         send("auth/v1/$path", body.toString(), bearer) as? JsonObject ?: JsonObject(emptyMap())
 
@@ -106,16 +133,19 @@ internal class Supabase(private val http: HttpClient, private val url: String, p
             setBody(body)
         }
         val text = response.bodyAsText()
-        val parsed = runCatching { Json.parseToJsonElement(text) }.getOrDefault(JsonNull)
-        if (!response.status.isSuccess()) {
-            val json = parsed as? JsonObject ?: JsonObject(emptyMap())
-            // Auth errors use msg + error_code (token errors: error_description + error); the REST API, message + code.
-            val message = json.string("msg") ?: json.string("error_description") ?: json.string("message") ?: "Something went wrong (${response.status.value})"
-            throw SupabaseException(
-                message, json.string("error_code") ?: json.string("error") ?: json.string("hint") ?: json.string("code"), response.status.value,
-            )
-        }
-        return parsed
+        if (!response.status.isSuccess()) throw failure(response.status.value, text)
+        return runCatching { Json.parseToJsonElement(text) }.getOrDefault(JsonNull)
+    }
+
+    /**
+     * What went wrong, from an error answer. Auth errors use msg + error_code (token errors: error_description + error);
+     * the REST API, message + code; Storage, message + error and its own statusCode (older servers answer 400 for everything).
+     */
+    private fun failure(status: Int, text: String): SupabaseException {
+        val json = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject ?: JsonObject(emptyMap())
+        val message = json.string("msg") ?: json.string("error_description") ?: json.string("message") ?: "Something went wrong ($status)"
+        val code = json.string("error_code") ?: json.string("error") ?: json.string("hint") ?: json.string("code")
+        return SupabaseException(message, code, json.string("statusCode")?.toIntOrNull() ?: status)
     }
 
     private fun toSession(json: JsonObject): Session = runCatching {
@@ -136,6 +166,11 @@ internal class Supabase(private val http: HttpClient, private val url: String, p
         /** Null when this build has no Supabase keys in local.properties: the app stays on this phone. */
         fun fromConfig(): Supabase? =
             if (SupabaseConfig.URL.isBlank() || SupabaseConfig.KEY.isBlank()) null
-            else Supabase(HttpClient { install(HttpTimeout) { requestTimeoutMillis = 20_000 } }, SupabaseConfig.URL.trimEnd('/'), SupabaseConfig.KEY)
+            // No limit on a whole request (a 25 MB video on a slow line takes minutes); a stalled one still fails.
+            else Supabase(
+                HttpClient { install(HttpTimeout) { connectTimeoutMillis = 20_000; socketTimeoutMillis = 30_000 } },
+                SupabaseConfig.URL.trimEnd('/'),
+                SupabaseConfig.KEY,
+            )
     }
 }

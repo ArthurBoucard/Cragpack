@@ -44,7 +44,27 @@ data class Beta(
     val author: Person,
     val localPath: String?,
     val durationSec: Int? = null,
+    val mediaId: String? = null,
+    val file: BetaFile = BetaFile.Saved,
 )
+
+/** Where a photo, topo or video's file is, for its tile. Notes and YouTube links are always [Saved]. */
+enum class BetaFile {
+    /** On this phone. */
+    Saved,
+    /** Mine, waiting to upload (Wi-Fi only, or a retry). */
+    Queued,
+    /** Mine, and the upload gave up: the error row offers Retry. */
+    Failed,
+    /** On the server: tap to download. */
+    OnServer,
+    /** Tapped, downloading next. */
+    Wanted,
+    /** A crewmate's, not on the server yet. */
+    Uploading,
+    /** Gone from the server (a week after the trip) and never saved here. */
+    Removed,
+}
 
 data class ObjectiveDetail(val objective: Objective, val beta: List<Beta>)
 
@@ -120,13 +140,14 @@ class ObjectiveRepository internal constructor(
         insertBeta(objectiveId, BetaType.Youtube, url = url.trim())
     }
 
-    /** Records a file already copied to [localPath] by [MediaFiles]; [durationSec] for a video. */
+    /** Records a file already copied to [localPath] by [MediaFiles]; [durationSec] for a video. It's queued for upload. */
     fun addMedia(objectiveId: String, type: BetaType, mediaId: String, mime: String, bytes: Long, localPath: String, durationSec: Int? = null) {
         require(type == BetaType.Photo || type == BetaType.Video || type == BetaType.Topo) { "$type has no file" }
         val t = now()
         db.transaction {
-            q.insertMedia(mediaId, myId, mime, bytes, t, t)
-            q.insertMediaCache(mediaId, localPath, bytes)
+            val tripId = q.selectObjective(objectiveId).executeAsOne().trip_id
+            db.mediaQueries.insertMedia(mediaId, tripId, myId, mime, bytes, t, t)
+            db.mediaQueries.insertMediaCache(mediaId, localPath, bytes)
             insertBeta(objectiveId, type, mediaId = mediaId, durationSec = durationSec)
         }
     }
@@ -152,6 +173,19 @@ class ObjectiveRepository internal constructor(
                     url = it.url,
                     text = it.text,
                     durationSec = it.duration_sec?.toInt(),
+                    mediaId = it.media_id,
+                    file = when {
+                        it.media_id == null -> BetaFile.Saved
+                        it.local_path != null -> when (it.upload_state) {
+                            "queued" -> BetaFile.Queued
+                            "failed" -> BetaFile.Failed
+                            else -> BetaFile.Saved
+                        }
+                        it.upload_state == null -> BetaFile.Uploading
+                        it.removed_at != null -> BetaFile.Removed
+                        it.wanted -> BetaFile.Wanted
+                        else -> BetaFile.OnServer
+                    },
                     author = Person(it.created_by, it.author_name, it.color_index.toInt()),
                     localPath = it.local_path,
                 )

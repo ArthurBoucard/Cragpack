@@ -8,6 +8,10 @@ import kotlinx.coroutines.IO
 import kotlinx.coroutines.SupervisorJob
 import app.cragpack.domain.invite.inviteToken
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.todayIn
@@ -48,6 +52,7 @@ class AppGraph internal constructor(driver: SqlDriver, private val clock: Clock,
     val sync = SyncRepository(db, driver, supabase, account, me)
     val invites = InviteRepository(supabase, account, sync)
     val crew = CrewRepository(supabase, account, sync)
+    val media = MediaRepository(db, supabase, account, me, ::nowMillis)
 
     /**
      * An invite link the phone opened the app with (Android App Links), waiting for the UI to show Join.
@@ -60,9 +65,34 @@ class AppGraph internal constructor(driver: SqlDriver, private val clock: Clock,
         url?.let(::inviteToken)?.let { openedInvite.value = it }
     }
 
-    /** Called once by the platform entry point: syncing runs for as long as the app process does. */
+    /**
+     * Called once by the platform entry point: syncing runs for as long as the app process does, and the
+     * transfer worker is started whenever there are files to move.
+     */
     fun startSync() {
-        sync.start(CoroutineScope(SupervisorJob() + Dispatchers.IO))
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        sync.start(scope)
+        scope.launch {
+            // Only when there's more to do (or the rule changed): the count also drops as the worker gets through it.
+            var last: Triple<Boolean, Long, Boolean>? = null
+            combine(account.observeSignedIn(), media.observeWork(), settings.observe().map { it.wifiOnly }.distinctUntilChanged(), ::Triple)
+                .collect { now ->
+                    val (signedIn, work, wifi) = now
+                    val before = last
+                    last = now
+                    val restart = before != null && before.third != wifi
+                    val more = before == null || work > before.second || signedIn != before.first
+                    if (signedIn && work > 0 && (more || restart)) scheduleTransfers(this@AppGraph, wifi, restart = restart)
+                }
+        }
+    }
+
+    /** Moves files until nothing more does, then books the next upload retry. The platform's worker calls it. */
+    suspend fun runTransfers() {
+        val wifiOnly = settings.current().wifiOnly
+        if (wifiOnly && !onUnmeteredNetwork()) return // the platform runs it again on Wi-Fi
+        while (media.transferOnce()) Unit
+        media.nextRetryAt()?.let { scheduleTransfers(this, wifiOnly, delayMs = maxOf(1_000, it - nowMillis())) }
     }
 
     fun today(): LocalDate = clock.todayIn(TimeZone.currentSystemDefault())

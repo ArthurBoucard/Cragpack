@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,6 +30,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.cragpack.data.AppGraph
 import app.cragpack.data.Beta
+import app.cragpack.data.BetaFile
+import app.cragpack.data.onUnmeteredNetwork
 import app.cragpack.data.LogUndo
 import app.cragpack.designsystem.component.CtIcon
 import app.cragpack.designsystem.component.CtToast
@@ -120,6 +122,11 @@ class ObjectiveViewModel(private val graph: AppGraph, private val id: String) : 
     fun editNote(betaId: String, text: String) = write { editNote(betaId, text) }
     fun deleteBeta(betaId: String) = write { deleteBeta(betaId) }
     fun addYoutube(url: String) = write { addYoutube(id, url) }
+    fun download(mediaId: String) = viewModelScope.launch(Dispatchers.IO) { graph.media.download(mediaId) }
+    fun retryUploads() = viewModelScope.launch(Dispatchers.IO) { graph.media.retryFailed() }
+
+    /** Files wait for Wi-Fi now: the setting is on and this network is metered. */
+    fun waitsForWifi() = graph.settings.current().wifiOnly && !onUnmeteredNetwork()
 
     /** A video being compressed (0..1): a tile at the end of the strip. */
     var compressing by mutableStateOf<Float?>(null)
@@ -172,7 +179,10 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
     /** The note being edited in the Note sheet; null when adding one. */
     var editingNote by rememberSaveable { mutableStateOf<String?>(null) }
     val media = ui?.beta.orEmpty().filter { it.type != BetaType.Note }
-    val mediaItems = media.map { it.toMediaItem(frames[it.id], mine = it.author.id == vm.myId) }
+    // The viewer shows what can be shown here: files on this phone, and YouTube (online only).
+    val viewable = media.filter { it.localPath != null || it.type == BetaType.Youtube }
+    val mediaItems = viewable.map { it.toMediaItem(frames[it.id], mine = it.author.id == vm.myId) }
+    val waitsForWifi = remember(ui) { vm.waitsForWifi() }
     var pickingType by rememberSaveable { mutableStateOf(BetaType.Photo) }
     val images = rememberFilePickerLauncher(FileKitType.Image) { file -> if (file != null) vm.addFile(file, pickingType) }
     val videos = rememberFilePickerLauncher(FileKitType.Video) { file -> if (file != null) vm.addFile(file, BetaType.Video) }
@@ -275,19 +285,37 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
             SectionHeader("Beta", Modifier.padding(horizontal = SizeTokens.edge), count = media.size.takeIf { it > 0 })
             LazyRow(contentPadding = PaddingValues(horizontal = SizeTokens.edge), horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
                 item { AddBetaThumb({ sheet = Sheet.AddBeta }) }
-                itemsIndexed(media, key = { _, b -> b.id }) { i, b ->
-                    val item = mediaItems[i]
-                    BetaThumb(
-                        item.label,
-                        onClick = { viewing = i },
-                        imagePath = item.image,
-                        icon = if (b.type == BetaType.Video || b.type == BetaType.Youtube) LucideIcon.Play else null,
-                        onlineOnly = b.type == BetaType.Youtube,
-                    )
+                items(media, key = { it.id }) { b ->
+                    val i = viewable.indexOf(b)
+                    if (i >= 0) {
+                        val item = mediaItems[i]
+                        BetaThumb(
+                            if (b.file == BetaFile.Queued && waitsForWifi) "Needs Wi-Fi" else item.label,
+                            onClick = { viewing = i },
+                            imagePath = item.image,
+                            icon = if (b.type == BetaType.Video || b.type == BetaType.Youtube) LucideIcon.Play else null,
+                            onlineOnly = b.type == BetaType.Youtube,
+                        )
+                    } else {
+                        val (label, icon) = when (b.file) {
+                            BetaFile.OnServer -> "Tap to download" to LucideIcon.Download
+                            BetaFile.Wanted -> if (waitsForWifi) "Needs Wi-Fi" to LucideIcon.Wifi else "Downloading…" to LucideIcon.Download
+                            BetaFile.Removed -> "Removed from the server" to LucideIcon.CloudOff
+                            else -> "Uploading…" to LucideIcon.RefreshCw
+                        }
+                        BetaThumb(label, onClick = if (b.file == BetaFile.OnServer) ({ b.mediaId?.let(vm::download) }) else null, icon = icon)
+                    }
                 }
                 vm.compressing?.let { p -> item { BetaThumb("Compressing ${(p * 100).toInt()}%", onClick = null, icon = LucideIcon.Video) } }
             }
             vm.refused?.let { NoticeRow(it, Modifier.padding(horizontal = SizeTokens.edge), actionLabel = "OK", onAction = { vm.refused = null }) }
+            val failed = media.count { it.file == BetaFile.Failed }
+            if (failed > 0) NoticeRow(
+                if (failed == 1) "1 upload failed" else "$failed uploads failed",
+                Modifier.padding(horizontal = SizeTokens.edge),
+                actionLabel = "Retry",
+                onAction = vm::retryUploads,
+            )
             }
             val notes = detail.beta.filter { it.type == BetaType.Note }
             if (notes.isNotEmpty()) Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(4.dp)) {

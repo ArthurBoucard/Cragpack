@@ -51,6 +51,7 @@ kotlin {
             implementation(libs.googleid)
             implementation(libs.media3.transformer)
             implementation(libs.media3.effect)
+            implementation(libs.work.runtime)
         }
         iosMain.dependencies {
             implementation(libs.sqldelight.native)

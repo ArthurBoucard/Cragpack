@@ -3,6 +3,7 @@ package app.cragpack.data
 import app.cragpack.domain.grade.Grade
 import app.cragpack.domain.grade.GradeScale
 import app.cragpack.domain.log.LogStyle
+import app.cragpack.domain.objective.BetaType
 import app.cragpack.domain.objective.ClimbStyle
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.mock.MockEngine
@@ -84,6 +85,78 @@ class SyncRepositoryTest {
         // Parents before children: the server's access rules need the trip first.
         assertEquals(listOf("profile", "trip", "trip_member", "day"), pushed.keys.toList())
         assertEquals(SyncState(signedIn = true, pending = 0), graph.sync.observe().first())
+    }
+
+    @Test
+    fun aMediaRowGoesUpOnlyOnceItsFileIsUploaded() = runTest {
+        val trip = signedInWithATrip()
+        val objective = graph.objectives.add(trip, "La Joker", ClimbStyle.Boulder, Grade.of(GradeScale.Font, "7A")!!, null)
+        graph.objectives.addMedia(objective, BetaType.Photo, "m1", "image/jpeg", 400_000, "media/m1.jpg")
+        graph.sync.syncNow()
+
+        assertEquals(null, pushed["media"], "the file isn't up yet")
+        assertEquals("m1", pushed.getValue("beta_item").single().str("media_id"))
+        assertEquals(1, graph.sync.observe().first().pending, "the photo still waits")
+
+        // What MediaRepository does once Storage has the file.
+        graph.db.mediaQueries.uploaded("m1")
+        graph.db.mediaQueries.queuePush("m1")
+        graph.sync.syncNow()
+
+        val row = pushed.getValue("media").single()
+        assertEquals(listOf(trip, lea, "image/jpeg"), listOf(row.str("trip_id"), row.str("owner_id"), row.str("mime")))
+        assertEquals(null, row["upload_state"], "device-only columns stay on the phone")
+        assertEquals(0, graph.sync.observe().first().pending)
+    }
+
+    @Test
+    fun aDeletedPhotoLeavesTheUploadQueue() = runTest {
+        val trip = signedInWithATrip()
+        val objective = graph.objectives.add(trip, "La Joker", ClimbStyle.Boulder, Grade.of(GradeScale.Font, "7A")!!, null)
+        graph.objectives.addMedia(objective, BetaType.Photo, "m1", "image/jpeg", 400_000, "media/m1.jpg")
+        val q = graph.db.mediaQueries
+        assertEquals(listOf("m1"), q.selectUploads(lea, Long.MAX_VALUE).executeAsList().map { it.id })
+
+        graph.objectives.deleteBeta(graph.objectives.observeObjective(objective).first()!!.beta.single().id)
+
+        assertEquals(emptyList(), q.selectUploads(lea, Long.MAX_VALUE).executeAsList())
+        assertEquals(0L, q.countUnsent(lea).executeAsOne())
+    }
+
+    @Test
+    fun crewMediaFromThePullIsOnTheServerUntilFetched() = runTest {
+        val trip = signedInWithATrip()
+        val objective = graph.objectives.add(trip, "La Joker", ClimbStyle.Boulder, Grade.of(GradeScale.Font, "7A")!!, null)
+        graph.sync.syncNow()
+        pull = """{"trips":["$trip"],"cursor":"2026-11-20T10:00:00+00:00",
+            "media":[{"id":"m2","trip_id":"$trip","owner_id":"$tom","mime":"video/mp4","size_bytes":9000000,"created_at":1,"updated_at":1,"deleted_at":null}],
+            "beta_item":[{"id":"b2","objective_id":"$objective","trip_id":"$trip","type":"video","media_id":"m2","url":null,"text":null,
+                "duration_sec":42,"created_by":"$tom","created_at":1,"updated_at":1,"deleted_at":null},
+                {"id":"b3","objective_id":"$objective","trip_id":"$trip","type":"photo","media_id":"m3","url":null,"text":null,
+                "duration_sec":null,"created_by":"$tom","created_at":2,"updated_at":2,"deleted_at":null}]}"""
+        graph.sync.syncNow()
+
+        val beta = graph.objectives.observeObjective(objective).first()!!.beta
+        assertEquals(listOf(BetaFile.OnServer, BetaFile.Uploading), beta.map { it.file })
+        assertEquals(0, graph.sync.observe().first().pending, "a crewmate's media is never mine to send")
+        graph.media.download("m2")
+        assertEquals(BetaFile.Wanted, graph.objectives.observeObjective(objective).first()!!.beta.first().file)
+        assertEquals(listOf("m2"), graph.db.mediaQueries.selectDownloads().executeAsList().map { it.id })
+    }
+
+    @Test
+    fun theWorkerHearsAboutUploadsMadeAfterSigningIn() = runTest {
+        val work = graph.media.observeWork() // startSync asks once, at launch, signed out
+        val trip = signedInWithATrip()
+        val objective = graph.objectives.add(trip, "La Joker", ClimbStyle.Boulder, Grade.of(GradeScale.Font, "7A")!!, null)
+        graph.objectives.addMedia(objective, BetaType.Photo, "m1", "image/jpeg", 400_000, "media/m1.jpg")
+
+        assertEquals(1L, work.first())
+    }
+
+    @Test
+    fun failedUploadsBackOffThenGiveUp() {
+        assertEquals(listOf(30_000L, 60_000L, 120_000L, 240_000L, null), (1..5).map(::retryDelay))
     }
 
     @Test

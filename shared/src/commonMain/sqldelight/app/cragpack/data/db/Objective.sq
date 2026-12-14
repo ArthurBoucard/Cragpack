@@ -47,25 +47,7 @@ CREATE TABLE beta_item (
     deleted_at INTEGER
 );
 
-CREATE TABLE media (
-    id TEXT NOT NULL PRIMARY KEY,
-    owner_id TEXT NOT NULL,
-    mime TEXT NOT NULL,
-    size_bytes INTEGER NOT NULL,
-    remote_url TEXT,
-    upload_state TEXT NOT NULL,   -- queued | uploading | uploaded | failed
-    created_at INTEGER NOT NULL,
-    updated_at INTEGER NOT NULL,
-    deleted_at INTEGER
-);
-
--- Device only, never synced: where a media file lives on this phone.
-CREATE TABLE media_cache (
-    media_id TEXT NOT NULL PRIMARY KEY,
-    local_path TEXT NOT NULL,
-    bytes INTEGER NOT NULL,
-    state TEXT NOT NULL           -- queued | saving | saved | failed
-);
+-- media and media_cache: Media.sq
 
 insertObjective:
 INSERT INTO objective (id, trip_id, name, style, grade_scale, grade_value, sector_id, created_by, created_at, updated_at)
@@ -107,13 +89,17 @@ ORDER BY m.joined_at;
 setInterest:
 INSERT OR REPLACE INTO interest (objective_id, user_id, updated_at, deleted_at) VALUES (?, ?, ?, ?);
 
+-- With where its file is: on this phone (local_path), on the server (a media row), removed from it, or still on its way up.
 selectBeta:
-SELECT b.id, b.type, b.url, b.text, b.duration_sec, b.created_by, coalesce(u.name, '') AS author_name, coalesce(m.color_index, 1) AS color_index, c.local_path
+SELECT b.id, b.type, b.url, b.text, b.duration_sec, b.created_by, coalesce(u.name, '') AS author_name, coalesce(m.color_index, 1) AS color_index,
+    c.local_path, b.media_id, f.upload_state, f.deleted_at AS removed_at,
+    EXISTS (SELECT 1 FROM media_wanted w WHERE w.media_id = b.media_id) AS wanted
 FROM beta_item b
 JOIN objective o ON o.id = b.objective_id
 LEFT JOIN user u ON u.id = b.created_by
 LEFT JOIN trip_member m ON m.trip_id = o.trip_id AND m.user_id = b.created_by
 LEFT JOIN media_cache c ON c.media_id = b.media_id
+LEFT JOIN media f ON f.id = b.media_id
 WHERE b.objective_id = ? AND b.deleted_at IS NULL
 ORDER BY b.created_at;
 
@@ -126,12 +112,6 @@ UPDATE beta_item SET text = :text, updated_at = :now WHERE id = :id;
 
 deleteBeta:
 UPDATE beta_item SET deleted_at = :now, updated_at = :now WHERE id = :id;
-
-insertMedia:
-INSERT INTO media (id, owner_id, mime, size_bytes, upload_state, created_at, updated_at) VALUES (?, ?, ?, ?, 'queued', ?, ?);
-
-insertMediaCache:
-INSERT INTO media_cache (media_id, local_path, bytes, state) VALUES (?, ?, ?, 'saved');
 
 -- The plan of a whole trip: which objective is on which day, in order.
 selectPlan:
