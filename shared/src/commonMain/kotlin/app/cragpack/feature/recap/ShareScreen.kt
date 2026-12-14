@@ -95,34 +95,38 @@ fun ShareScreen(vm: RecapViewModel, onClose: () -> Unit, onCreateAccount: () -> 
     LaunchedEffect(done) { if (done != null) { delay(2_000); done = null } }
 
     /** One action on the card's image at a time; [action] returns what to say on the button, [failure] what went wrong. */
-    fun act(failure: (Exception) -> String, action: suspend (png: ByteArray) -> String?) = scope.launch {
+    fun act(failure: (Exception) -> String, action: suspend (png: ByteArray) -> String?) {
+        if (busy) return
         busy = true
         error = null
-        try {
-            withFrameNanos { } // the card has been drawn (and recorded) since it last changed
-            val png = card.toImageBitmap().let { withContext(Dispatchers.Default) { it.toPng() } }
-            done = action(png)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            error = failure(e)
-        } finally {
-            busy = false
+        scope.launch {
+            try {
+                withFrameNanos { } // the card has been drawn (and recorded) since it last changed
+                val png = card.toImageBitmap().let { withContext(Dispatchers.Default) { it.toPng() } }
+                done = action(png)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = failure(e)
+            } finally {
+                busy = false
+            }
         }
     }
     fun copyLink() = act({ explainFailure(it, "make a link") }) { png ->
         clipboard.setText(AnnotatedString(vm.link(png)))
         "Copied"
     }
-    LaunchedEffect(signedIn, ready) {
-        if (signedIn == true && wantsLink && ready) {
+    LaunchedEffect(signedIn, ready, busy) {
+        if (signedIn == true && wantsLink && ready && !busy) {
             wantsLink = false
             copyLink()
         }
     }
     // Back from Create account without one: forget the link, or a later sign-in would copy one nobody asked for now.
+    // Not while the prompt is up (the app was only in the background), and read now: the flow may not have caught up.
     LifecycleStartEffect(Unit) {
-        if (vm.signedIn.value == false) wantsLink = false
+        if (!prompt && !vm.isSignedIn()) wantsLink = false
         onStopOrDispose {}
     }
     CtScreen(

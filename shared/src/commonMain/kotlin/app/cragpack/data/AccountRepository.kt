@@ -40,6 +40,9 @@ class AccountRepository internal constructor(
 
     fun observeSignedIn(): Flow<Boolean> = observe().map { it != null }.distinctUntilChanged()
 
+    /** Right now, without waiting for [observeSignedIn] to catch up (one small read). */
+    fun isSignedIn(): Boolean = db.userQueries.selectMe().executeAsOneOrNull()?.let { it.auth_provider != LOCAL } == true
+
     fun observe(): Flow<Account?> = db.userQueries.selectMe().asFlow().mapToOneOrNull(io).map { u ->
         u?.takeIf { it.auth_provider != LOCAL }?.let { Account(it.name, it.email.orEmpty(), it.auth_provider) }
     }

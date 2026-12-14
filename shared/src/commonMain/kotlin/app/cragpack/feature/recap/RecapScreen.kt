@@ -65,6 +65,7 @@ class RecapViewModel(private val graph: AppGraph, private val tripId: String) : 
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     val signedIn = graph.account.observeSignedIn().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    fun isSignedIn() = graph.account.isSignedIn()
 
     /** Share card's Copy link: the public link, now showing [png]. */
     suspend fun link(png: ByteArray): String = graph.invites.recapLink(tripId, png)
