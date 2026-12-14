@@ -45,11 +45,10 @@ import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.SizeTokens
 import app.cragpack.domain.format.formatDay
-import app.cragpack.domain.objective.ClimbStyle
-import app.cragpack.feature.entryScale
+import app.cragpack.feature.LocalGradeDisplay
 import app.cragpack.feature.text
-import app.cragpack.domain.grade.GradeScale
 import app.cragpack.domain.log.hardest
+import app.cragpack.domain.log.mostlyBoulders
 import app.cragpack.domain.log.pyramid
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
@@ -99,23 +98,26 @@ fun LogbookScreen(vm: LogbookViewModel, onBack: () -> Unit, onLogSend: () -> Uni
                 item { EmptyState("No sends yet", Modifier.fillMaxWidth().height(240.dp)) }
                 return@LazyColumn
             }
-            item { Stats(sends, if (kind == 2) ClimbStyle.Sport.entryScale() else ClimbStyle.Boulder.entryScale()) }
+            item { Stats(sends) }
             items(sends, key = { it.id }) { e -> Entry(e, vm.today, onOpen) }
         }
     }
 }
 
 @Composable
-private fun Stats(sends: List<LogbookEntry>, scale: GradeScale) = CtCard(Modifier.fillMaxWidth()) {
+/** The count covers every send; hardest and the pyramid cover the discipline with more of them ("All" can mix both). */
+private fun Stats(sends: List<LogbookEntry>) = CtCard(Modifier.fillMaxWidth()) {
+    val boulders = mostlyBoulders(sends.map { it.grade })
+    val grades = sends.map { it.grade }.filter { it.isBoulder == boulders }
     Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             BigNumber("${sends.size}", if (sends.size == 1) "send" else "sends", Modifier.weight(1f), xl = true)
-            hardest(sends.map { it.grade })?.let { g ->
+            hardest(grades)?.let { g ->
                 CtText("Hardest", Modifier.padding(end = 8.dp), color = CragpackTheme.colors.ink2)
                 GradeTag(g.text(), g.band)
             }
         }
-        GradePyramid(pyramid(sends.map { it.grade }, scale).map { Triple(it.label, it.band, it.count) })
+        GradePyramid(pyramid(grades, LocalGradeDisplay.current.entryScale(boulders)).map { Triple(it.label, it.band, it.count) })
     }
 }
 

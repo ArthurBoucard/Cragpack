@@ -74,9 +74,10 @@ import kotlinx.coroutines.withContext
  * Share card (28): the recap image exactly as it's shared. Save image needs no account; Copy link does (tech spec §2):
  * without one it opens the account prompt, and once signed in (here, or back from Create account) the link is copied.
  * Dock: Share opens the phone's share menu. The actions wait for the cover photo, so the image never lacks it.
+ * [boulders]: the discipline the recap showed, for the card's pyramid and hardest grade.
  */
 @Composable
-fun ShareScreen(vm: RecapViewModel, onClose: () -> Unit, onCreateAccount: () -> Unit) {
+fun ShareScreen(vm: RecapViewModel, boulders: Boolean, onClose: () -> Unit, onCreateAccount: () -> Unit) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val card = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
@@ -161,8 +162,8 @@ fun ShareScreen(vm: RecapViewModel, onClose: () -> Unit, onCreateAccount: () -> 
                     imagePath = trip.coverPath?.let(MediaFiles::absolute),
                     seed = trip.id,
                     sends = r.sends,
-                    hardest = hardest(r.sentGrades)?.let { it.text() to it.band },
-                    pyramid = r.pyramid(maxRows = 3),
+                    hardest = hardest(r.sentGrades.filter { it.isBoulder == boulders })?.let { it.text() to it.band },
+                    pyramid = r.pyramid(boulders, maxRows = 3),
                     crew = r.climbers.map { it.person.name to it.person.colorIndex },
                     onPhotoDone = { photoDone = true },
                 )

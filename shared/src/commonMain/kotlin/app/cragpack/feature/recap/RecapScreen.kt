@@ -13,6 +13,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -27,6 +30,7 @@ import app.cragpack.designsystem.component.ClimberStat
 import app.cragpack.designsystem.component.CtCard
 import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtScreen
+import app.cragpack.designsystem.component.CtSegmented
 import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.CtaDock
 import app.cragpack.designsystem.component.DayBar
@@ -40,10 +44,8 @@ import app.cragpack.designsystem.icon.LucideIcon
 import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.tokens.SizeTokens
-import app.cragpack.domain.grade.GradeScale
 import app.cragpack.domain.log.pyramid
-import app.cragpack.domain.objective.ClimbStyle
-import app.cragpack.feature.entryScale
+import app.cragpack.feature.LocalGradeDisplay
 import app.cragpack.feature.text
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
@@ -71,11 +73,16 @@ class RecapViewModel(private val graph: AppGraph, private val tripId: String) : 
     suspend fun link(png: ByteArray): String = graph.invites.recapLink(tripId, png)
 }
 
-/** Trip recap (08). Dock: Share recap opens the share card (28). */
+/**
+ * Trip recap (08). The pyramid and hardest grades cover one discipline: the one with more sends, or the one picked
+ * on the Boulders / Routes switch a mixed trip shows. Dock: Share recap opens the share card (28) on that discipline.
+ */
 @Composable
-fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit, onShare: () -> Unit) {
+fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit, onShare: (boulders: Boolean) -> Unit) {
     val ui by vm.state.collectAsStateWithLifecycle()
-    CtScreen(statusBarStrip = false, dock = { CtaDock("Share recap", LucideIcon.Share, onShare) }) { bottom ->
+    var picked by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    val boulders = picked ?: ui?.recap?.mostlyBoulders ?: false
+    CtScreen(statusBarStrip = false, dock = { CtaDock("Share recap", LucideIcon.Share, { onShare(boulders) }) }) { bottom ->
         val (trip, crewSize, r) = ui ?: return@CtScreen
         LightStatusBarIcons()
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap * 2)) {
@@ -101,7 +108,8 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit, onShare: () -> Unit) {
                         BigNumber("${r.sends}", if (r.sends == 1) "send" else "sends", Modifier.weight(1f), xl = true)
                         CtText(plural(r.flashes, "flash", "flashes"), Modifier.padding(bottom = 6.dp))
                     }
-                    GradePyramid(r.pyramid())
+                    if (r.mixed) CtSegmented(listOf("Boulders", "Routes"), if (boulders) 0 else 1, { picked = it == 0 })
+                    GradePyramid(r.pyramid(boulders))
                 }
                 CtCard(Modifier.fillMaxWidth()) {
                     SendsPerDay(
@@ -114,7 +122,7 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit, onShare: () -> Unit) {
                         row.forEach { c ->
                             ClimberStat(
                                 c.person.name, c.person.colorIndex, c.sends,
-                                c.hardest?.let { it.text() to it.band },
+                                c.hardest(boulders)?.let { it.text() to it.band },
                                 me = c.person.id == vm.myId,
                                 modifier = Modifier.weight(1f),
                             )
@@ -128,12 +136,11 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit, onShare: () -> Unit) {
     }
 }
 
-/** The pyramid's rows, labelled in the trip's own grades: boulder grades if it has any, else route grades. */
+/** The pyramid of one discipline's sends, labelled in the scale this phone shows it in. */
 @Composable
-internal fun Recap.pyramid(maxRows: Int = Int.MAX_VALUE): List<Triple<String, Int, Int>> {
-    val scale = if (sentGrades.any { it.isBoulder }) ClimbStyle.Boulder.entryScale() else GradeScale.French
-    return pyramid(sentGrades, scale, maxRows).map { Triple(it.label, it.band, it.count) }
-}
+internal fun Recap.pyramid(boulders: Boolean, maxRows: Int = Int.MAX_VALUE): List<Triple<String, Int, Int>> =
+    pyramid(sentGrades.filter { it.isBoulder == boulders }, LocalGradeDisplay.current.entryScale(boulders), maxRows)
+        .map { Triple(it.label, it.band, it.count) }
 
 private fun shortDay(d: DayOfWeek) = d.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
 

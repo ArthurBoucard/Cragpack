@@ -40,7 +40,10 @@ class RecapTest {
         assertEquals(listOf(false, true, false), r.days.map { it.isRest })
         val me = r.climbers.single()
         assertEquals(2, me.sends)
-        assertEquals("7A", me.hardest?.value)
+        assertEquals("7A", me.hardest(boulders = true)?.value)
+        assertEquals(null, me.hardest(boulders = false))
+        assertEquals(true, r.mostlyBoulders)
+        assertEquals(false, r.mixed)
     }
 
     @Test
