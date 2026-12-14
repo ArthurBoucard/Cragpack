@@ -87,6 +87,11 @@ Items marked **[decide]** are open choices for the developer and product owner. 
 
 - Render the share card (screen 28) to an image on the device, for example 1080×1350, and hand it to the phone's share menu.
 - "Copy link" creates a read-only public recap link and needs an account.
+- **Built (decided 2026-12-14):**
+  - The preview is the image: the card is laid out at 360×450 with density 3, so it is a 1080×1350 PNG on every phone. It keeps Sunlight colours in both themes. Photo: the trip cover, else its contour pattern; no picker. At most 3 pyramid rows (lower bands fold into "≤5+").
+  - Save image: Android 10+ saves to Pictures/Cragpack without a permission; Android 8–9 opens the share menu instead; iOS asks for add-only Photos access.
+  - The link is a frozen snapshot of the card, nothing more: one per trip, made by any member; each Copy link uploads the current card under it. Until the domain is ours it is the image's public Storage URL (`…/storage/v1/object/public/recap/<token>.png`); later `cragpack.app/r/<token>`, a page with the image as `og:image` (an Edge Function can't serve HTML on the supabase.co domain).
+  - Links don't expire and can't be removed on their own; deleting the trip removes the image within a day (purge-media).
 
 ## 8. Platform details
 

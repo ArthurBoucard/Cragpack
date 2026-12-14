@@ -51,7 +51,7 @@ Screens: 11, 18, 20, 21
 
 Screens: 28
 
-- [ ] Share card image + phone share menu, Save image, public recap link (account needed)
+- [x] Share card image + phone share menu, Save image, public recap link (account needed)
 
 ## Phase 5 · Polish and release
 
