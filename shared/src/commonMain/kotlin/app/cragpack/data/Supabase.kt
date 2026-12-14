@@ -94,12 +94,19 @@ internal class Supabase(private val http: HttpClient, private val url: String, p
         send("rest/v1/$table?$filter", fields.toString(), accessToken, "return=minimal", HttpMethod.Patch)
     }
 
-    /** Puts a file in Storage. One already there (an earlier try that landed after all) counts as done: files never change. */
-    suspend fun uploadFile(bucket: String, path: String, bytes: ByteArray, mime: String, accessToken: String) {
+    /**
+     * Puts a file in Storage. One already there (an earlier try that landed after all) counts as done: files never
+     * change. Unless [replace]: then the new bytes take its place, cached for 5 minutes at most (the recap image).
+     */
+    suspend fun uploadFile(bucket: String, path: String, bytes: ByteArray, mime: String, accessToken: String, replace: Boolean = false) {
         val response = http.request("$url/storage/v1/object/$bucket/$path") {
             method = HttpMethod.Post
             header("apikey", key)
             header("Authorization", "Bearer $accessToken")
+            if (replace) {
+                header("x-upsert", "true")
+                header("cache-control", "max-age=300")
+            }
             contentType(ContentType.parse(mime))
             setBody(bytes)
         }
@@ -108,6 +115,9 @@ internal class Supabase(private val http: HttpClient, private val url: String, p
         if (error.status == 409) return
         throw error
     }
+
+    /** Where anyone can read a file in a public bucket, no key needed. */
+    fun publicUrl(bucket: String, path: String) = "$url/storage/v1/object/public/$bucket/$path"
 
     /** A file from Storage, read with the caller's access (bucket rules apply). */
     suspend fun downloadFile(bucket: String, path: String, accessToken: String): ByteArray {

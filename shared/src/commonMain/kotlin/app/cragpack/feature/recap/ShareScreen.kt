@@ -18,7 +18,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -30,7 +33,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -51,6 +56,9 @@ import app.cragpack.designsystem.tokens.SizeTokens
 import app.cragpack.domain.format.formatMonthYear
 import app.cragpack.domain.log.hardest
 import app.cragpack.feature.SavedImage
+import app.cragpack.feature.account.AccountPromptSheet
+import app.cragpack.feature.account.AccountReason
+import app.cragpack.feature.explainFailure
 import app.cragpack.feature.rememberSaveImage
 import app.cragpack.feature.rememberShareImage
 import app.cragpack.feature.text
@@ -62,20 +70,62 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Share card (28): the recap image exactly as it's shared, and Save image (no account needed, tech spec Â§2).
+ * Share card (28): the recap image exactly as it's shared. Save image needs no account; Copy link does (tech spec §2):
+ * without one it opens the account prompt, and once signed in (here, or back from Create account) the link is copied.
  * Dock: Share opens the phone's share menu.
  */
 @Composable
-fun ShareScreen(vm: RecapViewModel, onClose: () -> Unit) {
+fun ShareScreen(vm: RecapViewModel, onClose: () -> Unit, onCreateAccount: () -> Unit) {
     val ui by vm.state.collectAsStateWithLifecycle()
     val card = rememberGraphicsLayer()
     val scope = rememberCoroutineScope()
     val share = rememberShareImage()
     val save = rememberSaveImage()
+    val clipboard = LocalClipboardManager.current
+    val signedIn by vm.signedIn.collectAsStateWithLifecycle()
     var saved by remember { mutableStateOf(false) }
+    var copied by remember { mutableStateOf(false) }
+    var linking by remember { mutableStateOf(false) }
+    var prompt by rememberSaveable { mutableStateOf(false) }
+    var wantsLink by rememberSaveable { mutableStateOf(false) } // asked for a link before having an account
     var error by remember { mutableStateOf<String?>(null) }
-    suspend fun png(): ByteArray = card.toImageBitmap().let { withContext(Dispatchers.Default) { it.toPng() } }
-    CtScreen(dock = { CtaDock("Share", LucideIcon.Share, { scope.launch { share(png()) } }, enabled = ui != null) }) { bottom ->
+    // After a frame, so the card is drawn (and recorded) even if this screen was just shown again.
+    suspend fun png(): ByteArray {
+        withFrameNanos { }
+        return card.toImageBitmap().let { withContext(Dispatchers.Default) { it.toPng() } }
+    }
+    fun copyLink() = scope.launch {
+        linking = true
+        error = null
+        try {
+            clipboard.setText(AnnotatedString(vm.link(png())))
+            copied = true
+            launch { delay(2_000); copied = false }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = explainFailure(e, "make a link")
+        } finally {
+            linking = false
+        }
+    }
+    LaunchedEffect(signedIn) {
+        if (signedIn == true && wantsLink) {
+            wantsLink = false
+            copyLink()
+        }
+    }
+    CtScreen(
+        dock = { CtaDock("Share", LucideIcon.Share, { scope.launch { share(png()) } }, enabled = ui != null) },
+        overlay = {
+            AccountPromptSheet(
+                AccountReason.Share.takeIf { prompt },
+                onDismiss = { prompt = false; wantsLink = false },
+                onEmail = { prompt = false; onCreateAccount() },
+                onSignedIn = { prompt = false },
+            )
+        },
+    ) { bottom ->
         val (trip, _, r) = ui ?: return@CtScreen
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = SizeTokens.edge),
@@ -115,6 +165,9 @@ fun ShareScreen(vm: RecapViewModel, onClose: () -> Unit) {
                         }
                     }
                 }, Modifier.weight(1f), style = CtButtonStyle.Ghost, icon = LucideIcon.Download)
+                CtButton(if (copied) "Copied" else "Copy link", {
+                    if (signedIn == true) copyLink() else { wantsLink = true; prompt = true }
+                }, Modifier.weight(1f), style = CtButtonStyle.Ghost, icon = LucideIcon.Link, enabled = !linking && signedIn != null)
             }
             error?.let { ErrorRow(it) }
             Spacer(Modifier.height(bottom.calculateBottomPadding()))

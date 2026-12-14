@@ -52,7 +52,7 @@ import kotlinx.datetime.DayOfWeek
 
 data class RecapUi(val trip: Trip, val crewSize: Int, val recap: Recap)
 
-class RecapViewModel(private val graph: AppGraph, tripId: String) : ViewModel() {
+class RecapViewModel(private val graph: AppGraph, private val tripId: String) : ViewModel() {
     val myId get() = graph.myId
 
     /** null while loading, or if the trip is gone. */
@@ -63,6 +63,11 @@ class RecapViewModel(private val graph: AppGraph, tripId: String) : ViewModel() 
     ) { detail, log, days ->
         detail?.let { RecapUi(it.trip, it.crew.size, recap(log, days, it.crew)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val signedIn = graph.account.observeSignedIn().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Share card's Copy link: the public link, now showing [png]. */
+    suspend fun link(png: ByteArray): String = graph.invites.recapLink(tripId, png)
 }
 
 /** Trip recap (08). Dock: Share recap opens the share card (28). */

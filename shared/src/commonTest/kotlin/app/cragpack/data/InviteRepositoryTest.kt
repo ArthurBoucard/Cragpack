@@ -20,14 +20,16 @@ class InviteRepositoryTest {
     private val token = "7a2f00aa11bb22cc"
     private val calls = mutableListOf<String>()
     private var expired = false
+    private val upserts = mutableListOf<String?>()
 
     private val engine = MockEngine { request ->
         val path = request.url.encodedPath.substringAfterLast('/')
         calls += path
+        if (path.endsWith(".png")) upserts += request.headers["x-upsert"]
         val body = when (path) {
             "token" -> """{"access_token":"a","refresh_token":"r","expires_at":${Clock.System.now().epochSeconds + 3600},
                 "user":{"id":"$lea","email":"lea@example.com","user_metadata":{"name":"Léa"}}}"""
-            "invite_token" -> "\"$token\""
+            "invite_token", "recap_token" -> "\"$token\""
             "invite_preview" -> if (expired) """{"expired":true}""" else """{"expired":false,"trip_id":"$trip","name":"Font Easter",
                 "crag":"Fontainebleau","start_date":"2026-04-17","end_date":"2026-04-21","inviter":{"name":"Léa","color_index":1},
                 "crew":[{"name":"Léa","color_index":1},{"name":"Tom","color_index":2}]}"""
@@ -50,6 +52,15 @@ class InviteRepositoryTest {
     fun theLinkIsTheServersTokenOnTheInviteHost() = runTest {
         graph.account.signIn("lea@example.com", "secret")
         assertEquals("https://cragpack.app/j/$token", graph.invites.link(trip))
+    }
+
+    @Test
+    fun theRecapLinkIsItsPublicImageReplacedEachTime() = runTest {
+        graph.account.signIn("lea@example.com", "secret")
+        repeat(2) {
+            assertEquals("https://x.supabase.co/storage/v1/object/public/recap/$token.png", graph.invites.recapLink(trip, byteArrayOf(1)))
+        }
+        assertEquals(listOf<String?>("true", "true"), upserts)
     }
 
     @Test

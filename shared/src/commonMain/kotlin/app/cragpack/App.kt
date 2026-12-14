@@ -236,7 +236,7 @@ private fun AppNav(graph: AppGraph) {
         }
         composable<ShareRoute> { entry ->
             val tripId = entry.toRoute<ShareRoute>().tripId
-            ShareScreen(viewModel { RecapViewModel(graph, tripId) }, onClose = { nav.back() })
+            ShareScreen(viewModel { RecapViewModel(graph, tripId) }, onClose = { nav.back() }, onCreateAccount = { nav.open(AccountRoute) })
         }
     }
 }
