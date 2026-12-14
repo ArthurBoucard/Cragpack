@@ -32,7 +32,7 @@ jobs:
 
   # No local Mac: this job is what proves the iOS side still builds.
   ios:
-    runs-on: macos-latest
+    runs-on: macos-15
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-java@v5
