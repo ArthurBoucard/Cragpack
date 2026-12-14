@@ -171,7 +171,7 @@ fun OfflineScreen(vm: OfflineViewModel, onBack: () -> Unit, onFreeUp: () -> Unit
                 items(objectives, key = { it.id }) { o ->
                     ListRow(
                         o.name,
-                        meta = if (o.files == 0) "No files" else "${o.files} ${if (o.files == 1) "file" else "files"}",
+                        meta = "No files".takeIf { o.files == 0 }, // else the tag beside it says it all
                         leading = { GradeTag(o.grade.text(), o.grade.band) },
                         trailing = {
                             when {

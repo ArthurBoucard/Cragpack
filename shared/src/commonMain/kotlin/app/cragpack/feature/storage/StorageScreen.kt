@@ -111,11 +111,7 @@ fun StorageScreen(vm: StorageViewModel, onBack: () -> Unit) {
                     val removable = day.files - day.unsent
                     ListRow(
                         Removal(trip, day).label,
-                        meta = listOfNotNull(
-                            formatBytes(day.bytes),
-                            "${day.files} ${if (day.files == 1) "file" else "files"}",
-                            "${day.unsent} waiting to upload".takeIf { day.unsent > 0 },
-                        ).joinToString(" · "),
+                        meta = listOfNotNull(formatBytes(day.bytes), "${day.unsent} to upload".takeIf { day.unsent > 0 }).joinToString(" · "),
                         trailing = {
                             if (removable > 0) CtButton("Remove", { remove(Removal(trip, day)) }, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm)
                         },
