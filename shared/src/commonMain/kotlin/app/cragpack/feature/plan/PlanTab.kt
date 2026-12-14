@@ -153,7 +153,7 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
                 if (title == null) {
                     EmptyState("No sector yet", Modifier.fillMaxWidth()) { CtButton("Edit day", { onEditDay(day.id) }, icon = LucideIcon.NotebookPen) }
                 } else {
-                    SectionHeader(title, count = items.size.takeIf { it > 0 }, note = "planned".takeIf { items.isNotEmpty() })
+                    SectionHeader(title, count = items.size.takeIf { it > 0 })
                 }
                 val line = if (day.isRest) sector?.name else sector?.approach
                 if (!line.isNullOrBlank()) CtText(line, Modifier.padding(top = 10.dp), color = CragpackTheme.colors.ink2)
