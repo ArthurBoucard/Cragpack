@@ -201,7 +201,7 @@ private fun Overview(
             }
         }
         Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-            SectionHeader("Sent", Modifier.padding(top = 6.dp), note = "objectives with a send")
+            SectionHeader("Sent", Modifier.padding(top = 6.dp))
             Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row {
                     CtText("${stats.sent}", style = CragpackTheme.type.bigXl, maxLines = 1)
