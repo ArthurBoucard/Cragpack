@@ -92,7 +92,7 @@ class AccountRepository internal constructor(
                 switchTo(id)
             }
         }
-        // ponytail: beta files stay in app storage, unreferenced; Storage management (Phase 3) clears them.
+        // Their media files go at the next launch: MediaRepository.cleanUp deletes files no row names.
     }
 
     /**

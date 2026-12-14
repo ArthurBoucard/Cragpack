@@ -73,6 +73,7 @@ class AppGraph internal constructor(driver: SqlDriver, private val clock: Clock,
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         sync.start(scope)
         scope.launch {
+            media.cleanUp()
             // Only when there's more to do (or the rule changed): the count also drops as the worker gets through it.
             var last: Triple<Boolean, Long, Boolean>? = null
             combine(account.observeSignedIn(), media.observeWork(), settings.observe().map { it.wifiOnly }.distinctUntilChanged(), ::Triple)

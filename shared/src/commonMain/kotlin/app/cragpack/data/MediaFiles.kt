@@ -9,6 +9,8 @@ import io.github.vinceglb.filekit.createDirectories
 import io.github.vinceglb.filekit.delete
 import io.github.vinceglb.filekit.exists
 import io.github.vinceglb.filekit.filesDir
+import io.github.vinceglb.filekit.list
+import io.github.vinceglb.filekit.name
 import io.github.vinceglb.filekit.resolve
 import io.github.vinceglb.filekit.readBytes
 import io.github.vinceglb.filekit.size
@@ -90,6 +92,15 @@ object MediaFiles {
     internal fun pathFor(mediaId: String, mime: String) = "media/$mediaId.${extension(mime)}"
 
     internal suspend fun read(localPath: String): ByteArray = FileKit.filesDir.resolve(localPath).readBytes()
+
+    /** Removes a file and the first frame made from it, if any. */
+    internal suspend fun delete(localPath: String) {
+        listOf(localPath, "$localPath.jpg").map { FileKit.filesDir.resolve(it) }.filter { it.exists() }.forEach { it.delete() }
+    }
+
+    /** Every file name in the media folder (photos, videos, video frames). */
+    internal fun listMedia(): List<String> =
+        FileKit.filesDir.resolve("media").takeIf { it.exists() }?.list()?.map { it.name }.orEmpty()
 
     internal suspend fun write(localPath: String, bytes: ByteArray) {
         FileKit.filesDir.resolve("media").createDirectories()

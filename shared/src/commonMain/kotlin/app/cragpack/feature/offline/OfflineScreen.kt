@@ -106,6 +106,9 @@ class OfflineViewModel(private val graph: AppGraph, private val tripId: String) 
 
     fun pause(paused: Boolean) = viewModelScope.launch(Dispatchers.IO) { graph.media.pauseOffline(tripId, paused) }
 
+    /** Brings back the days removed in Storage. */
+    fun download() = viewModelScope.launch(Dispatchers.IO) { graph.media.saveOffline(tripId) }
+
     fun setWifiOnly(on: Boolean) = viewModelScope.launch(Dispatchers.IO) { graph.settings.setWifiOnly(on) }
 
     /** After freeing space: the worker skipped what didn't fit, so start it again. */
@@ -123,6 +126,7 @@ fun OfflineScreen(vm: OfflineViewModel, onBack: () -> Unit, onFreeUp: () -> Unit
         CtScreen(
             dock = {
                 when {
+                    offline.done && offline.skipped > 0 -> CtaDock("Download", LucideIcon.Download, { vm.download() })
                     offline.done -> Unit
                     hold is SaveHold.StorageFull -> CtaDock("Retry all", LucideIcon.RefreshCw, vm::retryAll)
                     offline.paused -> CtaDock("Resume", LucideIcon.Play, { vm.pause(false) })
@@ -172,7 +176,7 @@ fun OfflineScreen(vm: OfflineViewModel, onBack: () -> Unit, onFreeUp: () -> Unit
                             when {
                                 o.savedFiles >= o.files -> StatusTag("Saved", dot = 1f)
                                 o.savedFiles > 0 -> SegmentedProgress(o.savedFiles.toFloat() / o.files, Modifier.width(72.dp))
-                                else -> CtText("Queued", color = CragpackTheme.colors.ink2, maxLines = 1)
+                                else -> CtText(if (offline.done) "Not saved" else "Queued", color = CragpackTheme.colors.ink2, maxLines = 1)
                             }
                         },
                     )
@@ -185,7 +189,7 @@ fun OfflineScreen(vm: OfflineViewModel, onBack: () -> Unit, onFreeUp: () -> Unit
 /** A trip's Save offline on its card: Saved, Saving N% (its ring filling up) or Paused (dashed). */
 @Composable
 fun OfflineTag(offline: TripOffline, modifier: Modifier = Modifier) = when {
-    offline.done -> StatusTag("Saved", modifier, dot = 1f)
+    offline.done -> StatusTag("Saved", modifier, dot = if (offline.skipped > 0) 0.5f else 1f)
     offline.paused -> StatusTag("Paused", modifier, todo = true)
     else -> StatusTag("Saving ${(offline.fraction * 100).toInt()}%", modifier, dot = offline.fraction, saving = true)
 }

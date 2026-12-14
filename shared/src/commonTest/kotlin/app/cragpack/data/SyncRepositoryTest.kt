@@ -168,6 +168,22 @@ class SyncRepositoryTest {
         val saved = graph.media.observeOffline().first().getValue(trip)
         assertEquals(listOf(true, 1f, 0), listOf(saved.done, saved.fraction, saved.objectivesMissing))
         assertEquals(listOf(1 to 1), graph.media.observeOfflineObjectives(trip).first().map { it.files to it.savedFiles })
+
+        // Settings → Storage. The objective isn't planned, so its file sits on the "" day.
+        graph.media.pauseOffline(trip, false)
+        assertEquals(listOf(StoredDay("", null, 1, 9_000_000, 0, 0)), graph.media.observeStorage().first().single().days)
+        assertEquals(listOf("m2"), q.selectRemovable(trip, "").executeAsList().map { it.media_id })
+        q.skipDay(trip, "")
+        q.forgetFile("m2")
+        assertEquals(emptyList(), downloads(), "a removed day stays off")
+        assertEquals(1, graph.media.observeOffline().first().getValue(trip).skipped, "so Download comes back")
+        graph.media.saveOffline(trip)
+        assertEquals(listOf("m2"), downloads(), "until Download")
+
+        q.downloaded("m2", "media/m2.mp4", 9_000_000)
+        assertEquals(emptyList(), q.selectOrphans().executeAsList())
+        graph.objectives.deleteBeta("b2")
+        assertEquals(listOf("m2"), q.selectOrphans().executeAsList().map { it.media_id })
     }
 
     @Test

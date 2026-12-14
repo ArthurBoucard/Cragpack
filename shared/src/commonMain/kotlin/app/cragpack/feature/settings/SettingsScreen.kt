@@ -86,10 +86,10 @@ private val gradeLabels = listOf(GradeDisplay.AsEntered to "As entered", GradeDi
 
 /**
  * Settings (27). Without an account the account row reads "Create account" and opens the account prompt (design gap, decided).
- * ponytail: Storage management (remove offline copies) arrives with the offline pack (Phase 3).
+ * Storage opens the per-trip list of files on this phone.
  */
 @Composable
-fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: () -> Unit) {
+fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: () -> Unit, onStorage: () -> Unit) {
     val settings by vm.settings.collectAsStateWithLifecycle()
     val storage by vm.storageBytes.collectAsStateWithLifecycle()
     val account by vm.account.collectAsStateWithLifecycle()
@@ -160,6 +160,7 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: (
             CtSwitchRow("Wi-Fi only", settings.wifiOnly, vm::setWifiOnly)
             ListRow(
                 "Storage",
+                onClick = onStorage,
                 leading = {
                     Box(Modifier.size(SizeTokens.tapSm), contentAlignment = Alignment.Center) { CtIcon(LucideIcon.HardDrive, null) }
                 },

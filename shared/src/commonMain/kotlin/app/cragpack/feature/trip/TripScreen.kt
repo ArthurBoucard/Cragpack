@@ -243,14 +243,15 @@ private fun Overview(
                     todo = missing > 0,
                     onClick = { onTab(3) },
                 )
-                // Files to save: their size, and Download until the trip is saved offline (then the tile opens its progress).
+                // Files to save: their size, and Download until the trip is saved offline (then the tile opens its progress),
+                // or again while days removed in Storage are missing.
                 val size = formatBytes(offline.bytes).split(" ")
                 StatTile(
                     "Beta", if (offline.files > 0) size[0] else "${stats.beta}", Modifier.weight(1f),
                     unit = size[1].takeIf { offline.files > 0 },
                     line = if (offline.files > 0) "${offline.files} photos & videos" else "videos, photos & notes",
                     onClick = onOffline.takeIf { offline.saving },
-                    action = { if (!offline.saving) CtIconButton(LucideIcon.Download, "Save offline", onDownload) },
+                    action = { if (!offline.saving || offline.skipped > 0) CtIconButton(LucideIcon.Download, "Save offline", onDownload) },
                 )
             }
             if (ui.betaLeavingSoon && stats.beta > 0) {

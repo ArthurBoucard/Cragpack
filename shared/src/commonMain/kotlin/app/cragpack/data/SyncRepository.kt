@@ -138,7 +138,7 @@ class SyncRepository internal constructor(
             val myTrips = pull.getValue("trips").jsonArray.map { it.jsonPrimitive.content }.toSet()
             // A trip pulled before (it has a cursor) that the server no longer lists: I left or was removed.
             // Trips without a cursor were made here and haven't gone up yet: they stay.
-            // ponytail: media rows and their files stay behind; Storage management (Phase 3) clears them.
+            // Their media rows stay; the files go at the next launch (MediaRepository.cleanUp).
             db.syncQueries.selectCursors().executeAsList().map { it.name }.filter { it != ME && it !in myTrips }
                 .forEach { db.tripQueries.forgetTrip(tripId = it, me = me.value) }
             myTrips.forEach { db.syncQueries.putState(it, cursor) }

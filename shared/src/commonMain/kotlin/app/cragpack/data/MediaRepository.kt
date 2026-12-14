@@ -6,6 +6,7 @@ import app.cash.sqldelight.coroutines.mapToOne
 import app.cragpack.data.db.CragpackDb
 import app.cragpack.domain.grade.Grade
 import app.cragpack.domain.grade.GradeScale
+import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -30,9 +31,18 @@ data class TripOffline(
     val bytes: Long = 0,
     val savedBytes: Long = 0,
     val objectivesMissing: Int = 0,
+    val skipped: Int = 0,
 ) {
     val done: Boolean get() = savedFiles >= files
     val fraction: Float get() = if (bytes == 0L) 1f else savedBytes.toFloat() / bytes
+}
+
+/** One day of a trip in Settings → Storage ([date] null = not planned): its beta files on this phone. */
+data class StoredDay(val dayId: String, val date: LocalDate?, val files: Int, val bytes: Long, val unsent: Int, val gone: Int)
+
+/** A trip's beta files on this phone, per day. */
+data class StoredTrip(val tripId: String, val name: String, val end: LocalDate, val days: List<StoredDay>) {
+    val bytes: Long get() = days.sumOf { it.bytes }
 }
 
 /** A row of Saving offline (11). */
@@ -64,7 +74,7 @@ class MediaRepository internal constructor(
     fun observeOffline(): Flow<Map<String, TripOffline>> = q.selectOffline().asFlow().mapToList(io).map { rows ->
         rows.associate {
             it.trip_id to TripOffline(
-                it.saving, it.paused != 0L, it.files.toInt(), it.saved_files.toInt(), it.bytes.toLong(), it.saved_bytes.toLong(), it.objectives_missing.toInt(),
+                it.saving, it.paused != 0L, it.files.toInt(), it.saved_files.toInt(), it.bytes.toLong(), it.saved_bytes.toLong(), it.objectives_missing.toInt(), it.skipped.toInt(),
             )
         }
     }
@@ -73,6 +83,44 @@ class MediaRepository internal constructor(
         q.selectOfflineObjectives(tripId).asFlow().mapToList(io).map { rows ->
             rows.map { OfflineObjective(it.id, it.name, Grade(GradeScale.valueOf(it.grade_scale), it.grade_value), it.files.toInt(), it.saved_files.toInt()) }
         }
+
+    fun observeStorage(): Flow<List<StoredTrip>> = q.selectStorage().asFlow().mapToList(io).map { rows ->
+        rows.groupBy { it.trip_id }.map { (tripId, days) ->
+            StoredTrip(
+                tripId, days.first().trip_name, LocalDate.parse(days.first().end_date),
+                days.map {
+                    StoredDay(it.day_id, it.date?.let(LocalDate::parse), it.files.toInt(), it.bytes?.toLong() ?: 0, it.unsent?.toInt() ?: 0, it.gone?.toInt() ?: 0)
+                },
+            )
+        }
+    }
+
+    /**
+     * Removes a trip's files from this phone, or one day's ([dayId], '' = not planned). Files of mine not on the
+     * server yet stay. A trip saved offline stops saving, or skips that day until its Download is tapped again.
+     */
+    suspend fun removeOffline(tripId: String, dayId: String? = null) = withContext(io) {
+        if (dayId == null) q.stopOffline(tripId) else q.skipDay(tripId, dayId)
+        q.selectRemovable(tripId, dayId).executeAsList().forEach {
+            q.forgetFile(it.media_id)
+            MediaFiles.delete(it.local_path)
+        }
+    }
+
+    /**
+     * Deletes the files nothing uses any more: a deleted photo, a trip left, a cover picked then abandoned.
+     * Run once at launch, before anything can be imported (an import writes its file just before its row). A file
+     * with no media row at all is an abandoned import; one with a row may be a download landing right now, so
+     * only its row says when it goes (selectOrphans).
+     */
+    internal suspend fun cleanUp() = withContext(io) {
+        q.selectOrphans().executeAsList().forEach {
+            q.forgetFile(it.media_id)
+            MediaFiles.delete(it.local_path)
+        }
+        val known = q.selectMediaIds().executeAsList().toSet()
+        MediaFiles.listMedia().filter { it.substringBefore('.') !in known }.forEach { MediaFiles.delete("media/$it") }
+    }
 
     /** Turns Save offline on for a trip: its files download in the background. */
     fun saveOffline(tripId: String) = q.saveOffline(tripId)

@@ -31,6 +31,8 @@ import app.cragpack.feature.join.JoinScreen
 import app.cragpack.feature.join.JoinViewModel
 import app.cragpack.feature.offline.OfflineScreen
 import app.cragpack.feature.offline.OfflineViewModel
+import app.cragpack.feature.storage.StorageScreen
+import app.cragpack.feature.storage.StorageViewModel
 import app.cragpack.feature.gear.GearViewModel
 import app.cragpack.feature.logbook.LogSendScreen
 import app.cragpack.feature.logbook.LogSendViewModel
@@ -75,6 +77,7 @@ import kotlinx.serialization.Serializable
 @Serializable private data class CrewRoute(val tripId: String, val invite: Boolean = false)
 @Serializable private data class JoinRoute(val token: String)
 @Serializable private data class OfflineRoute(val tripId: String)
+@Serializable private data object StorageRoute
 
 /** Root of the app on both platforms. Trips home is the root (docs/03 navigation model). */
 @Composable
@@ -169,7 +172,7 @@ private fun AppNav(graph: AppGraph) {
         }
         composable<OfflineRoute> { entry ->
             val tripId = entry.toRoute<OfflineRoute>().tripId
-            OfflineScreen(viewModel { OfflineViewModel(graph, tripId) }, onBack = { nav.back() }, onFreeUp = { nav.open(SettingsRoute) })
+            OfflineScreen(viewModel { OfflineViewModel(graph, tripId) }, onBack = { nav.back() }, onFreeUp = { nav.open(StorageRoute) })
         }
         composable<ObjectiveFormRoute> { entry ->
             val route = entry.toRoute<ObjectiveFormRoute>()
@@ -207,8 +210,14 @@ private fun AppNav(graph: AppGraph) {
         }
         composable<LogSendRoute> { LogSendScreen(viewModel { LogSendViewModel(graph) }, onClose = { nav.back() }) }
         composable<SettingsRoute> {
-            SettingsScreen(viewModel { SettingsViewModel(graph) }, onBack = { nav.back() }, onCreateAccount = { nav.open(AccountRoute) })
+            SettingsScreen(
+                viewModel { SettingsViewModel(graph) },
+                onBack = { nav.back() },
+                onCreateAccount = { nav.open(AccountRoute) },
+                onStorage = { nav.open(StorageRoute) },
+            )
         }
+        composable<StorageRoute> { StorageScreen(viewModel { StorageViewModel(graph) }, onBack = { nav.back() }) }
         // Back to whatever asked for an account: that screen carries on now that there is one (tech spec §2).
         composable<AccountRoute> { AccountScreen(viewModel { AccountViewModel(graph) }, onBack = { nav.back() }, onDone = { nav.back() }) }
         composable<TripSettingsRoute> { entry ->

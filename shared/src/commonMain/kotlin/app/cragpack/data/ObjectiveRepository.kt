@@ -132,7 +132,7 @@ class ObjectiveRepository internal constructor(
         q.updateBetaText(text.trim(), now(), betaId)
     }
 
-    /** Removes any beta item. ponytail: a removed photo or video keeps its file until storage management (Phase 3). */
+    /** Removes any beta item. Its file goes at the next launch (MediaRepository.cleanUp). */
     fun deleteBeta(betaId: String) = q.deleteBeta(now(), betaId)
 
     fun addYoutube(objectiveId: String, url: String) {

@@ -169,5 +169,6 @@ forgetTrip {
     DELETE FROM log_entry WHERE trip_id = :tripId AND user_id <> :me;
     DELETE FROM trip WHERE id = :tripId;
     DELETE FROM trip_offline WHERE trip_id = :tripId;
+    DELETE FROM offline_skip WHERE trip_id = :tripId;
     DELETE FROM sync_state WHERE name = :tripId;
 }

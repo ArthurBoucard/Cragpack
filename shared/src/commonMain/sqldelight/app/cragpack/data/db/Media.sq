@@ -35,10 +35,19 @@ CREATE TABLE trip_offline (
     paused INTEGER NOT NULL DEFAULT 0
 );
 
--- Every beta file of a live trip, with whether it's on this phone. A file the server removed and this phone
--- never had is left out: it can't be saved any more.
+-- Device only: days of a trip whose files were removed from this phone (Settings → Storage); '' = objectives
+-- not planned on a day. Save offline skips them until the trip's Download is tapped again.
+CREATE TABLE offline_skip (
+    trip_id TEXT NOT NULL,
+    day_id TEXT NOT NULL,
+    PRIMARY KEY (trip_id, day_id)
+);
+
+-- Every beta file of a live trip, with the day its objective is planned on ('' = not planned) and whether it's
+-- on this phone. A file the server removed and this phone never had is left out: it can't be saved any more.
 CREATE VIEW trip_file AS
 SELECT o.trip_id, o.id AS objective_id, m.id AS media_id, m.mime, m.size_bytes,
+       coalesce((SELECT p.day_id FROM plan_item p WHERE p.objective_id = o.id AND p.deleted_at IS NULL), '') AS day_id,
        EXISTS (SELECT 1 FROM media_cache c WHERE c.media_id = m.id) AS saved
 FROM beta_item b
 JOIN objective o ON o.id = b.objective_id
@@ -46,6 +55,11 @@ JOIN trip t ON t.id = o.trip_id
 JOIN media m ON m.id = b.media_id
 WHERE b.deleted_at IS NULL AND o.deleted_at IS NULL AND t.deleted_at IS NULL
   AND (m.deleted_at IS NULL OR EXISTS (SELECT 1 FROM media_cache c WHERE c.media_id = m.id));
+
+-- What Save offline fetches: the trip's files, less the days removed from this phone.
+CREATE VIEW pack_file AS
+SELECT f.* FROM trip_file f
+WHERE NOT EXISTS (SELECT 1 FROM offline_skip s WHERE s.trip_id = f.trip_id AND s.day_id = f.day_id);
 
 insertMedia:
 INSERT INTO media (id, trip_id, owner_id, mime, size_bytes, upload_state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'queued', ?, ?);
@@ -94,7 +108,7 @@ WHERE m.deleted_at IS NULL AND m.upload_state = 'uploaded'
   AND NOT EXISTS (SELECT 1 FROM media_cache c WHERE c.media_id = m.id)
   AND (m.id IN (SELECT media_id FROM media_wanted)
     OR m.id IN (SELECT cover_media_id FROM trip WHERE deleted_at IS NULL AND cover_media_id IS NOT NULL)
-    OR m.id IN (SELECT f.media_id FROM trip_file f JOIN trip_offline p ON p.trip_id = f.trip_id WHERE p.paused = 0))
+    OR m.id IN (SELECT f.media_id FROM pack_file f JOIN trip_offline p ON p.trip_id = f.trip_id WHERE p.paused = 0))
 ORDER BY m.id IN (SELECT media_id FROM media_wanted) DESC,
          m.id IN (SELECT cover_media_id FROM trip WHERE cover_media_id IS NOT NULL) DESC, m.created_at;
 
@@ -107,27 +121,72 @@ downloaded {
 countUploadsDue:
 SELECT count(*) FROM media m WHERE m.owner_id = :me AND m.upload_state = 'queued' AND m.deleted_at IS NULL AND coalesce(m.retry_at, 0) <= :now;
 
-saveOffline:
-INSERT OR REPLACE INTO trip_offline (trip_id, paused) VALUES (?, 0);
+-- Download: Save offline goes on, for every day again.
+saveOffline {
+    INSERT OR REPLACE INTO trip_offline (trip_id, paused) VALUES (:tripId, 0);
+    DELETE FROM offline_skip WHERE trip_id = :tripId;
+}
 
 pauseOffline:
 UPDATE trip_offline SET paused = ? WHERE trip_id = ?;
 
-stopOffline:
-DELETE FROM trip_offline WHERE trip_id = ?;
+stopOffline {
+    DELETE FROM trip_offline WHERE trip_id = :tripId;
+    DELETE FROM offline_skip WHERE trip_id = :tripId;
+}
+
+skipDay:
+INSERT OR IGNORE INTO offline_skip (trip_id, day_id) VALUES (?, ?);
+
+-- Settings → Storage: beta files on this phone per trip and day. [unsent]: mine not on the server yet, kept
+-- whatever happens. [gone]: no longer on the server, so removing them loses them.
+selectStorage:
+SELECT f.trip_id, t.name AS trip_name, t.end_date, f.day_id, d.date,
+       count(*) AS files, sum(c.bytes) AS bytes,
+       sum(m.upload_state <> 'uploaded') AS unsent, sum(m.deleted_at IS NOT NULL) AS gone
+FROM trip_file f
+JOIN media_cache c ON c.media_id = f.media_id
+JOIN media m ON m.id = f.media_id
+JOIN trip t ON t.id = f.trip_id
+LEFT JOIN day d ON d.id = f.day_id
+GROUP BY f.trip_id, f.day_id
+ORDER BY t.start_date DESC, d.date IS NULL, d.date;
+
+-- A trip's files on this phone (or one day's), that can go: on the server, so they can come back.
+selectRemovable:
+SELECT c.media_id, c.local_path
+FROM trip_file f JOIN media_cache c ON c.media_id = f.media_id JOIN media m ON m.id = f.media_id
+WHERE f.trip_id = :tripId AND (:dayId IS NULL OR f.day_id = :dayId) AND m.upload_state = 'uploaded';
+
+-- Files on this phone nothing uses any more: not a live beta item's, nor a trip's cover.
+selectOrphans:
+SELECT c.media_id, c.local_path FROM media_cache c
+WHERE NOT EXISTS (SELECT 1 FROM beta_item b JOIN objective o ON o.id = b.objective_id JOIN trip t ON t.id = o.trip_id
+        WHERE b.media_id = c.media_id AND b.deleted_at IS NULL AND o.deleted_at IS NULL AND t.deleted_at IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM trip t WHERE t.cover_media_id = c.media_id AND t.deleted_at IS NULL);
+
+selectMediaIds:
+SELECT id FROM media;
+
+forgetFile {
+    DELETE FROM media_cache WHERE media_id = :mediaId;
+    DELETE FROM media_wanted WHERE media_id = :mediaId;
+}
 
 -- Save offline per trip, for the pill, the trip cards and the overview: files and bytes on this phone of all
 -- the trip's beta files, and how many objectives still miss one. Every live trip, saved offline or not.
+-- [skipped]: files missing from days removed in Settings → Storage; they stay off until Download.
 selectOffline:
 SELECT t.id AS trip_id,
        p.trip_id IS NOT NULL AS saving, coalesce(p.paused, 0) AS paused,
        count(f.media_id) AS files, coalesce(sum(f.saved), 0) AS saved_files,
        coalesce(sum(f.size_bytes), 0) AS bytes,
        coalesce(sum(CASE WHEN f.saved THEN f.size_bytes ELSE 0 END), 0) AS saved_bytes,
-       count(DISTINCT CASE WHEN f.saved = 0 THEN f.objective_id END) AS objectives_missing
+       (SELECT count(DISTINCT a.objective_id) FROM trip_file a WHERE a.trip_id = t.id AND a.saved = 0) AS objectives_missing,
+       (SELECT count(*) FROM trip_file a WHERE a.trip_id = t.id AND a.saved = 0) - count(f.media_id) + coalesce(sum(f.saved), 0) AS skipped
 FROM trip t
 LEFT JOIN trip_offline p ON p.trip_id = t.id
-LEFT JOIN trip_file f ON f.trip_id = t.id
+LEFT JOIN pack_file f ON f.trip_id = t.id
 WHERE t.deleted_at IS NULL
 GROUP BY t.id;
 

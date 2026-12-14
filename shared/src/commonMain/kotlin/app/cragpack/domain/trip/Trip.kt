@@ -24,11 +24,14 @@ data class Trip(
      * Beta photos and videos stay on the server through this day, a week after the trip; the daily purge
      * removes them after it (supabase/006_media.sql). Covers, notes and YouTube links stay.
      */
-    val betaKeptUntil: LocalDate get() = end.plus(7, DateTimeUnit.DAY)
+    val betaKeptUntil: LocalDate get() = betaKeptUntil(end)
 
     /** The last week the server keeps beta files: the trip is over, save it offline now or lose them. */
     fun betaLeavingSoon(today: LocalDate): Boolean = today > end && today <= betaKeptUntil
 }
+
+/** The last day the server keeps beta files of a trip ending on [end]: a week later (D14). */
+fun betaKeptUntil(end: LocalDate): LocalDate = end.plus(7, DateTimeUnit.DAY)
 
 /** A climber shown as an avatar. [colorIndex] is the join order (1..5 then repeat). Blank [name] = no name yet. */
 data class Person(val id: String, val name: String, val colorIndex: Int) {
