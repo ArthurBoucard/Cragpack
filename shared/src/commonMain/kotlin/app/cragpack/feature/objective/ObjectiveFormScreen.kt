@@ -55,7 +55,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-data class ObjectiveForm(val name: String = "", val style: ClimbStyle = ClimbStyle.Boulder, val grade: Grade? = null, val sectorId: String? = null) {
+data class ObjectiveForm(val name: String = "", val style: ClimbStyle, val grade: Grade? = null, val sectorId: String? = null) {
     val canSave get() = name.isNotBlank() && grade != null
 
     fun withStyle(s: ClimbStyle) = copy(style = s, grade = grade.keptFor(s))
@@ -63,7 +63,7 @@ data class ObjectiveForm(val name: String = "", val style: ClimbStyle = ClimbSty
 
 /** Add objective (12), or edit one when [objectiveId] is set (the ⋮ on boulder detail). */
 class ObjectiveFormViewModel(private val graph: AppGraph, private val tripId: String, private val objectiveId: String?) : ViewModel() {
-    var form by mutableStateOf(ObjectiveForm())
+    var form by mutableStateOf(ObjectiveForm(style = graph.settings.current().style))
     val editing = objectiveId != null
     val sectors = graph.objectives.observeSectors(tripId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -84,7 +84,7 @@ class ObjectiveFormViewModel(private val graph: AppGraph, private val tripId: St
         val f = form
         val grade = f.grade!!
         if (objectiveId != null) objectiveId.also { graph.objectives.update(it, f.name, f.style, grade, f.sectorId) }
-        else graph.objectives.add(tripId, f.name, f.style, grade, f.sectorId)
+        else graph.objectives.add(tripId, f.name, f.style, grade, f.sectorId).also { graph.settings.setStyle(f.style) }
     }
 }
 

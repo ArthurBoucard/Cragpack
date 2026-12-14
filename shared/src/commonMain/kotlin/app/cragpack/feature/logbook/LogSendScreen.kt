@@ -51,7 +51,7 @@ import kotlinx.datetime.LocalDate
 data class LogSendForm(
     val name: String = "",
     val crag: String = "",
-    val style: ClimbStyle = ClimbStyle.Boulder,
+    val style: ClimbStyle,
     val grade: Grade? = null,
     val result: LogStyle = LogStyle.Sent,
     val date: LocalDate,
@@ -61,11 +61,12 @@ data class LogSendForm(
 
 class LogSendViewModel(private val graph: AppGraph) : ViewModel() {
     val today = graph.today()
-    var form by mutableStateOf(LogSendForm(date = today))
+    var form by mutableStateOf(LogSendForm(style = graph.settings.current().style, date = today))
 
     suspend fun log() = withContext(Dispatchers.IO) {
         val f = form
         graph.logs.logOutside(f.name, f.grade!!, f.crag, f.date, f.result)
+        graph.settings.setStyle(f.style)
     }
 }
 
