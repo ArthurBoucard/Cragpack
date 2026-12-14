@@ -108,7 +108,7 @@ class TripViewModel(private val graph: AppGraph, private val tripId: String) : V
 
 private val tabs = listOf(
     "Trip" to LucideIcon.Crag,
-    "Projects" to LucideIcon.Star,
+    "Project" to LucideIcon.Star,
     "Plan" to LucideIcon.Calendar,
     "Gear" to LucideIcon.Quickdraw,
     "Log" to LucideIcon.NotebookPen,

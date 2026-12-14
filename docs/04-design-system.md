@@ -116,7 +116,7 @@ Each texture has one place. Nowhere else.
 
 ## Dock
 
-- 5 equal columns. Each has an icon over a 13 `tab` label: Trip (crag), Projects (star), Plan (calendar), Gear (quickdraw), Log (notebook-pen).
+- 5 equal columns. Each has an icon over a 13 `tab` label: Trip (crag), Project (star), Plan (calendar), Gear (quickdraw), Log (notebook-pen).
 - The current tab is an inset block in the screen colour (`bg`, radius sm). The dock itself is radius md.
 - `CtaDock` and `LogDock` replace it when a screen has one primary action.
 
