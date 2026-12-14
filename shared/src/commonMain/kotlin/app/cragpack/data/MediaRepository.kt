@@ -79,6 +79,9 @@ class MediaRepository internal constructor(
         }
     }
 
+    /** Keeps my offline status for the crew (member_offline, Crew 07) in step with this phone, while the app runs. */
+    internal suspend fun reportOffline() = q.selectOffline().asFlow().collect { withContext(io) { q.reportOffline(me.value, now()) } }
+
     fun observeOfflineObjectives(tripId: String): Flow<List<OfflineObjective>> =
         q.selectOfflineObjectives(tripId).asFlow().mapToList(io).map { rows ->
             rows.map { OfflineObjective(it.id, it.name, Grade(GradeScale.valueOf(it.grade_scale), it.grade_value), it.files.toInt(), it.saved_files.toInt()) }

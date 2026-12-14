@@ -26,6 +26,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.time.Clock
@@ -184,6 +186,25 @@ class SyncRepositoryTest {
         assertEquals(emptyList(), q.selectOrphans().executeAsList())
         graph.objectives.deleteBeta("b2")
         assertEquals(listOf("m2"), q.selectOrphans().executeAsList().map { it.media_id })
+    }
+
+    @Test
+    fun theCrewSeesHowMuchOfTheTripIHoldOffline() = runTest {
+        val trip = signedInWithATrip()
+        val q = graph.db.mediaQueries
+        suspend fun mine() = graph.trips.observeCrew(trip).first().single { it.person.id == lea }.saved
+        q.reportOffline(lea, 1)
+        assertEquals(null, mine(), "not saved offline")
+
+        graph.media.saveOffline(trip)
+        q.reportOffline(lea, 2)
+        assertEquals(1f, mine(), "no beta yet: nothing to fetch")
+        graph.sync.syncNow()
+        assertEquals(listOf(trip to 0L), pushed.getValue("member_offline").map { it.str("trip_id") to it.getValue("total_bytes").jsonPrimitive.long })
+
+        graph.media.removeOffline(trip)
+        q.reportOffline(lea, 3)
+        assertEquals(null, mine())
     }
 
     @Test

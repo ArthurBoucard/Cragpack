@@ -62,6 +62,11 @@ internal val syncTables = listOf(
         cols("trip_id" to text, "user_id" to text, "role" to text, "color_index" to int, "joined_at" to int, *stamps(created = false)),
     ),
     SyncTable(
+        "member_offline", listOf("trip_id", "user_id"),
+        cols("trip_id" to text, "user_id" to text, "saved_bytes" to int, "total_bytes" to int, *stamps(created = false)),
+        mine = "user_id = (SELECT id FROM user WHERE is_me = 1)",
+    ),
+    SyncTable(
         "media", listOf("id"),
         cols("id" to text, "trip_id" to text, "owner_id" to text, "mime" to text, "size_bytes" to int, *stamps()),
         mine = "upload_state = 'uploaded'",

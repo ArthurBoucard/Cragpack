@@ -61,7 +61,11 @@ class TripRepository internal constructor(
     ) { trip, crews, stats -> trip?.let { TripDetail(it, crews[id].orEmpty(), stats) } }
 
     fun observeCrew(tripId: String): Flow<List<CrewMember>> =
-        db.tripQueries.selectCrew(tripId) { id, name, color, role -> CrewMember(Person(id, name, color.toInt()), role == "organiser") }
+        db.tripQueries.selectCrew(tripId) { id, name, color, role, saved, total ->
+            // Holding nothing (just started, or every day removed) reads as not saved.
+            val held = if (saved == null || total == null) null else if (total == 0L) 1f else (saved.toFloat() / total).takeIf { saved > 0 }
+            CrewMember(Person(id, name, color.toInt()), role == "organiser", held)
+        }
             .asFlow().mapToList(io)
 
     fun observeDay(tripId: String, date: LocalDate): Flow<PlannedDay?> =

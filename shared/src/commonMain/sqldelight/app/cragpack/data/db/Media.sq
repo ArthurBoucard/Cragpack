@@ -29,6 +29,18 @@ CREATE TABLE media_wanted (
     media_id TEXT NOT NULL PRIMARY KEY
 );
 
+-- Each climber's offline copy of a trip, for Crew (07, 31). Synced; I write only mine (reportOffline), the last
+-- of my phones to report wins. deleted_at: Save offline turned off.
+CREATE TABLE member_offline (
+    trip_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    saved_bytes INTEGER NOT NULL,
+    total_bytes INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER,
+    PRIMARY KEY (trip_id, user_id)
+);
+
 -- Device only: Save offline is on for this trip (a row), and whether its download is paused.
 CREATE TABLE trip_offline (
     trip_id TEXT NOT NULL PRIMARY KEY,
@@ -137,6 +149,28 @@ stopOffline {
 
 skipDay:
 INSERT OR IGNORE INTO offline_skip (trip_id, day_id) VALUES (?, ?);
+
+-- My offline copy of each trip saved offline, as the crew sees it: all its beta, removed days included.
+CREATE VIEW pack_size AS
+SELECT p.trip_id, coalesce(sum(CASE WHEN f.saved THEN f.size_bytes ELSE 0 END), 0) AS saved_bytes, coalesce(sum(f.size_bytes), 0) AS total_bytes
+FROM trip_offline p
+JOIN trip t ON t.id = p.trip_id AND t.deleted_at IS NULL
+LEFT JOIN trip_file f ON f.trip_id = p.trip_id
+GROUP BY p.trip_id;
+
+-- Brings my member_offline rows in line with pack_size, touching (so syncing) only what changed.
+reportOffline {
+    INSERT OR IGNORE INTO member_offline (trip_id, user_id, saved_bytes, total_bytes, updated_at)
+    SELECT trip_id, :me, saved_bytes, total_bytes, :now FROM pack_size;
+    UPDATE member_offline SET
+        saved_bytes = (SELECT s.saved_bytes FROM pack_size s WHERE s.trip_id = member_offline.trip_id),
+        total_bytes = (SELECT s.total_bytes FROM pack_size s WHERE s.trip_id = member_offline.trip_id),
+        deleted_at = NULL, updated_at = :now
+    WHERE user_id = :me AND EXISTS (SELECT 1 FROM pack_size s WHERE s.trip_id = member_offline.trip_id
+        AND (s.saved_bytes <> member_offline.saved_bytes OR s.total_bytes <> member_offline.total_bytes OR member_offline.deleted_at IS NOT NULL));
+    UPDATE member_offline SET deleted_at = :now, updated_at = :now
+    WHERE user_id = :me AND deleted_at IS NULL AND trip_id NOT IN (SELECT trip_id FROM pack_size);
+}
 
 -- Settings → Storage: beta files on this phone per trip and day. [unsent]: mine not on the server yet, kept
 -- whatever happens. [gone]: no longer on the server, so removing them loses them.
