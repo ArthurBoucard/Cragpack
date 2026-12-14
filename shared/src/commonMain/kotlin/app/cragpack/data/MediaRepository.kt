@@ -92,7 +92,7 @@ class MediaRepository internal constructor(
             StoredTrip(
                 tripId, days.first().trip_name, LocalDate.parse(days.first().end_date),
                 days.map {
-                    StoredDay(it.day_id, it.date?.let(LocalDate::parse), it.files.toInt(), it.bytes?.toLong() ?: 0, it.unsent?.toInt() ?: 0, it.gone?.toInt() ?: 0)
+                    StoredDay(it.day_id, it.date?.let(LocalDate::parse), it.files.toInt(), it.bytes, it.unsent.toInt(), it.gone.toInt())
                 },
             )
         }
