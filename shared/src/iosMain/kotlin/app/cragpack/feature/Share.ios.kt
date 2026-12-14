@@ -8,10 +8,14 @@ import kotlinx.cinterop.BetaInteropApi
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.cinterop.addressOf
 import kotlinx.cinterop.usePinned
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import org.jetbrains.skia.EncodedImageFormat
 import org.jetbrains.skia.Image
 import platform.Foundation.NSData
 import platform.Foundation.create
+import platform.Photos.PHAssetChangeRequest
+import platform.Photos.PHPhotoLibrary
 import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 import platform.UIKit.UIImage
@@ -21,6 +25,21 @@ actual fun rememberShareText(): (text: String) -> Unit = remember { { text -> sh
 
 @Composable
 actual fun rememberShareImage(): (png: ByteArray) -> Unit = remember { { png -> shareSheet(UIImage(data = png.toNSData())) } }
+
+/** iOS asks for add-only Photos access the first time (NSPhotoLibraryAddUsageDescription in project.yml). */
+@Composable
+actual fun rememberSaveImage(): suspend (png: ByteArray) -> SavedImage = remember {
+    { png ->
+        val image = UIImage(data = png.toNSData())
+        suspendCoroutine { done ->
+            PHPhotoLibrary.sharedPhotoLibrary().performChanges(
+                { PHAssetChangeRequest.creationRequestForAssetFromImage(image) },
+                // ponytail: any failure reads as no access, by far the likely one; split them if others show up.
+                completionHandler = { ok, _ -> done.resume(if (ok) SavedImage.Saved else SavedImage.Denied) },
+            )
+        }
+    }
+}
 
 // ponytail: iPhone only; an iPad would need the sheet anchored to the Share button.
 private fun shareSheet(item: Any) {
