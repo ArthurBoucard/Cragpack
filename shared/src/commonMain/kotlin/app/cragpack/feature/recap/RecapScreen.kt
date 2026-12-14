@@ -82,7 +82,7 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit, onShare: (boulders: Bool
     val ui by vm.state.collectAsStateWithLifecycle()
     var picked by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val boulders = picked ?: ui?.recap?.mostlyBoulders ?: false
-    CtScreen(statusBarStrip = false, dock = { CtaDock("Share recap", LucideIcon.Share, { onShare(boulders) }) }) { bottom ->
+    CtScreen(statusBarStrip = false, dock = { CtaDock("Share recap", LucideIcon.Share, { onShare(boulders) }, enabled = ui != null) }) { bottom ->
         val (trip, crewSize, r) = ui ?: return@CtScreen
         LightStatusBarIcons()
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap * 2)) {

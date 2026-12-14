@@ -57,7 +57,7 @@ No warm browns anywhere. `bannerLine` (#ecebe6) draws the contours.
 
 | Band | Colour | Boulder (Font) | Route (French) | Boulder (V) | Route (YDS) |
 |---|---|---|---|---|---|
-| 1, 2 | soft lilac #d9cdef | 1 – 2+ | 1a – 2c | VB | – |
+| 1, 2 | soft lilac #d9cdef | 1 – 2+ | 1a – 2c | VB | 5.0 (from French 1a – 2c; a stored 5.0 is band 3) |
 | 3, 4 | soft pink #f2b6c6 | 3 – 4+ | 3a – 4c | VB – V0+ | 5.0 – 5.6 |
 | 5 | light green #a6d98c | 5 – 5+ | 5a – 5c | V1 – V2 | 5.7 – 5.9 |
 | 6 | blue #6aa5e0 | 6A – 6C+ | 6a – 6c+ | V3 – V5 | 5.10a – 5.11c |

@@ -37,5 +37,5 @@ fun pyramid(sends: List<Grade>, scale: GradeScale, maxRows: Int = Int.MAX_VALUE)
 /** The discipline a mix of sends is summed up in (pyramid, hardest): boulders only when most of them are. */
 fun mostlyBoulders(grades: List<Grade>): Boolean = grades.count { it.isBoulder } * 2 > grades.size
 
-/** Hardest of a list: highest band, then highest grade within the same scale. */
-fun hardest(grades: List<Grade>): Grade? = grades.maxWithOrNull(compareBy<Grade> { it.band }.thenBy { it.sortIndex })
+/** Hardest of a list: highest band, then highest grade within the same discipline. */
+fun hardest(grades: List<Grade>): Grade? = grades.maxWithOrNull(compareBy<Grade> { it.band }.then(Grade.easiestFirst))

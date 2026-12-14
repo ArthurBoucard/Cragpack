@@ -67,6 +67,14 @@ class LogRepositoryTest {
     }
 
     @Test
+    fun hardestTellsApartYdsGradesWithTheSameFrenchEquivalent() {
+        val sends = listOf("5.11c", "5.11b").map { Grade(GradeScale.YDS, it) }
+        assertEquals("5.11c", hardest(sends)?.value)
+        assertEquals("5.11c", hardest(sends.reversed())?.value)
+        assertEquals("5.1", hardest(listOf("5.1", "5.0").map { Grade(GradeScale.YDS, it) })?.value)
+    }
+
+    @Test
     fun theShareCardFoldsLowerBandsIntoItsLastRow() {
         val sends = listOf("7A", "6A", "5+", "5", "4", "3").map { Grade(GradeScale.Font, it) }
         assertEquals(

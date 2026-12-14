@@ -13,7 +13,8 @@ data class GradeDisplay(val boulders: GradeScale? = null, val routes: GradeScale
     fun entryScale(boulder: Boolean): GradeScale = if (boulder) boulders ?: GradeScale.Font else routes ?: GradeScale.French
 }
 
-internal class GradeRow(val band: Int, val index: Int, val equivalent: String?)
+/** [order]: position in its own scale's table, which breaks [index] ties (YDS 5.11b and 5.11c are both 6c+). */
+internal class GradeRow(val band: Int, val index: Int, val order: Int, val equivalent: String?)
 
 /** A grade stored exactly as entered: scale + value (D7). Use [Grade.of] for untrusted input. */
 data class Grade(val scale: GradeScale, val value: String) {
@@ -34,6 +35,9 @@ data class Grade(val scale: GradeScale, val value: String) {
     fun display(setting: GradeDisplay): String = valueIn((if (isBoulder) setting.boulders else setting.routes) ?: scale)
 
     companion object {
+        /** Easiest first, within one discipline. */
+        val easiestFirst: Comparator<Grade> = compareBy<Grade>({ it.sortIndex }, { it.row.order })
+
         fun of(scale: GradeScale, value: String): Grade? = if (value in table(scale)) Grade(scale, value) else null
 
         /** Every grade of a scale in sort order, for the grade picker. */

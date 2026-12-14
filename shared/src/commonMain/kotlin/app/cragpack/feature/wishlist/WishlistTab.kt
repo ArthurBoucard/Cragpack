@@ -92,10 +92,12 @@ internal fun options(ui: WishlistUi, filter: WishlistFilter, display: GradeDispl
     WishlistFilter.Sector -> ui.sectors + if (ui.all.any { it.sector == null }) listOf(FilterOption(NO_SECTOR, NO_SECTOR)) else emptyList()
     WishlistFilter.Who -> ui.crew.map { FilterOption(it.id, it.label) }
     // One option per colour band and discipline, labelled with the grades actually on the list: "6A – 6C", "6a – 6b+".
-    WishlistFilter.Grade -> ui.all.groupBy { it.grade.filterKey }.entries.sortedBy { (_, list) -> list.first().grade.band }.map { (key, list) ->
-        val grades = list.map { it.grade }.distinct().sortedBy { it.sortIndex }.map { it.display(display) }
-        FilterOption(key, if (grades.size == 1) grades.single() else "${grades.first()} – ${grades.last()}")
-    }
+    WishlistFilter.Grade -> ui.all.groupBy { it.grade.filterKey }.entries
+        .sortedWith(compareBy({ it.value.first().grade.band }, { !it.value.first().grade.isBoulder }))
+        .map { (key, list) ->
+            val grades = list.map { it.grade }.distinct().sortedWith(Grade.easiestFirst).map { it.display(display) }
+            FilterOption(key, if (grades.size == 1) grades.single() else "${grades.first()} – ${grades.last()}")
+        }
 }
 
 internal fun Objective.matches(filter: WishlistFilter, key: String): Boolean = when (filter) {

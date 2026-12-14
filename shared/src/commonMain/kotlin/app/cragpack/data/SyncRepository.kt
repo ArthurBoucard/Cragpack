@@ -126,7 +126,9 @@ class SyncRepository internal constructor(
             for (table in syncTables) {
                 pull[table.remote]?.jsonArray?.forEach { row ->
                     val values = row.jsonObject
-                    if (!table.readable(values)) return@forEach // ponytail: skipped silently; it lands once an app update can read it
+                    // ponytail: skipped silently, and the cursor moves past it: after an app update it only lands once edited again.
+                    // Re-pull after an update that can read more (a new grade scale) if that matters at launch.
+                    if (!table.readable(values)) return@forEach
                     val key = table.keys.joinToString("|") { values.getValue(it).jsonPrimitive.content }
                     if (table.name == "user" && key == me.value) return@forEach // my own name is mine to change
                     val waitingFields = waiting[table.name to key].orEmpty()
