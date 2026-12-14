@@ -13,6 +13,13 @@ class TripTest {
     private val font = trip("font", "2026-04-17", "2026-04-21")
 
     @Test
+    fun betaFilesStayOnTheServerAWeekAfterTheTrip() {
+        assertEquals(LocalDate.parse("2026-04-28"), font.betaKeptUntil)
+        val soon = listOf("2026-04-21", "2026-04-22", "2026-04-28", "2026-04-29").map { font.betaLeavingSoon(LocalDate.parse(it)) }
+        assertEquals(listOf(false, true, true, false), soon)
+    }
+
+    @Test
     fun timing() {
         assertEquals(TripTiming.Upcoming(2), font.timing(LocalDate.parse("2026-04-15")))
         assertEquals(TripTiming.Now(day = 1, days = 5), font.timing(LocalDate.parse("2026-04-17")))

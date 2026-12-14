@@ -36,7 +36,35 @@ data class Objective(
 )
 
 /** [localPath] is relative to the app's files folder (see [MediaFiles]); null for notes and YouTube links. [author]'s id is who added it. */
-data class Beta(val id: String, val type: BetaType, val url: String?, val text: String?, val author: Person, val localPath: String?)
+data class Beta(
+    val id: String,
+    val type: BetaType,
+    val url: String?,
+    val text: String?,
+    val author: Person,
+    val localPath: String?,
+    val durationSec: Int? = null,
+    val mediaId: String? = null,
+    val file: BetaFile = BetaFile.Saved,
+)
+
+/** Where a photo, topo or video's file is, for its tile. Notes and YouTube links are always [Saved]. */
+enum class BetaFile {
+    /** On this phone. */
+    Saved,
+    /** Mine, waiting to upload (Wi-Fi only, or a retry). */
+    Queued,
+    /** Mine, and the upload gave up: the error row offers Retry. */
+    Failed,
+    /** On the server: tap to download. */
+    OnServer,
+    /** Tapped, downloading next. */
+    Wanted,
+    /** A crewmate's, not on the server yet. */
+    Uploading,
+    /** Gone from the server (a week after the trip) and never saved here. */
+    Removed,
+}
 
 data class ObjectiveDetail(val objective: Objective, val beta: List<Beta>)
 
@@ -104,7 +132,7 @@ class ObjectiveRepository internal constructor(
         q.updateBetaText(text.trim(), now(), betaId)
     }
 
-    /** Removes any beta item. ponytail: a removed photo or video keeps its file until storage management (Phase 3). */
+    /** Removes any beta item. Its file goes at the next launch (MediaRepository.cleanUp). */
     fun deleteBeta(betaId: String) = q.deleteBeta(now(), betaId)
 
     fun addYoutube(objectiveId: String, url: String) {
@@ -112,20 +140,23 @@ class ObjectiveRepository internal constructor(
         insertBeta(objectiveId, BetaType.Youtube, url = url.trim())
     }
 
-    /** Records a file already copied to [localPath] by [MediaFiles]. It stays queued for upload until accounts exist. */
-    fun addMedia(objectiveId: String, type: BetaType, mediaId: String, mime: String, bytes: Long, localPath: String) {
+    /** Records a file already copied to [localPath] by [MediaFiles]; [durationSec] for a video. It's queued for upload. */
+    fun addMedia(objectiveId: String, type: BetaType, mediaId: String, mime: String, bytes: Long, localPath: String, durationSec: Int? = null) {
         require(type == BetaType.Photo || type == BetaType.Video || type == BetaType.Topo) { "$type has no file" }
         val t = now()
         db.transaction {
-            q.insertMedia(mediaId, myId, mime, bytes, t, t)
-            q.insertMediaCache(mediaId, localPath, bytes)
-            insertBeta(objectiveId, type, mediaId = mediaId)
+            val tripId = q.selectObjective(objectiveId).executeAsOne().trip_id
+            db.mediaQueries.insertMedia(mediaId, tripId, myId, mime, bytes, t, t)
+            db.mediaQueries.insertMediaCache(mediaId, localPath, bytes)
+            insertBeta(objectiveId, type, mediaId = mediaId, durationSec = durationSec)
         }
     }
 
-    private fun insertBeta(objectiveId: String, type: BetaType, mediaId: String? = null, url: String? = null, text: String? = null) {
+    private fun insertBeta(
+        objectiveId: String, type: BetaType, mediaId: String? = null, url: String? = null, text: String? = null, durationSec: Int? = null,
+    ) {
         val t = now()
-        q.insertBeta(newId(), objectiveId, type.name.lowercase(), mediaId, url, text, myId, t, t)
+        q.insertBeta(newId(), objectiveId, type.name.lowercase(), mediaId, url, text, durationSec?.toLong(), myId, t, t)
     }
 
     private fun observeWanters(tripId: String): Flow<Map<String, List<Person>>> =
@@ -141,6 +172,20 @@ class ObjectiveRepository internal constructor(
                     type = BetaType.entries.first { t -> t.name.equals(it.type, ignoreCase = true) },
                     url = it.url,
                     text = it.text,
+                    durationSec = it.duration_sec?.toInt(),
+                    mediaId = it.media_id,
+                    file = when {
+                        it.media_id == null -> BetaFile.Saved
+                        it.local_path != null -> when (it.upload_state) {
+                            "queued" -> BetaFile.Queued
+                            "failed" -> BetaFile.Failed
+                            else -> BetaFile.Saved
+                        }
+                        it.upload_state == null -> BetaFile.Uploading
+                        it.removed_at != null -> BetaFile.Removed
+                        it.wanted -> BetaFile.Wanted
+                        else -> BetaFile.OnServer
+                    },
                     author = Person(it.created_by, it.author_name, it.color_index.toInt()),
                     localPath = it.local_path,
                 )

@@ -240,7 +240,7 @@ fun BoxScope.CtToast(message: String?, actionLabel: String, onAction: () -> Unit
 fun TabDock(tabs: List<Pair<String, LucideIcon>>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val c = CragpackTheme.colors
     val shape = RoundedCornerShape(RadiusTokens.sm)
-    // Tighter tracking and no gap so "Projects" fits a fifth of a 360-wide phone.
+    // Tighter tracking and no gap so "Project" fits a fifth of a 360-wide phone.
     val style = CragpackTheme.type.tab.copy(letterSpacing = 0.03.em)
     Dock(modifier, gap = 0.dp) {
         tabs.forEachIndexed { i, (label, icon) ->

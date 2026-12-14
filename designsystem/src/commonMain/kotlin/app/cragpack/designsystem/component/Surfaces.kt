@@ -215,12 +215,13 @@ fun AddBetaThumb(onClick: () -> Unit, modifier: Modifier = Modifier) =
         }
     }
 
-/** `.tile` — caps label on top, big mono number at the bottom with an optional [line] under it, optional corner action. Dashed when [todo]. */
+/** `.tile` — caps label on top, big mono number (and [unit]) at the bottom with an optional [line] under it, optional corner action. Dashed when [todo]. */
 @Composable
 fun StatTile(
     label: String,
     value: String,
     modifier: Modifier = Modifier,
+    unit: String? = null,
     line: String? = null,
     todo: Boolean = false,
     onClick: (() -> Unit)? = null,
@@ -232,7 +233,7 @@ fun StatTile(
     ) {
         CtText(label, style = CragpackTheme.type.section, maxLines = 1)
         Column {
-            BigNumber(value)
+            BigNumber(value, unit)
             line?.let { CtText(it, color = CragpackTheme.colors.ink2, maxLines = 1) }
         }
     }

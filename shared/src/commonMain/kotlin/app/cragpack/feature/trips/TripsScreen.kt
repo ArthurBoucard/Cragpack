@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -62,8 +63,14 @@ import app.cragpack.domain.trip.Person
 import app.cragpack.domain.trip.TripTiming
 import app.cragpack.domain.trip.homeOrder
 import app.cragpack.domain.trip.timing
+import app.cragpack.data.TripOffline
+import app.cragpack.feature.offline.OfflineTag
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 
 data class TripCardUi(
@@ -77,14 +84,15 @@ data class TripCardUi(
     val cover: String?,
     /** Past trips: "Oct · 31 sends" */
     val pastLine: String,
+    val offline: TripOffline = TripOffline(),
 )
 
-class TripsViewModel(graph: AppGraph) : ViewModel() {
+class TripsViewModel(private val graph: AppGraph) : ViewModel() {
     /** Your name for the avatar; blank (the generic person) without an account. */
     val myName = graph.account.observe().map { it?.name.orEmpty() }.stateIn(viewModelScope, SharingStarted.Eagerly, "")
 
     /** null while loading. */
-    val trips = graph.trips.observeTrips().map { items ->
+    val trips = combine(graph.trips.observeTrips(), graph.media.observeOffline()) { items, offline ->
         val today = graph.today()
         items.sortedWith(compareBy(homeOrder(today)) { it.trip }).map { (trip, crew, sends) ->
             TripCardUi(
@@ -95,9 +103,12 @@ class TripsViewModel(graph: AppGraph) : ViewModel() {
                 crew = crew,
                 cover = trip.coverPath?.let(MediaFiles::absolute),
                 pastLine = "${formatMonth(trip.start, today)} · $sends ${if (sends == 1) "send" else "sends"}",
+                offline = offline[trip.id] ?: TripOffline(),
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun saveOffline(tripId: String) = viewModelScope.launch(Dispatchers.IO) { graph.media.saveOffline(tripId) }
 }
 
 /** Screens 15 (first launch) and 01. */
@@ -110,6 +121,7 @@ fun TripsScreen(
     onLogbook: () -> Unit,
     onSettings: () -> Unit,
     onJoin: (token: String) -> Unit,
+    onOffline: (tripId: String) -> Unit,
 ) {
     val trips by vm.trips.collectAsStateWithLifecycle()
     val myName by vm.myName.collectAsStateWithLifecycle()
@@ -145,7 +157,9 @@ fun TripsScreen(
                     val past = list.filter { it.timing == TripTiming.Past }
                     items(now, key = { it.id }) { trip -> NowCard(trip, trip.timing as TripTiming.Now) { onOpenTrip(trip.id) } }
                     if (upcoming.isNotEmpty()) item(key = "h-upcoming") { SectionHeader("Upcoming", Modifier.padding(top = 12.dp), count = upcoming.size) }
-                    items(upcoming, key = { it.id }) { trip -> UpcomingCard(trip) { onOpenTrip(trip.id) } }
+                    items(upcoming, key = { it.id }) { trip ->
+                        UpcomingCard(trip, { onOpenTrip(trip.id) }, onDownload = { vm.saveOffline(trip.id); onOffline(trip.id) })
+                    }
                     if (past.isNotEmpty()) item(key = "h-past") { SectionHeader("Past", Modifier.padding(top = 12.dp), count = past.size) }
                     items(past, key = { it.id }) { trip -> PastRow(trip, { onOpenTrip(trip.id) }, { onRecap(trip.id) }) }
                 }
@@ -167,18 +181,23 @@ private fun NowCard(trip: TripCardUi, now: TripTiming.Now, onClick: () -> Unit) 
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CtText(trip.name, style = CragpackTheme.type.h2, maxLines = 2)
             CtText(trip.place, maxLines = 1)
-            AvatarStack(trip.crew.map { it.name to it.colorIndex })
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                AvatarStack(trip.crew.map { it.name to it.colorIndex }, Modifier.weight(1f))
+                if (trip.offline.saving) OfflineTag(trip.offline)
+            }
         }
     }
 }
 
 @Composable
-private fun UpcomingCard(trip: TripCardUi, onClick: () -> Unit) {
-    // ponytail: the Download button arrives with the offline pack (Phase 3).
+private fun UpcomingCard(trip: TripCardUi, onClick: () -> Unit, onDownload: () -> Unit) {
     PhotoCard(Modifier.height(112.dp), trip, onClick) {
-        Column(Modifier.align(Alignment.BottomStart).padding(16.dp)) {
-            CtText(trip.name, style = CragpackTheme.type.h2, maxLines = 1)
-            CtText(trip.place, maxLines = 1)
+        Row(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                CtText(trip.name, style = CragpackTheme.type.h2, maxLines = 1)
+                CtText(trip.place, maxLines = 1)
+            }
+            if (trip.offline.saving) OfflineTag(trip.offline) else CtButton("Download", onDownload, style = CtButtonStyle.Ghost, icon = LucideIcon.Download)
         }
     }
 }

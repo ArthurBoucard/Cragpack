@@ -44,6 +44,7 @@ fun BoxScope.CtBottomSheet(
     title: String,
     onDismiss: () -> Unit,
     titleLeading: (@Composable () -> Unit)? = null,
+    titleTrailing: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     CtBackHandler(enabled = visible, onBack = onDismiss)
@@ -73,6 +74,7 @@ fun BoxScope.CtBottomSheet(
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 titleLeading?.invoke()
                 CtText(title, Modifier.weight(1f), style = CragpackTheme.type.h3, maxLines = 2)
+                titleTrailing?.invoke()
                 CtIconButton(LucideIcon.X, "Close", onDismiss, size = CtIconButtonSize.Sm)
             }
             content()

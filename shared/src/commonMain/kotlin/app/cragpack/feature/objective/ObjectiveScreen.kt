@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -30,6 +30,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import app.cragpack.data.AppGraph
 import app.cragpack.data.Beta
+import app.cragpack.data.BetaFile
+import app.cragpack.data.onUnmeteredNetwork
 import app.cragpack.data.LogUndo
 import app.cragpack.designsystem.component.CtIcon
 import app.cragpack.designsystem.component.CtToast
@@ -77,16 +79,44 @@ import io.github.vinceglb.filekit.dialogs.FileKitType
 import io.github.vinceglb.filekit.dialogs.compose.rememberFilePickerLauncher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
+import app.cragpack.domain.format.formatDayShort
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.datetime.LocalDate
+import app.cragpack.designsystem.component.NoticeRow
 
 class ObjectiveViewModel(private val graph: AppGraph, private val id: String) : ViewModel() {
     /** null while loading, and once deleted. */
     val state = graph.objectives.observeObjective(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val logs = graph.logs.observeForObjective(id).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
     val myId get() = graph.myId
+
+    /** The last day the server keeps this trip's beta files (Trip.betaKeptUntil); null while loading. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val keptUntil = state.map { it?.objective?.tripId }.distinctUntilChanged()
+        .flatMapLatest { trip -> trip?.let { graph.trips.observeTrip(it) } ?: flowOf(null) }
+        .map { it?.trip?.betaKeptUntil }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The Add beta sheet's line about the server keeping files. */
+    fun keptLine(until: LocalDate) =
+        if (graph.today() <= until) "Photos and videos stay on the server until ${formatDayShort(until)}, a week after the trip."
+        else "The server stopped keeping this trip's photos and videos after ${formatDayShort(until)}. YouTube links and notes still work."
+
+    /** Files can't be added once the server no longer keeps them: says why instead (links and notes still go). */
+    fun canAddFiles(): Boolean {
+        val until = keptUntil.value ?: return true
+        if (graph.today() <= until) return true
+        refused = keptLine(until)
+        return false
+    }
 
     /** Each video's first frame (absolute path) by beta id, made the first time the video is shown. */
     val frames = state.map { detail ->
@@ -118,11 +148,38 @@ class ObjectiveViewModel(private val graph: AppGraph, private val id: String) : 
     fun editNote(betaId: String, text: String) = write { editNote(betaId, text) }
     fun deleteBeta(betaId: String) = write { deleteBeta(betaId) }
     fun addYoutube(url: String) = write { addYoutube(id, url) }
+    fun download(mediaId: String) = viewModelScope.launch(Dispatchers.IO) { graph.media.download(mediaId) }
+    fun retryUploads() = viewModelScope.launch(Dispatchers.IO) { graph.media.retryFailed() }
 
+    /** Files wait for Wi-Fi now: the setting is on and this network is metered. */
+    fun waitsForWifi() = graph.settings.current().wifiOnly && !onUnmeteredNetwork()
+
+    /** A video being compressed (0..1): a tile at the end of the strip. */
+    var compressing by mutableStateOf<Float?>(null)
+        private set
+    /** Why the last picked file couldn't be added; shown under the strip until dismissed. */
+    var refused by mutableStateOf<String?>(null)
+
+    /** ponytail: if the app is killed while a video compresses, it's dropped; pick it again. */
     fun addFile(file: PlatformFile, type: BetaType) = viewModelScope.launch(Dispatchers.IO) {
-        // ponytail: a failed copy is dropped silently (the original stays in the gallery); show it once the upload queue (Phase 3) has an error row.
-        runCatching { MediaFiles.import(file, isVideo = type == BetaType.Video) }.onSuccess {
-            graph.objectives.addMedia(id, type, it.id, it.mime, it.bytes, it.localPath)
+        val kind = when (type) {
+            BetaType.Video -> MediaFiles.Kind.Video
+            BetaType.Topo -> MediaFiles.Kind.Topo
+            else -> MediaFiles.Kind.Photo
+        }
+        refused = null
+        if (kind == MediaFiles.Kind.Video) compressing = 0f
+        try {
+            val it = MediaFiles.import(file, kind) { p -> compressing = p }
+            graph.objectives.addMedia(id, type, it.id, it.mime, it.bytes, it.localPath, it.durationSec)
+        } catch (e: MediaFiles.Refused) {
+            refused = e.message
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            refused = "Couldn't add that file."
+        } finally {
+            compressing = null
         }
     }
 
@@ -138,6 +195,7 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
     val ui by vm.state.collectAsStateWithLifecycle()
     val logs by vm.logs.collectAsStateWithLifecycle()
     val frames by vm.frames.collectAsStateWithLifecycle()
+    val keptUntil by vm.keptUntil.collectAsStateWithLifecycle()
     var sheet by rememberSaveable { mutableStateOf<Sheet?>(null) }
     /** The media viewer's page while it's open. */
     var viewing by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -148,7 +206,10 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
     /** The note being edited in the Note sheet; null when adding one. */
     var editingNote by rememberSaveable { mutableStateOf<String?>(null) }
     val media = ui?.beta.orEmpty().filter { it.type != BetaType.Note }
-    val mediaItems = media.map { it.toMediaItem(frames[it.id], mine = it.author.id == vm.myId) }
+    // The viewer shows what can be shown here: files on this phone, and YouTube (online only).
+    val viewable = media.filter { it.localPath != null || it.type == BetaType.Youtube }
+    val mediaItems = viewable.map { it.toMediaItem(frames[it.id], mine = it.author.id == vm.myId) }
+    val waitsForWifi = remember(ui) { vm.waitsForWifi() }
     var pickingType by rememberSaveable { mutableStateOf(BetaType.Photo) }
     val images = rememberFilePickerLauncher(FileKitType.Image) { file -> if (file != null) vm.addFile(file, pickingType) }
     val videos = rememberFilePickerLauncher(FileKitType.Video) { file -> if (file != null) vm.addFile(file, BetaType.Video) }
@@ -176,11 +237,12 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
                     },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-                    CtOption("Video", LucideIcon.Video, { sheet = null; videos.launch() }, Modifier.weight(1f))
-                    CtOption("Photo", LucideIcon.Image, { sheet = null; pickingType = BetaType.Photo; images.launch() }, Modifier.weight(1f))
-                    CtOption("Topo", LucideIcon.FileText, { sheet = null; pickingType = BetaType.Topo; images.launch() }, Modifier.weight(1f))
+                    CtOption("Video", LucideIcon.Video, { sheet = null; if (vm.canAddFiles()) videos.launch() }, Modifier.weight(1f))
+                    CtOption("Photo", LucideIcon.Image, { sheet = null; pickingType = BetaType.Photo; if (vm.canAddFiles()) images.launch() }, Modifier.weight(1f))
+                    CtOption("Topo", LucideIcon.FileText, { sheet = null; pickingType = BetaType.Topo; if (vm.canAddFiles()) images.launch() }, Modifier.weight(1f))
                     CtOption("Note", LucideIcon.NotebookPen, { editingNote = null; note = ""; sheet = Sheet.Note }, Modifier.weight(1f))
                 }
+                keptUntil?.let { CtText(vm.keptLine(it), color = CragpackTheme.colors.ink2) }
             }
             val editing = editingNote
             CtBottomSheet(sheet == Sheet.Note, if (editing == null) "Add note" else "Edit note", { sheet = null }) {
@@ -251,17 +313,37 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
             SectionHeader("Beta", Modifier.padding(horizontal = SizeTokens.edge), count = media.size.takeIf { it > 0 })
             LazyRow(contentPadding = PaddingValues(horizontal = SizeTokens.edge), horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
                 item { AddBetaThumb({ sheet = Sheet.AddBeta }) }
-                itemsIndexed(media, key = { _, b -> b.id }) { i, b ->
-                    val item = mediaItems[i]
-                    BetaThumb(
-                        item.label,
-                        onClick = { viewing = i },
-                        imagePath = item.image,
-                        icon = if (b.type == BetaType.Video || b.type == BetaType.Youtube) LucideIcon.Play else null,
-                        onlineOnly = b.type == BetaType.Youtube,
-                    )
+                items(media, key = { it.id }) { b ->
+                    val i = viewable.indexOf(b)
+                    if (i >= 0) {
+                        val item = mediaItems[i]
+                        BetaThumb(
+                            if (b.file == BetaFile.Queued && waitsForWifi) "Needs Wi-Fi" else item.label,
+                            onClick = { viewing = i },
+                            imagePath = item.image,
+                            icon = if (b.type == BetaType.Video || b.type == BetaType.Youtube) LucideIcon.Play else null,
+                            onlineOnly = b.type == BetaType.Youtube,
+                        )
+                    } else {
+                        val (label, icon) = when (b.file) {
+                            BetaFile.OnServer -> "Tap to download" to LucideIcon.Download
+                            BetaFile.Wanted -> if (waitsForWifi) "Needs Wi-Fi" to LucideIcon.Wifi else "Downloading…" to LucideIcon.RefreshCw // ↓ is only the Download action (rule 4)
+                            BetaFile.Removed -> "Removed from the server" to LucideIcon.CloudOff
+                            else -> "Uploading…" to LucideIcon.RefreshCw
+                        }
+                        BetaThumb(label, onClick = if (b.file == BetaFile.OnServer) ({ b.mediaId?.let(vm::download) }) else null, icon = icon)
+                    }
                 }
+                vm.compressing?.let { p -> item { BetaThumb("Compressing ${(p * 100).toInt()}%", onClick = null, icon = LucideIcon.Video) } }
             }
+            vm.refused?.let { NoticeRow(it, Modifier.padding(horizontal = SizeTokens.edge), actionLabel = "OK", onAction = { vm.refused = null }) }
+            val failed = media.count { it.file == BetaFile.Failed }
+            if (failed > 0) NoticeRow(
+                if (failed == 1) "1 upload failed" else "$failed uploads failed",
+                Modifier.padding(horizontal = SizeTokens.edge),
+                actionLabel = "Retry",
+                onAction = vm::retryUploads,
+            )
             }
             val notes = detail.beta.filter { it.type == BetaType.Note }
             if (notes.isNotEmpty()) Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -293,7 +375,7 @@ private fun Beta.toMediaItem(frame: String?, mine: Boolean): MediaItem {
     val path = localPath?.let(MediaFiles::absolute)
     val by = author.name.ifBlank { null }
     return when (type) {
-        BetaType.Video -> MediaItem(id, "Video", frame, video = path, author = by, authorColor = author.colorIndex, deletable = mine)
+        BetaType.Video -> MediaItem(id, durationSec?.let { "Video · ${it / 60}:${(it % 60).toString().padStart(2, '0')}" } ?: "Video", frame, video = path, author = by, authorColor = author.colorIndex, deletable = mine)
         BetaType.Youtube -> {
             val u = url.orEmpty()
             MediaItem(id, "YouTube", youtubeThumbnail(u), link = if (u.startsWith("http")) u else "https://$u", author = by, authorColor = author.colorIndex, deletable = mine)

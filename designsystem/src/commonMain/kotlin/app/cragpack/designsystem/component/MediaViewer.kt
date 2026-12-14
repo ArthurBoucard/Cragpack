@@ -3,7 +3,6 @@ package app.cragpack.designsystem.component
 import app.cragpack.designsystem.tokens.RadiusTokens
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,10 +12,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -128,7 +125,7 @@ private fun MediaPage(item: MediaItem) {
     }
 }
 
-/** What's on screen, in an outlined tag; YouTube gets the empty "online only" dot. */
+/** What's on screen, in an outlined tag, with its offline dot (rule 4): full for a file on this phone, empty for YouTube (online only). */
 @Composable
 private fun SourcePill(text: String, onlineOnly: Boolean) {
     val c = CragpackTheme.colors
@@ -137,7 +134,7 @@ private fun SourcePill(text: String, onlineOnly: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        if (onlineOnly) Box(Modifier.size(10.dp).border(2.dp, c.ink, CircleShape))
+        OfflineDot(if (onlineOnly) 0f else 1f)
         CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
     }
 }

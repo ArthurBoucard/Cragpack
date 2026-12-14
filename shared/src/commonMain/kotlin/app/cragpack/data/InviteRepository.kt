@@ -12,6 +12,7 @@ import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import kotlinx.serialization.json.put
 
 /**
@@ -40,6 +41,7 @@ class InviteRepository internal constructor(
             start = LocalDate.parse(text("start_date")), end = LocalDate.parse(text("end_date")),
             inviter = p.getValue("inviter").jsonObject.let { it.getValue("name").jsonPrimitive.content to it.getValue("color_index").jsonPrimitive.int },
             crew = p.getValue("crew").jsonArray.map { (it as JsonObject).let { m -> m.getValue("name").jsonPrimitive.content to m.getValue("color_index").jsonPrimitive.int } },
+            mediaBytes = p["media_bytes"]?.jsonPrimitive?.longOrNull ?: 0,
         )
     }
 

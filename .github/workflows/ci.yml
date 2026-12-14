@@ -19,6 +19,13 @@ jobs:
       - uses: actions/setup-java@v5
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v5
+      # The APK talks to Supabase only with these (repository secrets); without them it stays on the phone.
+      - name: Supabase keys for the APK
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
+          GOOGLE_WEB_CLIENT_ID: ${{ secrets.GOOGLE_WEB_CLIENT_ID }}
+        run: printf 'supabase.url=%s\nsupabase.key=%s\ngoogle.webClientId=%s\n' "$SUPABASE_URL" "$SUPABASE_KEY" "$GOOGLE_WEB_CLIENT_ID" > local.properties
       - run: ./gradlew :designsystem:testAndroidHostTest :shared:testAndroidHostTest :androidApp:assembleDebug
       - uses: actions/upload-artifact@v4
         with: { name: cragpack-debug-apk, path: androidApp/build/outputs/apk/debug/*.apk }

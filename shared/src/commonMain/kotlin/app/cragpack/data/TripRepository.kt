@@ -6,6 +6,7 @@ import app.cash.sqldelight.coroutines.mapToOne
 import app.cash.sqldelight.coroutines.mapToOneOrNull
 import app.cragpack.data.db.CragpackDb
 import app.cragpack.domain.trip.CrewMember
+import app.cragpack.domain.trip.OfflineCopy
 import app.cragpack.domain.trip.Person
 import app.cragpack.domain.trip.Trip
 import kotlinx.coroutines.Dispatchers
@@ -61,7 +62,12 @@ class TripRepository internal constructor(
     ) { trip, crews, stats -> trip?.let { TripDetail(it, crews[id].orEmpty(), stats) } }
 
     fun observeCrew(tripId: String): Flow<List<CrewMember>> =
-        db.tripQueries.selectCrew(tripId) { id, name, color, role -> CrewMember(Person(id, name, color.toInt()), role == "organiser") }
+        db.tripQueries.selectCrew(tripId) { id, name, color, role, saved, total, state ->
+            // Holding nothing (just started, or every day removed) reads as not saved.
+            val held = if (saved == null || total == null) null else if (total == 0L) 1f else (saved.toFloat() / total).takeIf { saved > 0 }
+            val why = OfflineCopy.State.entries.firstOrNull { it.name.equals(state, ignoreCase = true) } ?: OfflineCopy.State.Saving
+            CrewMember(Person(id, name, color.toInt()), role == "organiser", held?.let { OfflineCopy(it, why) })
+        }
             .asFlow().mapToList(io)
 
     fun observeDay(tripId: String, date: LocalDate): Flow<PlannedDay?> =
@@ -111,8 +117,8 @@ class TripRepository internal constructor(
     fun setCover(id: String, mediaId: String, mime: String, bytes: Long, localPath: String) {
         val t = now()
         db.transaction {
-            db.objectiveQueries.insertMedia(mediaId, myId, mime, bytes, t, t)
-            db.objectiveQueries.insertMediaCache(mediaId, localPath, bytes)
+            db.mediaQueries.insertMedia(mediaId, id, myId, mime, bytes, t, t)
+            db.mediaQueries.insertMediaCache(mediaId, localPath, bytes)
             db.tripQueries.setCover(mediaId, t, id)
         }
     }
@@ -128,6 +134,6 @@ class TripRepository internal constructor(
             rows.groupBy({ it.trip_id }, { Person(it.user_id, it.name, it.color_index.toInt()) })
         }
 
-    private fun toTrip(id: String, name: String, crag: String, start: String, end: String, coverPath: String?) =
-        Trip(id, name, crag, LocalDate.parse(start), LocalDate.parse(end), coverPath)
+    private fun toTrip(id: String, name: String, crag: String, start: String, end: String, coverPath: String?, ownerId: String) =
+        Trip(id, name, crag, LocalDate.parse(start), LocalDate.parse(end), coverPath, ownerId)
 }

@@ -67,7 +67,10 @@ class SyncRepository internal constructor(
         send(Unit)
         awaitClose { driver.removeListener(*tables, listener = listener) }
     }.conflate()
-    private val pending: Flow<Int> = changes.map { db.syncQueries.countPending().executeAsOne().toInt() }.flowOn(io).distinctUntilChanged()
+    /** Rows waiting, plus my files not uploaded yet (they wait for Wi-Fi, or failed): both are lost on sign-out. */
+    private val pending: Flow<Int> = changes.map {
+        (db.syncQueries.countPending().executeAsOne() + db.mediaQueries.countUnsent(me.value).executeAsOne()).toInt()
+    }.flowOn(io).distinctUntilChanged()
 
     /** What the loop wakes up for: not a move held by an open conflict, or it would sync every 2 s until someone chooses. */
     private val sendable: Flow<Int> = changes.map { db.syncQueries.countSendable().executeAsOne().toInt() }.flowOn(io).distinctUntilChanged()
@@ -135,7 +138,7 @@ class SyncRepository internal constructor(
             val myTrips = pull.getValue("trips").jsonArray.map { it.jsonPrimitive.content }.toSet()
             // A trip pulled before (it has a cursor) that the server no longer lists: I left or was removed.
             // Trips without a cursor were made here and haven't gone up yet: they stay.
-            // ponytail: media rows and their files stay behind; Storage management (Phase 3) clears them.
+            // Their media rows stay; the files go at the next launch (MediaRepository.cleanUp).
             db.syncQueries.selectCursors().executeAsList().map { it.name }.filter { it != ME && it !in myTrips }
                 .forEach { db.tripQueries.forgetTrip(tripId = it, me = me.value) }
             myTrips.forEach { db.syncQueries.putState(it, cursor) }

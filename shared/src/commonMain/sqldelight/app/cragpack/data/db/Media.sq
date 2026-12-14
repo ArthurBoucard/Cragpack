@@ -1,0 +1,254 @@
+-- Beta photos, topos, videos and trip covers (tech spec §4). The media row syncs (supabase/006_media.sql);
+-- the file is uploaded to Storage first, then the row is pushed, so a row on the server means its file is there.
+
+CREATE TABLE media (
+    id TEXT NOT NULL PRIMARY KEY,
+    trip_id TEXT NOT NULL,
+    owner_id TEXT NOT NULL,
+    mime TEXT NOT NULL,           -- image/jpeg | video/mp4 (compressed at import, MediaFiles)
+    size_bytes INTEGER NOT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER,           -- removed from the server (purge-media); a phone that has the file keeps it
+    -- Device only, never synced. A row pulled from the server was uploaded by whoever made it.
+    upload_state TEXT NOT NULL DEFAULT 'uploaded', -- queued | uploaded | failed
+    attempts INTEGER NOT NULL DEFAULT 0,
+    retry_at INTEGER,             -- epoch ms: a failed try waits until then (backoff)
+    error TEXT                    -- why it failed, for the error row
+);
+
+-- Device only, never synced: a media file on this phone. A row means the file is there.
+CREATE TABLE media_cache (
+    media_id TEXT NOT NULL PRIMARY KEY,
+    local_path TEXT NOT NULL,     -- relative to the app's files folder (MediaFiles)
+    bytes INTEGER NOT NULL
+);
+
+-- Device only: files someone tapped to download (a tile not saved on this phone).
+CREATE TABLE media_wanted (
+    media_id TEXT NOT NULL PRIMARY KEY
+);
+
+-- Each climber's offline copy of a trip, for Crew (07, 31). Synced; I write only mine (reportOffline), the last
+-- of my phones to report wins. deleted_at: Save offline turned off. state: why it isn't full, saving (fetching, or
+-- waiting for Wi-Fi or space), paused, or partial (some days removed in Settings → Storage).
+CREATE TABLE member_offline (
+    trip_id TEXT NOT NULL,
+    user_id TEXT NOT NULL,
+    saved_bytes INTEGER NOT NULL,
+    total_bytes INTEGER NOT NULL,
+    state TEXT NOT NULL DEFAULT 'saving',
+    updated_at INTEGER NOT NULL,
+    deleted_at INTEGER,
+    PRIMARY KEY (trip_id, user_id)
+);
+
+-- Device only: Save offline is on for this trip (a row), and whether its download is paused.
+CREATE TABLE trip_offline (
+    trip_id TEXT NOT NULL PRIMARY KEY,
+    paused INTEGER NOT NULL DEFAULT 0
+);
+
+-- Device only: days of a trip whose files were removed from this phone (Settings → Storage); '' = objectives
+-- not planned on a day. Save offline skips them until the trip's Download is tapped again.
+CREATE TABLE offline_skip (
+    trip_id TEXT NOT NULL,
+    day_id TEXT NOT NULL,
+    PRIMARY KEY (trip_id, day_id)
+);
+
+-- Every beta file of a live trip, with the day its objective is planned on ('' = not planned) and whether it's
+-- on this phone. A file the server removed and this phone never had is left out: it can't be saved any more.
+CREATE VIEW trip_file AS
+SELECT o.trip_id, o.id AS objective_id, m.id AS media_id, m.mime, m.size_bytes,
+       coalesce((SELECT p.day_id FROM plan_item p WHERE p.objective_id = o.id AND p.deleted_at IS NULL), '') AS day_id,
+       EXISTS (SELECT 1 FROM media_cache c WHERE c.media_id = m.id) AS saved
+FROM beta_item b
+JOIN objective o ON o.id = b.objective_id
+JOIN trip t ON t.id = o.trip_id
+JOIN media m ON m.id = b.media_id
+WHERE b.deleted_at IS NULL AND o.deleted_at IS NULL AND t.deleted_at IS NULL
+  AND (m.deleted_at IS NULL OR EXISTS (SELECT 1 FROM media_cache c WHERE c.media_id = m.id));
+
+-- What Save offline fetches: the trip's files, less the days removed from this phone.
+CREATE VIEW pack_file AS
+SELECT f.* FROM trip_file f
+WHERE NOT EXISTS (SELECT 1 FROM offline_skip s WHERE s.trip_id = f.trip_id AND s.day_id = f.day_id);
+
+insertMedia:
+INSERT INTO media (id, trip_id, owner_id, mime, size_bytes, upload_state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, 'queued', ?, ?);
+
+insertMediaCache:
+INSERT OR REPLACE INTO media_cache (media_id, local_path, bytes) VALUES (?, ?, ?);
+
+want:
+INSERT OR IGNORE INTO media_wanted (media_id) VALUES (?);
+
+-- Mine to upload now: queued, its time has come, and still in use (a beta item, or a trip's cover).
+-- Deleting the beta before it went up drops it from the queue; Storage management clears the file.
+selectUploads:
+SELECT m.id, m.trip_id, m.mime, m.attempts, c.local_path
+FROM media m JOIN media_cache c ON c.media_id = m.id
+WHERE m.owner_id = :me AND m.upload_state = 'queued' AND m.deleted_at IS NULL AND coalesce(m.retry_at, 0) <= :now
+  AND (EXISTS (SELECT 1 FROM beta_item b JOIN objective o ON o.id = b.objective_id
+        WHERE b.media_id = m.id AND b.deleted_at IS NULL AND o.deleted_at IS NULL)
+    OR EXISTS (SELECT 1 FROM trip t WHERE t.cover_media_id = m.id AND t.deleted_at IS NULL))
+ORDER BY m.created_at;
+
+-- When the next queued upload may be tried; null when none waits.
+selectNextRetry:
+SELECT min(retry_at) FROM media WHERE owner_id = ? AND upload_state = 'queued' AND retry_at IS NOT NULL AND deleted_at IS NULL;
+
+uploaded:
+UPDATE media SET upload_state = 'uploaded', attempts = 0, retry_at = NULL, error = NULL WHERE id = ?;
+
+-- The media row goes up only now that its file is there (SyncTables.kt: media is "mine" once uploaded).
+queuePush:
+INSERT OR REPLACE INTO outbox (tbl, row_key, col) VALUES ('media', ?, '*');
+
+uploadFailed:
+UPDATE media SET upload_state = :state, attempts = :attempts, retry_at = :retryAt, error = :error WHERE id = :id;
+
+-- Retry on the error row: every failed upload of mine goes back in the queue, from the first attempt.
+retryFailed:
+UPDATE media SET upload_state = 'queued', attempts = 0, retry_at = NULL, error = NULL WHERE owner_id = ? AND upload_state = 'failed';
+
+-- Files this phone should fetch: every trip cover, the tiles tapped, and the beta of trips saved offline
+-- (unless paused). On the server, not here yet. Tapped tiles first, then covers.
+selectDownloads:
+SELECT m.id, m.trip_id, m.mime, m.size_bytes
+FROM media m
+WHERE m.deleted_at IS NULL AND m.upload_state = 'uploaded'
+  AND NOT EXISTS (SELECT 1 FROM media_cache c WHERE c.media_id = m.id)
+  AND (m.id IN (SELECT media_id FROM media_wanted)
+    OR m.id IN (SELECT cover_media_id FROM trip WHERE deleted_at IS NULL AND cover_media_id IS NOT NULL)
+    OR m.id IN (SELECT f.media_id FROM pack_file f JOIN trip_offline p ON p.trip_id = f.trip_id WHERE p.paused = 0))
+ORDER BY m.id IN (SELECT media_id FROM media_wanted) DESC,
+         m.id IN (SELECT cover_media_id FROM trip WHERE cover_media_id IS NOT NULL) DESC, m.created_at;
+
+downloaded {
+    INSERT OR REPLACE INTO media_cache (media_id, local_path, bytes) VALUES (:mediaId, :localPath, :bytes);
+    DELETE FROM media_wanted WHERE media_id = :mediaId;
+}
+
+-- Uploads due now: with selectDownloads, what the transfer worker has to do (MediaRepository.observeWork).
+countUploadsDue:
+SELECT count(*) FROM media m
+WHERE m.owner_id = :me AND m.upload_state = 'queued' AND m.deleted_at IS NULL AND coalesce(m.retry_at, 0) <= :now
+  AND (EXISTS (SELECT 1 FROM beta_item b JOIN objective o ON o.id = b.objective_id
+        WHERE b.media_id = m.id AND b.deleted_at IS NULL AND o.deleted_at IS NULL)
+    OR EXISTS (SELECT 1 FROM trip t WHERE t.cover_media_id = m.id AND t.deleted_at IS NULL));
+
+-- Download: Save offline goes on, for every day again.
+saveOffline {
+    INSERT OR REPLACE INTO trip_offline (trip_id, paused) VALUES (:tripId, 0);
+    DELETE FROM offline_skip WHERE trip_id = :tripId;
+}
+
+pauseOffline:
+UPDATE trip_offline SET paused = ? WHERE trip_id = ?;
+
+stopOffline {
+    DELETE FROM trip_offline WHERE trip_id = :tripId;
+    DELETE FROM offline_skip WHERE trip_id = :tripId;
+}
+
+skipDay:
+INSERT OR IGNORE INTO offline_skip (trip_id, day_id) VALUES (?, ?);
+
+-- My offline copy of each trip saved offline, as the crew sees it: all its beta, removed days included.
+CREATE VIEW pack_size AS
+SELECT p.trip_id, coalesce(sum(CASE WHEN f.saved THEN f.size_bytes ELSE 0 END), 0) AS saved_bytes, coalesce(sum(f.size_bytes), 0) AS total_bytes,
+       CASE WHEN p.paused THEN 'paused'
+            WHEN NOT EXISTS (SELECT 1 FROM pack_file k WHERE k.trip_id = p.trip_id AND k.saved = 0)
+             AND EXISTS (SELECT 1 FROM trip_file k WHERE k.trip_id = p.trip_id AND k.saved = 0) THEN 'partial'
+            ELSE 'saving' END AS state
+FROM trip_offline p
+JOIN trip t ON t.id = p.trip_id AND t.deleted_at IS NULL
+LEFT JOIN trip_file f ON f.trip_id = p.trip_id
+GROUP BY p.trip_id;
+
+-- Brings my member_offline rows in line with pack_size, touching (so syncing) only what changed.
+reportOffline {
+    INSERT OR IGNORE INTO member_offline (trip_id, user_id, saved_bytes, total_bytes, state, updated_at)
+    SELECT trip_id, :me, saved_bytes, total_bytes, state, :now FROM pack_size;
+    UPDATE member_offline SET
+        saved_bytes = (SELECT s.saved_bytes FROM pack_size s WHERE s.trip_id = member_offline.trip_id),
+        total_bytes = (SELECT s.total_bytes FROM pack_size s WHERE s.trip_id = member_offline.trip_id),
+        state = (SELECT s.state FROM pack_size s WHERE s.trip_id = member_offline.trip_id),
+        deleted_at = NULL, updated_at = :now
+    WHERE user_id = :me AND EXISTS (SELECT 1 FROM pack_size s WHERE s.trip_id = member_offline.trip_id
+        AND (s.saved_bytes <> member_offline.saved_bytes OR s.total_bytes <> member_offline.total_bytes
+            OR s.state <> member_offline.state OR member_offline.deleted_at IS NOT NULL));
+    UPDATE member_offline SET deleted_at = :now, updated_at = :now
+    WHERE user_id = :me AND deleted_at IS NULL AND trip_id NOT IN (SELECT trip_id FROM pack_size);
+}
+
+-- Settings → Storage: beta files on this phone per trip and day. [unsent]: mine not on the server yet, kept
+-- whatever happens. [gone]: no longer on the server, so removing them loses them.
+selectStorage:
+SELECT f.trip_id, t.name AS trip_name, t.end_date, f.day_id, d.date,
+       count(*) AS files, sum(c.bytes) AS bytes,
+       sum(m.upload_state <> 'uploaded') AS unsent, sum(m.deleted_at IS NOT NULL) AS gone
+FROM trip_file f
+JOIN media_cache c ON c.media_id = f.media_id
+JOIN media m ON m.id = f.media_id
+JOIN trip t ON t.id = f.trip_id
+LEFT JOIN day d ON d.id = f.day_id
+GROUP BY f.trip_id, f.day_id
+ORDER BY t.start_date DESC, d.date IS NULL, d.date;
+
+-- A trip's files on this phone (or one day's), that can go: on the server, so they can come back.
+selectRemovable:
+SELECT c.media_id, c.local_path
+FROM trip_file f JOIN media_cache c ON c.media_id = f.media_id JOIN media m ON m.id = f.media_id
+WHERE f.trip_id = :tripId AND (:dayId IS NULL OR f.day_id = :dayId) AND m.upload_state = 'uploaded';
+
+-- Files on this phone nothing uses any more: not a live beta item's, nor a trip's cover.
+selectOrphans:
+SELECT c.media_id, c.local_path FROM media_cache c
+WHERE NOT EXISTS (SELECT 1 FROM beta_item b JOIN objective o ON o.id = b.objective_id JOIN trip t ON t.id = o.trip_id
+        WHERE b.media_id = c.media_id AND b.deleted_at IS NULL AND o.deleted_at IS NULL AND t.deleted_at IS NULL)
+  AND NOT EXISTS (SELECT 1 FROM trip t WHERE t.cover_media_id = c.media_id AND t.deleted_at IS NULL);
+
+selectMediaIds:
+SELECT id FROM media;
+
+forgetFile {
+    DELETE FROM media_cache WHERE media_id = :mediaId;
+    DELETE FROM media_wanted WHERE media_id = :mediaId;
+}
+
+-- Save offline per trip, for the pill, the trip cards and the overview: files and bytes on this phone of all
+-- the trip's beta files, and how many objectives still miss one. Every live trip, saved offline or not.
+-- [skipped]: files missing from days removed in Settings → Storage; they stay off until Download.
+selectOffline:
+SELECT t.id AS trip_id,
+       p.trip_id IS NOT NULL AS saving, coalesce(p.paused, 0) AS paused,
+       count(f.media_id) AS files, coalesce(sum(f.saved), 0) AS saved_files,
+       coalesce(sum(f.size_bytes), 0) AS bytes,
+       coalesce(sum(CASE WHEN f.saved THEN f.size_bytes ELSE 0 END), 0) AS saved_bytes,
+       (SELECT count(DISTINCT a.objective_id) FROM trip_file a WHERE a.trip_id = t.id AND a.saved = 0) AS objectives_missing,
+       (SELECT count(*) FROM trip_file a WHERE a.trip_id = t.id AND a.saved = 0) - count(f.media_id) + coalesce(sum(f.saved), 0) AS skipped
+FROM trip t
+LEFT JOIN trip_offline p ON p.trip_id = t.id
+LEFT JOIN pack_file f ON f.trip_id = t.id
+WHERE t.deleted_at IS NULL
+GROUP BY t.id;
+
+-- Saving offline (11): each objective of the trip with its files, the ones still missing first.
+selectOfflineObjectives:
+SELECT o.id, o.name, o.grade_scale, o.grade_value, count(f.media_id) AS files, coalesce(sum(f.saved), 0) AS saved_files
+FROM objective o
+LEFT JOIN trip_file f ON f.objective_id = o.id
+WHERE o.trip_id = ? AND o.deleted_at IS NULL
+GROUP BY o.id
+ORDER BY count(f.media_id) = coalesce(sum(f.saved), 0), o.name;
+
+-- Uploads of mine not on the server yet (queued or failed), for the sign-out warning and the status pill.
+countUnsent:
+SELECT count(*) FROM media m
+WHERE m.owner_id = ? AND m.upload_state <> 'uploaded' AND m.deleted_at IS NULL
+  AND (EXISTS (SELECT 1 FROM beta_item b JOIN objective o ON o.id = b.objective_id
+        WHERE b.media_id = m.id AND b.deleted_at IS NULL AND o.deleted_at IS NULL)
+    OR EXISTS (SELECT 1 FROM trip t WHERE t.cover_media_id = m.id AND t.deleted_at IS NULL));

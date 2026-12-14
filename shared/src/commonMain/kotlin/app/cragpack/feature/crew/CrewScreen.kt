@@ -3,6 +3,7 @@ package app.cragpack.feature.crew
 import app.cragpack.designsystem.component.ActionRow
 import app.cragpack.designsystem.component.ErrorRow
 import app.cragpack.domain.trip.CrewMember
+import app.cragpack.domain.trip.OfflineCopy
 import app.cragpack.designsystem.component.CtButtonSize
 import app.cragpack.designsystem.component.CtBottomSheet
 import androidx.compose.foundation.layout.BoxScope
@@ -41,6 +42,7 @@ import app.cragpack.designsystem.component.CtIconButton
 import app.cragpack.designsystem.component.CtScreen
 import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.ListRow
+import app.cragpack.designsystem.component.StatusTag
 import app.cragpack.designsystem.component.SyncStatusPill
 import app.cragpack.designsystem.component.TopBar
 import app.cragpack.designsystem.icon.LucideIcon
@@ -123,7 +125,6 @@ class CrewViewModel(private val graph: AppGraph, private val tripId: String) : V
 /**
  * Crew and invite (07). Inviting needs an account (D4): without one, + on the trip opens the account prompt
  * here straight away (and the invite area does too); once signed in, the link appears.
- * ponytail: each climber's offline status (Saved / Saving 62%) arrives with the offline pack (Phase 3).
  */
 @Composable
 fun CrewScreen(vm: CrewViewModel, invite: Boolean, onBack: () -> Unit, onSettings: () -> Unit, onCreateAccount: () -> Unit) {
@@ -182,6 +183,7 @@ fun CrewScreen(vm: CrewViewModel, invite: Boolean, onBack: () -> Unit, onSetting
                     onClick = { vm.climberId = member.person.id }.takeIf { iOrganise && !me && signedIn == true },
                     meta = listOfNotNull("You".takeIf { me && member.person.name.isNotBlank() }, "Organiser".takeIf { member.organiser }).joinToString(" · ").ifEmpty { null },
                     leading = { Avatar(member.person.name, member.person.colorIndex, size = AvatarSize.Xl) },
+                    trailing = { CrewOfflineTag(member.offline) },
                 )
             }
         }
@@ -229,11 +231,24 @@ private fun BoxScope.ClimberSheet(
         climber?.person?.label.orEmpty(),
         onDismiss,
         titleLeading = climber?.let { c -> { Avatar(c.person.name, c.person.colorIndex, size = AvatarSize.Xl) } },
+        titleTrailing = climber?.let { c -> { CrewOfflineTag(c.offline) } },
     ) {
         val c = climber ?: return@CtBottomSheet
-        // ponytail: their offline status (Saved / Saving 62%) arrives with the offline pack (Phase 3).
         if (!c.organiser) ActionRow("Make organiser", LucideIcon.ShieldCheck, { onMakeOrganiser(c.person.id) }, enabled = !busy)
         ActionRow("Remove from trip", LucideIcon.UserMinus, { onRemove(c.person.id) }, danger = true, enabled = !busy)
         error?.let { ErrorRow(it) }
     }
+}
+
+/**
+ * A climber's offline copy of the trip, as their phone last reported it (design rules 4 and 5): Saved, Saving N%,
+ * Partly saved (half dot), or Paused and Not saved (dashed).
+ */
+@Composable
+private fun CrewOfflineTag(copy: OfflineCopy?) = when {
+    copy == null -> StatusTag("Not saved", dot = 0f, todo = true)
+    copy.fraction >= 1f -> StatusTag("Saved", dot = 1f)
+    copy.state == OfflineCopy.State.Paused -> StatusTag("Paused", dot = copy.fraction, todo = true)
+    copy.state == OfflineCopy.State.Partial -> StatusTag("Partly saved", dot = 0.5f)
+    else -> StatusTag("Saving ${(copy.fraction * 100).toInt()}%", dot = copy.fraction, saving = true)
 }

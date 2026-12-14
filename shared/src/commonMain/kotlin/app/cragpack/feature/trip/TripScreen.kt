@@ -37,6 +37,7 @@ import app.cragpack.designsystem.component.CtText
 import app.cragpack.designsystem.component.LightStatusBarIcons
 import app.cragpack.designsystem.component.NowBadge
 import app.cragpack.designsystem.component.PhotoSurface
+import app.cragpack.designsystem.component.NoticeRow
 import app.cragpack.designsystem.component.SectionHeader
 import app.cragpack.designsystem.component.SegmentedProgress
 import app.cragpack.designsystem.component.StatTile
@@ -49,6 +50,7 @@ import app.cragpack.designsystem.theme.CragpackTheme
 import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.tokens.SizeTokens
 import app.cragpack.domain.format.formatDateRange
+import app.cragpack.domain.format.formatDayShort
 import app.cragpack.domain.trip.TripTiming
 import app.cragpack.domain.trip.timing
 import app.cragpack.feature.gear.GearSheets
@@ -62,24 +64,51 @@ import app.cragpack.feature.triplog.TripLogViewModel
 import app.cragpack.feature.wishlist.WishlistFilterSheet
 import app.cragpack.feature.wishlist.WishlistTab
 import app.cragpack.feature.wishlist.WishlistViewModel
+import androidx.compose.runtime.CompositionLocalProvider
+import app.cragpack.data.TripOffline
+import app.cragpack.domain.settings.formatBytes
+import app.cragpack.feature.offline.SaveHold
+import app.cragpack.feature.offline.everyFewSeconds
+import app.cragpack.feature.offline.inTrip
+import app.cragpack.feature.offline.saveHold
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-data class TripUi(val detail: TripDetail, val timing: TripTiming, val today: PlannedDay?)
+/** [betaLeavingSoon]: the trip is over and the server deletes its beta files at the end of the week. */
+data class TripUi(
+    val detail: TripDetail,
+    val timing: TripTiming,
+    val today: PlannedDay?,
+    val betaLeavingSoon: Boolean = false,
+    val offline: TripOffline = TripOffline(),
+    val hold: SaveHold? = null,
+)
 
-class TripViewModel(graph: AppGraph, tripId: String) : ViewModel() {
+class TripViewModel(private val graph: AppGraph, private val tripId: String) : ViewModel() {
     private val todayDate = graph.today()
 
     /** null while loading. */
-    val state = combine(graph.trips.observeTrip(tripId), graph.trips.observeDay(tripId, todayDate)) { detail, day ->
-        detail?.let { TripUi(it, it.trip.timing(todayDate), day) }
+    val state = combine(
+        graph.trips.observeTrip(tripId),
+        graph.trips.observeDay(tripId, todayDate),
+        graph.media.observeOffline().map { it[tripId] ?: TripOffline() },
+        everyFewSeconds,
+    ) { detail, day, offline, _ ->
+        detail?.let { TripUi(it, it.trip.timing(todayDate), day, it.trip.betaLeavingSoon(todayDate), offline, graph.saveHold(offline)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The Beta tile's Download: Save offline goes on, and its screen opens. */
+    fun saveOffline() = viewModelScope.launch(Dispatchers.IO) { graph.media.saveOffline(tripId) }
 }
 
 private val tabs = listOf(
     "Trip" to LucideIcon.Crag,
-    "Projects" to LucideIcon.Star,
+    "Project" to LucideIcon.Star,
     "Plan" to LucideIcon.Calendar,
     "Gear" to LucideIcon.Quickdraw,
     "Log" to LucideIcon.NotebookPen,
@@ -101,10 +130,12 @@ fun TripScreen(
     onSettings: () -> Unit,
     onCrew: () -> Unit,
     onInvite: () -> Unit,
+    onOffline: () -> Unit,
 ) {
     val ui by vm.state.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableIntStateOf(0) }
-    CtScreen(
+    val status = LocalSyncStatus.current.let { s -> ui?.let { s.inTrip(it.offline, it.detail.stats.objectives, it.hold) } ?: s }
+    CompositionLocalProvider(LocalSyncStatus provides status) { CtScreen(
         statusBarStrip = tab != 0,
         dock = { TabDock(tabs, tab, { tab = it }) },
         overlay = {
@@ -118,14 +149,17 @@ fun TripScreen(
         when (tab) {
             0 -> {
                 LightStatusBarIcons()
-                Overview(state, bottom.calculateBottomPadding(), onBack, onSettings, onCrew, onInvite, onTab = { tab = it })
+                Overview(
+                    state, bottom.calculateBottomPadding(), onBack, onSettings, onCrew, onInvite, onTab = { tab = it },
+                    onOffline = onOffline, onDownload = { vm.saveOffline(); onOffline() },
+                )
             }
             1 -> WishlistTab(wishlist, bottom, onBack, onAddObjective, onOpenObjective)
             2 -> PlanTab(plan, bottom, onBack, onEditDay, onOpenObjective)
             3 -> GearTab(gear, bottom, onBack)
             4 -> TripLogTab(log, bottom, onBack, onOpenObjective)
         }
-    }
+    } }
 }
 
 @Composable
@@ -137,8 +171,11 @@ private fun Overview(
     onCrew: () -> Unit,
     onInvite: () -> Unit,
     onTab: (Int) -> Unit,
+    onOffline: () -> Unit,
+    onDownload: () -> Unit,
 ) {
     val (trip, crew, stats) = ui.detail
+    val offline = ui.offline
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
         PhotoSurface(
             Modifier.fillMaxWidth(),
@@ -164,7 +201,7 @@ private fun Overview(
             }
         }
         Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-            SectionHeader("Sent", Modifier.padding(top = 6.dp), note = "objectives with a send")
+            SectionHeader("Sent", Modifier.padding(top = 6.dp))
             Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row {
                     CtText("${stats.sent}", style = CragpackTheme.type.bigXl, maxLines = 1)
@@ -186,7 +223,11 @@ private fun Overview(
                 StatTile(label, value, Modifier.weight(1f), line = planned?.let { "$it planned" }, onClick = { onTab(2) })
                 StatTile(
                     "Projects", "${stats.objectives}", Modifier.weight(1f),
-                    line = if (stats.objectives > 0) "${stats.unplanned} unplanned" else null,
+                    line = when {
+                        offline.saving && stats.objectives > 0 -> "${stats.objectives - offline.objectivesMissing} saved offline"
+                        stats.objectives > 0 -> "${stats.unplanned} unplanned"
+                        else -> null
+                    },
                     onClick = { onTab(1) },
                 )
             }
@@ -202,8 +243,19 @@ private fun Overview(
                     todo = missing > 0,
                     onClick = { onTab(3) },
                 )
-                // ponytail: "saved offline", MB and the Download action arrive with the offline pack (Phase 3).
-                StatTile("Beta", "${stats.beta}", Modifier.weight(1f), line = "videos, photos & notes")
+                // Files to save: their size, and Download until the trip is saved offline (then the tile opens its progress),
+                // or again while days removed in Storage are missing.
+                val size = formatBytes(offline.bytes).split(" ")
+                StatTile(
+                    "Beta", if (offline.files > 0) size[0] else "${stats.beta}", Modifier.weight(1f),
+                    unit = size[1].takeIf { offline.files > 0 },
+                    line = if (offline.files > 0) "${offline.files} photos & videos" else "videos, photos & notes",
+                    onClick = onOffline.takeIf { offline.saving },
+                    action = { if (!offline.saving || offline.skipped > 0) CtIconButton(LucideIcon.Download, "Save offline", onDownload) },
+                )
+            }
+            if (ui.betaLeavingSoon && stats.beta > 0) {
+                NoticeRow("Beta photos and videos leave the server after ${formatDayShort(trip.betaKeptUntil)}. Save the trip offline to keep them.")
             }
             Spacer(Modifier.height(bottom))
         }

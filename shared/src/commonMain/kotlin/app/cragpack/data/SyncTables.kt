@@ -48,7 +48,7 @@ private fun stamps(created: Boolean = true): Array<Pair<String, ColType>> =
 /**
  * Everything that syncs, parents before children: a push sends them in this order, so a row's parent
  * is always on the server first (the server's foreign keys and access rules need it).
- * ponytail: media rows and files sync in Phase 3.
+ * A media row goes up only once its file is in Storage ([MediaRepository]): the server checks it's there.
  */
 internal val syncTables = listOf(
     SyncTable("user", listOf("id"), cols("id" to text, "name" to text, "updated_at" to int), remote = "profile", mine = "is_me = 1"),
@@ -60,6 +60,16 @@ internal val syncTables = listOf(
     SyncTable(
         "trip_member", listOf("trip_id", "user_id"),
         cols("trip_id" to text, "user_id" to text, "role" to text, "color_index" to int, "joined_at" to int, *stamps(created = false)),
+    ),
+    SyncTable(
+        "member_offline", listOf("trip_id", "user_id"),
+        cols("trip_id" to text, "user_id" to text, "saved_bytes" to int, "total_bytes" to int, "state" to text, *stamps(created = false)),
+        mine = "user_id = (SELECT id FROM user WHERE is_me = 1)",
+    ),
+    SyncTable(
+        "media", listOf("id"),
+        cols("id" to text, "trip_id" to text, "owner_id" to text, "mime" to text, "size_bytes" to int, *stamps()),
+        mine = "upload_state = 'uploaded'",
     ),
     SyncTable("sector", listOf("id"), cols("id" to text, "trip_id" to text, "name" to text, "approach_note" to text, *stamps())),
     SyncTable(

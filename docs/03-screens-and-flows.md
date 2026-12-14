@@ -12,7 +12,7 @@ Screen numbers are IDs, not an order. The device frame is 390×844 pt (iPhone 14
 ## Navigation model
 
 - **Trips home** is the root. The avatar on Trips home opens **My logbook**, and Settings is inside My logbook.
-- **Inside a trip**, a 5-tab dock: **Trip · Projects · Plan · Gear · Log** (the Projects tab was called Wishlist in the design files).
+- **Inside a trip**, a 5-tab dock: **Trip · Project · Plan · Gear · Log** (the Project tab was called Wishlist in the design files; its list is headed Projects).
 - **Forms and flows** (new trip, add objective, edit day, create account) close with **✕** at top left and finish with one main button in the dock.
 - **Drill-downs** (boulder detail, crew, trip settings) go back with **‹**.
 - **Overlays**:
@@ -62,7 +62,7 @@ Screen numbers are IDs, not an order. The device frame is 390×844 pt (iPhone 14
 
 | # | Screen | Purpose and content | Goes to |
 |---|---|---|---|
-| 20 | Add beta (sheet) | A YouTube link field (online only), plus Video, Photo, Topo and Note options. Pending uploads show "Waits for Wi-Fi". | Boulder detail |
+| 20 | Add beta (sheet) | A YouTube link field (online only), plus Video, Photo, Topo and Note options. Pending uploads show "Needs Wi-Fi" (shortened from "Waits for Wi-Fi" to fit the tile). | Boulder detail |
 | 21 | Media viewer | Full-screen video or photo, always dark. Source and offline status, position (3/3), who added it, and a scrubber. | Boulder detail |
 
 ## Flow 6 · At the crag

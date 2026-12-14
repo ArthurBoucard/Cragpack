@@ -55,14 +55,18 @@ Items marked **[decide]** are open choices for the developer and product owner. 
 
 ## 4. Offline pack and media (D9)
 
-- **Save offline** downloads every beta media file (videos, photos, topos) and the trip data for one trip.
-  - It runs in the background (iOS background URLSession, Android WorkManager).
-  - It can resume after interruption.
-  - It shows the states from screens 11 and 18: saving %, queued, saved, failed with Retry, and paused because storage is full, the phone is offline, Wi-Fi only is on, or the user paused it.
-  - Before starting, check free space against the pack size. When the phone is full, pause and show **Free up**.
-- **Uploads:** compress video before upload, for example to around 720p H.264 using the platform encoders, and resize photos. Queue uploads in the outbox; with **Wi-Fi only** on they wait ("Waits for Wi-Fi").
+- **Save offline** downloads every beta media file (videos, photos, topos) of one trip; its data is always on the phone. It's a switch per trip on this phone (`trip_offline`), on by default when joining.
+  - It runs in the same transfer worker as uploads (Android WorkManager; iOS only while the app is open for now, a background URLSession later).
+  - It resumes after interruption: whatever isn't on the phone yet is simply fetched on the next run; a failed download tries again a minute later.
+  - It shows the states from screens 11 and 18: saving %, queued, saved, and held because storage is full, Wi-Fi only is on, or the user paused it. The pill inside the trip says Saving N%, Paused or N/M saved.
+  - Each phone reports how much of the trip it holds (`member_offline`, one row per climber, the last phone wins), and why it isn't all of it (`state`: saving, paused, or partial when days were removed), so Crew (07) and the climber sheet (31) show Saved, Saving N%, Paused, Partly saved or Not saved. Holding nothing reads as Not saved.
+  - Free space is checked against what's left, keeping 200 MB free. When the phone is full it shows **Free up** and **Retry all**, and carries on by itself once there's room.
+- **Uploads:** files are compressed when picked: photos to 2048 px at JPEG 80, topos to 3072 px at 85 (EXIF dropped), video to 720p H.264 at about 1.4 Mbps, at most 2 minutes. The file goes up first; its `media` row syncs once Storage has it, so crewmates never see a row whose file is missing. With **Wi-Fi only** on, uploads and downloads wait ("Needs Wi-Fi"). A failed upload retries after 30 s, 1, 2 and 4 minutes, then shows "n uploads failed · Retry" on the boulder. Android runs transfers in WorkManager; iOS only while the app is open for now.
+- **Settings → Storage** lists the beta files on this phone per trip and day ("Not planned" for objectives on no day). Removing a day or a whole trip deletes only files that are on the server; mine still waiting to upload stay. A removed day stays off the offline copy until Download is tapped again. It asks first only when the files can't come back (deleted on the server, or past `betaKeptUntil`). At each launch the app deletes files nothing uses any more (a deleted beta, a trip left, an abandoned cover, everything after signing out).
+- **Downloads:** trip covers download on their own. A beta tile whose file isn't on the phone shows "Tap to download"; Save offline fetches them all.
 - **YouTube:** store the URL only. Play with YouTube's official embedded player or open the YouTube app. Never download. Always marked "online only".
-- **Storage [decide]:** object storage (S3-compatible) with signed URLs, plus per-trip quotas and a maximum video length or size.
+- **Storage (decided 2026-12-13):** a private Supabase Storage bucket `media`, path `{trip_id}/{media_id}.jpg|mp4`, read and written by trip members only (supabase/006_media.sql). Free tier: no per-trip quota, 25 MB per file.
+- **Retention (decided 2026-12-13):** beta photos and videos stay on the server until a week after the trip's end date (`Trip.betaKeptUntil`); a daily Edge Function (`purge-media`, README) deletes them after that, and files nothing uses. Covers, notes, YouTube links and all trip data stay. The trip overview warns during that last week, the Add beta sheet says until when, and after it the app refuses new files. Saved-offline copies on phones are not touched.
 
 ## 5. Invite links
 
