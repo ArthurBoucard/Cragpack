@@ -1,9 +1,17 @@
 package app.cragpack.domain.grade
 
-enum class GradeScale { Font, V, French }
+/** Font and V grade boulders; French and YDS grade routes (sport and trad). */
+enum class GradeScale(val isBoulder: Boolean) { Font(true), V(true), French(false), YDS(false) }
 
-/** User setting: how boulder grades are shown. Never changes what is stored (D7). French route grades always show as entered. */
-enum class GradeDisplay { AsEntered, Font, V }
+/** User setting: the scale each discipline is shown in, null = as entered. Never changes what is stored (D7). */
+data class GradeDisplay(val boulders: GradeScale? = null, val routes: GradeScale? = null) {
+    init {
+        require(boulders?.isBoulder != false && routes?.isBoulder != true) { "Wrong discipline: $boulders / $routes" }
+    }
+
+    /** The scale new grades of a discipline are picked in: the one shown, else Font or French. */
+    fun entryScale(boulder: Boolean): GradeScale = if (boulder) boulders ?: GradeScale.Font else routes ?: GradeScale.French
+}
 
 internal class GradeRow(val band: Int, val index: Int, val equivalent: String?)
 
@@ -11,20 +19,19 @@ internal class GradeRow(val band: Int, val index: Int, val equivalent: String?)
 data class Grade(val scale: GradeScale, val value: String) {
     private val row: GradeRow = requireNotNull(table(scale)[value]) { "Unknown $scale grade: $value" }
 
-    /** Colour band 1..9: the first digit; V grades take their Font equivalent's band (D8). */
+    /** Colour band 1..9: the first digit; V and YDS take their Font / French equivalent's band (D8). */
     val band: Int get() = row.band
 
-    /** Sort order within one discipline. Font and V share boulder indexes; French routes have their own. */
+    /** Sort order within one discipline. Font and V share boulder indexes; French and YDS share route indexes. */
     val sortIndex: Int get() = row.index
 
-    val isBoulder: Boolean get() = scale != GradeScale.French
+    val isBoulder: Boolean get() = scale.isBoulder
 
-    fun display(setting: GradeDisplay): String = when {
-        scale == GradeScale.French || setting == GradeDisplay.AsEntered -> value
-        setting == GradeDisplay.Font && scale == GradeScale.Font -> value
-        setting == GradeDisplay.V && scale == GradeScale.V -> value
-        else -> row.equivalent ?: value
-    }
+    /** This grade's text in [target], a scale of its own discipline; another discipline's scale leaves it as entered. */
+    fun valueIn(target: GradeScale): String =
+        if (target == scale || target.isBoulder != isBoulder) value else row.equivalent ?: value
+
+    fun display(setting: GradeDisplay): String = valueIn((if (isBoulder) setting.boulders else setting.routes) ?: scale)
 
     companion object {
         fun of(scale: GradeScale, value: String): Grade? = if (value in table(scale)) Grade(scale, value) else null
@@ -36,6 +43,7 @@ data class Grade(val scale: GradeScale, val value: String) {
             GradeScale.Font -> GradeTable.font
             GradeScale.V -> GradeTable.v
             GradeScale.French -> GradeTable.french
+            GradeScale.YDS -> GradeTable.yds
         }
     }
 }

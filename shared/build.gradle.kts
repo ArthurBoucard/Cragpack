@@ -92,7 +92,8 @@ val generateGradeTable = tasks.register("generateGradeTable") {
             |internal object GradeTable {
             |    val font = ${table("boulder_font_to_v", "font", "v")}
             |    val v = ${table("boulder_v", "v", "font")}
-            |    val french = ${table("route_french", "french", null)}
+            |    val french = ${table("route_french", "french", "yds")}
+            |    val yds = ${table("route_yds", "yds", "french")}
             |}
             |""".trimMargin()
         )

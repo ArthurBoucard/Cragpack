@@ -99,7 +99,7 @@ fun LogbookScreen(vm: LogbookViewModel, onBack: () -> Unit, onLogSend: () -> Uni
                 item { EmptyState("No sends yet", Modifier.fillMaxWidth().height(240.dp)) }
                 return@LazyColumn
             }
-            item { Stats(sends, if (kind == 2) GradeScale.French else ClimbStyle.Boulder.entryScale()) }
+            item { Stats(sends, if (kind == 2) ClimbStyle.Sport.entryScale() else ClimbStyle.Boulder.entryScale()) }
             items(sends, key = { it.id }) { e -> Entry(e, vm.today, onOpen) }
         }
     }
