@@ -226,7 +226,7 @@ fun BoxScope.CtToast(message: String?, actionLabel: String, onAction: () -> Unit
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            CtIcon(LucideIcon.CircleCheck, null, tint = c.accent)
+            CtIcon(LucideIcon.CircleCheck, null, tint = c.accentInk)
             CtText(last, Modifier.weight(1f).padding(vertical = 8.dp), style = CragpackTheme.type.body.copy(fontWeight = FontWeight.SemiBold))
             CtButton(actionLabel, onAction, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm, icon = LucideIcon.Undo2)
         }

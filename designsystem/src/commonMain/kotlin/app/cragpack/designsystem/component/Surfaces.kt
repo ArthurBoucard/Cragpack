@@ -186,7 +186,19 @@ fun PhotoSurface(
                 imagePath, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop,
                 onSuccess = { onImageDone() }, onError = { onImageDone() },
             )
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to scrim.copy(alpha = 0.3f), 0.4f to scrim.copy(alpha = 0f), 1f to scrim)))
+            // Dark behind the top bar, clear through the middle, dark again under the title, whatever the photo.
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(
+                        0f to scrim.copy(alpha = 0.55f),
+                        0.2f to scrim.copy(alpha = 0.55f), // a banner's top bar reaches down to ~30%
+                        0.35f to scrim.copy(alpha = 0f),
+                        0.45f to scrim.copy(alpha = 0f),
+                        0.6f to scrim.copy(alpha = 0.7f),
+                        1f to scrim,
+                    ),
+                ),
+            )
         }
         DarkContent { content() }
     }

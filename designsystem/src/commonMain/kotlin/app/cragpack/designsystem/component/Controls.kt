@@ -113,7 +113,7 @@ fun CtSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
     }
 }
 
-/** The ★ "I want to try it": an outline star, filled orange when on. The shape changes too, so colour isn't the only signal. */
+/** The ★ "I want to try it": an outline star, filled orange (accentInk: a mark on the background) when on. The shape changes too, so colour isn't the only signal. */
 @Composable
 fun StarToggle(on: Boolean, onToggle: () -> Unit, contentDescription: String, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(RadiusTokens.md)
@@ -124,7 +124,7 @@ fun StarToggle(on: Boolean, onToggle: () -> Unit, contentDescription: String, mo
             .semantics { this.contentDescription = contentDescription; selected = on },
         contentAlignment = Alignment.Center,
     ) {
-        if (on) CtIcon(LucideIcon.StarFilled, null, tint = CragpackTheme.colors.accent) else CtIcon(LucideIcon.Star, null)
+        if (on) CtIcon(LucideIcon.StarFilled, null, tint = CragpackTheme.colors.accentInk) else CtIcon(LucideIcon.Star, null)
     }
 }
 
