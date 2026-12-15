@@ -24,6 +24,8 @@ targets:
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
         NSPhotoLibraryAddUsageDescription: Save your trip recap to Photos.
+        # HTTPS only: exempt from export compliance, so uploads skip the question.
+        ITSAppUsesNonExemptEncryption: false
     settings:
       base:
         # ponytail: placeholder id until the name is secured (D13).

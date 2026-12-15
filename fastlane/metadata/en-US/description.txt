@@ -1,0 +1,32 @@
+Cragpack is a trip planner for climbers and their crew. Pick your projects, plan each day, take the beta offline and see afterwards what the group sent.
+
+PLAN THE TRIP TOGETHER
+• One trip with its crag, dates and cover photo
+• Invite your crew with a link; everyone sees and edits the same plan
+• Works without an account when you plan alone
+
+PROJECTS
+• Boulders and routes with grade (Font, French, V-scale, YDS), style and sector
+• Star what you want to try and see who else is keen
+• Filter by sector, grade or climber
+
+DAY BY DAY
+• Give each day a sector, or make it a rest day
+• Move projects from the unplanned tray onto a day
+• Notes for each day
+
+BETA, EVEN WITHOUT SIGNAL
+• Photos, videos, topo shots and notes on every project
+• Save offline downloads the whole trip before you lose signal at the crag
+
+GEAR
+• List what the trip or a day needs and who brings what
+• Missing gear is flagged; one tap to bring it
+
+LOGBOOK AND RECAP
+• Log attempts, sends and flashes
+• A recap card of the trip to share with the crew
+
+Light and dark themes, including a high-contrast Sunlight theme for the crag. English and French.
+
+No ads, no analytics, no tracking.
