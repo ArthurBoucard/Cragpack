@@ -1,5 +1,7 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -50,9 +52,9 @@ fun CtButton(
         CtButtonStyle.DangerSolid -> Triple(c.danger, c.onDanger, null)
     }
     val sized = when (size) {
-        CtButtonSize.Md -> modifier.height(48.dp)
-        CtButtonSize.Sm -> modifier.height(40.dp)
-        CtButtonSize.Wide -> modifier.fillMaxWidth().height(56.dp)
+        CtButtonSize.Md -> modifier.heightIn(min = 48.dp)
+        CtButtonSize.Sm -> modifier.heightIn(min = 40.dp)
+        CtButtonSize.Wide -> modifier.fillMaxWidth().heightIn(min = 56.dp)
     }
     Row(
         sized
@@ -67,7 +69,7 @@ fun CtButton(
         CompositionLocalProvider(LocalContentColor provides fg) {
             if (icon != null) CtIcon(icon, contentDescription = null, size = 20.dp)
             val section = CragpackTheme.type.section
-            CtText(text, style = if (size == CtButtonSize.Wide) section.copy(fontSize = 17.sp) else section, maxLines = 1)
+            CtText(text, Modifier.padding(vertical = 6.dp), style = if (size == CtButtonSize.Wide) section.copy(fontSize = 17.sp) else section, textAlign = TextAlign.Center, maxScale = ControlTextScale)
         }
     }
 }

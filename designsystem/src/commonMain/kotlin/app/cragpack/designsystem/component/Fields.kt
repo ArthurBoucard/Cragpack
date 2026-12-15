@@ -84,7 +84,7 @@ fun CtFieldButton(label: String, text: String?, placeholder: String, onClick: ()
     val c = CragpackTheme.colors
     Field(label, modifier) {
         InputBox(focused = false, Modifier.ctClickable(true, Role.Button, RoundedCornerShape(RadiusTokens.md), onClick)) {
-            CtText(text ?: placeholder, style = CragpackTheme.type.rowName, color = if (text == null) c.ink2 else c.ink, maxLines = 1)
+            CtText(text ?: placeholder, Modifier.padding(vertical = 12.dp), style = CragpackTheme.type.rowName, color = if (text == null) c.ink2 else c.ink)
         }
     }
 }
@@ -115,7 +115,7 @@ private fun InputBox(
     Row(
         modifier
             .fillMaxWidth()
-            .then(if (area) Modifier.heightIn(min = 140.dp) else Modifier.height(SizeTokens.input))
+            .then(if (area) Modifier.heightIn(min = 140.dp) else Modifier.heightIn(min = SizeTokens.input))
             .clip(shape)
             .border(if (focused) SizeTokens.outlineStrong else SizeTokens.outline, c.ink, shape)
             .padding(start = 14.dp, end = if (trailing != null) 6.dp else 14.dp, top = if (area) 14.dp else 0.dp, bottom = if (area) 14.dp else 0.dp),

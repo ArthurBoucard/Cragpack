@@ -1,5 +1,7 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
@@ -8,6 +10,9 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.BasicText
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -42,13 +47,33 @@ fun CtText(
     maxLines: Int = Int.MAX_VALUE,
     textAlign: TextAlign = TextAlign.Unspecified,
     caps: Boolean = style.fontFamily == CragpackTheme.type.condensed,
-) = BasicText(
-    if (caps) text.uppercase() else text,
-    modifier,
-    style.copy(color = color, textAlign = textAlign),
-    overflow = TextOverflow.Ellipsis,
-    maxLines = maxLines,
-)
+    maxScale: Float = Float.MAX_VALUE,
+    shrinkToFit: Boolean = false,
+) = TextScaleAtMost(maxScale) {
+    BasicText(
+        if (caps) text.uppercase() else text,
+        modifier,
+        style.copy(color = color, textAlign = textAlign),
+        overflow = TextOverflow.Ellipsis,
+        maxLines = maxLines,
+        // Shrinks a label that doesn't fit its box, down to 9, before cutting it off.
+        autoSize = if (shrinkToFit) TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp) else null,
+    )
+}
+
+/**
+ * How far the label of a fixed-size control (dock tabs, day tabs, chips, grade tags, buttons) grows with the
+ * phone's text size: past this it would be cut off. Text everywhere else grows freely and wraps.
+ */
+const val ControlTextScale = 1.3f
+
+/** Caps the phone's text size for [content] at [max]× (1 = ignore it). */
+@Composable
+internal fun TextScaleAtMost(max: Float, content: @Composable () -> Unit) {
+    val d = LocalDensity.current
+    if (d.fontScale <= max) content()
+    else CompositionLocalProvider(LocalDensity provides Density(d.density, max), content = content)
+}
 
 /** The 1.5-wide outline of anything tappable (rule 2). */
 internal fun Modifier.outline(color: Color, shape: Shape) = border(SizeTokens.outline, color, shape)

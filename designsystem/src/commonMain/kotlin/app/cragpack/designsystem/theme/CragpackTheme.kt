@@ -1,5 +1,6 @@
 package app.cragpack.designsystem.theme
 
+import app.cragpack.designsystem.component.TextScaleAtMost
 import app.cragpack.designsystem.component.SystemBarIcons
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
@@ -36,8 +37,10 @@ fun CragpackTheme(mode: ThemeMode = ThemeMode.Auto, content: @Composable () -> U
         LocalDarkTheme provides dark,
         LocalTypography provides cragTypography(),
         LocalContentColor provides colors.ink,
-        content = content,
-    )
+    ) {
+        // Android's largest text size is 2×; iOS's accessibility sizes go past it and break every layout.
+        TextScaleAtMost(2f, content)
+    }
 }
 
 /** Photo surfaces and the media viewer stay dark in both themes (D10). */

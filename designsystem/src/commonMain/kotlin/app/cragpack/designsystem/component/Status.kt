@@ -84,10 +84,10 @@ fun SyncStatusPill(status: SyncStatus, modifier: Modifier = Modifier) {
         when (status) {
             SyncStatus.OnThisPhone -> CtIcon(LucideIcon.CloudOff, null, size = IconTokens.sizeSm)
             SyncStatus.Synced -> CtIcon(LucideIcon.Check, null, size = IconTokens.sizeSm, tint = c.accentInk)
-            is SyncStatus.Pending -> CtText("${status.edits}", style = CragpackTheme.type.mono, maxLines = 1)
+            is SyncStatus.Pending -> CtText("${status.edits}", style = CragpackTheme.type.mono, maxLines = 1, maxScale = ControlTextScale)
             is SyncStatus.Saved -> {
                 OfflineDot(if (status.total == 0) 1f else status.saved.toFloat() / status.total)
-                CtText("${status.saved}/${status.total}", style = CragpackTheme.type.mono, maxLines = 1)
+                CtText("${status.saved}/${status.total}", style = CragpackTheme.type.mono, maxLines = 1, maxScale = ControlTextScale)
             }
             is SyncStatus.Saving -> OfflineDot(status.percent / 100f, saving = true)
             SyncStatus.Paused -> CtIcon(LucideIcon.Pause, null, size = IconTokens.sizeSm)
@@ -100,7 +100,7 @@ fun SyncStatusPill(status: SyncStatus, modifier: Modifier = Modifier) {
             is SyncStatus.Saving -> stringResource(Res.string.sync_saving, status.percent)
             SyncStatus.Paused -> stringResource(Res.string.sync_paused)
         }
-        CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+        CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, maxScale = ControlTextScale)
     }
 }
 
@@ -119,7 +119,7 @@ fun StatusTag(text: String, modifier: Modifier = Modifier, dot: Float? = null, s
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
         if (dot != null) OfflineDot(dot, saving = saving)
-        CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+        CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, maxScale = ControlTextScale)
     }
 }
 
@@ -128,7 +128,7 @@ fun StatusTag(text: String, modifier: Modifier = Modifier, dot: Float? = null, s
 fun NowBadge(text: String, modifier: Modifier = Modifier) {
     val c = CragpackTheme.colors
     Box(modifier.height(30.dp).clip(RoundedCornerShape(RadiusTokens.sm)).background(c.accent).padding(horizontal = 10.dp), contentAlignment = Alignment.Center) {
-        CtText(text, style = CragpackTheme.type.section, color = c.onAccent, maxLines = 1)
+        CtText(text, style = CragpackTheme.type.section, color = c.onAccent, maxLines = 1, maxScale = ControlTextScale)
     }
 }
 

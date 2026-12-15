@@ -148,6 +148,7 @@ fun CtaDock(label: String, icon: LucideIcon, onClick: () -> Unit, modifier: Modi
                 style = CragpackTheme.type.section.copy(fontSize = 16.sp),
                 textAlign = TextAlign.Center,
                 maxLines = 1,
+                maxScale = ControlTextScale,
             )
             CtIcon(
                 LucideIcon.ChevronRight, null,
@@ -190,7 +191,7 @@ fun LogDock(labels: List<String>, on: Int?, onClick: (Int) -> Unit, modifier: Mo
             ) {
                 CompositionLocalProvider(LocalContentColor provides if (chosen) c.onAccent else c.ink) {
                     if (chosen) CtIcon(LucideIcon.Check, null, size = 20.dp)
-                    CtText(label, style = CragpackTheme.type.section.copy(fontSize = 16.sp), maxLines = 1)
+                    CtText(label, style = CragpackTheme.type.section.copy(fontSize = 16.sp), maxLines = 1, maxScale = ControlTextScale, shrinkToFit = true)
                 }
             }
         }
@@ -226,7 +227,7 @@ fun BoxScope.CtToast(message: String?, actionLabel: String, onAction: () -> Unit
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             CtIcon(LucideIcon.CircleCheck, null, tint = c.accent)
-            CtText(last, Modifier.weight(1f), style = CragpackTheme.type.body.copy(fontWeight = FontWeight.SemiBold), maxLines = 1)
+            CtText(last, Modifier.weight(1f).padding(vertical = 8.dp), style = CragpackTheme.type.body.copy(fontWeight = FontWeight.SemiBold))
             CtButton(actionLabel, onAction, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm, icon = LucideIcon.Undo2)
         }
     }
@@ -257,7 +258,7 @@ fun TabDock(tabs: List<Pair<String, LucideIcon>>, selected: Int, onSelect: (Int)
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 CtIcon(icon, null, size = 22.dp, tint = fg)
-                CtText(label, style = style, color = fg, maxLines = 1)
+                CtText(label, style = style, color = fg, maxLines = 1, maxScale = ControlTextScale, shrinkToFit = true)
             }
         }
     }

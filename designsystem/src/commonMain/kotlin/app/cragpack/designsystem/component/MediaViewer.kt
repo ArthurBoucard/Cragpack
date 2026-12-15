@@ -1,5 +1,6 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.foundation.layout.heightIn
 import org.jetbrains.compose.resources.stringResource
 import app.cragpack.designsystem.generated.resources.*
 import app.cragpack.designsystem.tokens.RadiusTokens
@@ -132,12 +133,12 @@ private fun MediaPage(item: MediaItem) {
 private fun SourcePill(text: String, onlineOnly: Boolean) {
     val c = CragpackTheme.colors
     Row(
-        Modifier.height(36.dp).outline(c.ink, RoundedCornerShape(RadiusTokens.md)).padding(horizontal = 14.dp),
+        Modifier.heightIn(min = 36.dp).outline(c.ink, RoundedCornerShape(RadiusTokens.md)).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         OfflineDot(if (onlineOnly) 0f else 1f)
-        CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+        CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, maxScale = ControlTextScale)
     }
 }
 

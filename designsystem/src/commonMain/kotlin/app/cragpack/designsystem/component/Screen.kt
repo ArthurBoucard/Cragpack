@@ -1,5 +1,6 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -61,9 +62,10 @@ fun TopBar(
     trailing: @Composable () -> Unit = {},
     center: @Composable () -> Unit = {},
 ) {
-    Box(modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp).height(SizeTokens.tap)) {
+    Box(modifier.fillMaxWidth().statusBarsPadding().padding(top = 8.dp).heightIn(min = SizeTokens.tap)) {
         Box(Modifier.align(Alignment.CenterStart)) { leading() }
-        Box(Modifier.align(Alignment.Center)) { center() }
+        // Clear of the buttons either side, however big the phone's text size.
+        Box(Modifier.align(Alignment.Center).padding(horizontal = SizeTokens.tap + 8.dp)) { TextScaleAtMost(ControlTextScale, center) }
         Box(Modifier.align(Alignment.CenterEnd)) { trailing() }
     }
 }

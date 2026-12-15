@@ -1,5 +1,6 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.foundation.layout.heightIn
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
 import app.cragpack.designsystem.generated.resources.*
@@ -78,7 +79,7 @@ fun ClimberStat(
     hardest: Pair<String, Int>?,
     me: Boolean,
     modifier: Modifier = Modifier,
-) = CtCard(modifier.height(112.dp).then(if (me) Modifier.border(SizeTokens.outlineStrong, CragpackTheme.colors.ink, RoundedCornerShape(RadiusTokens.md)) else Modifier)) {
+) = CtCard(modifier.heightIn(min = 112.dp).then(if (me) Modifier.border(SizeTokens.outlineStrong, CragpackTheme.colors.ink, RoundedCornerShape(RadiusTokens.md)) else Modifier)) {
     Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Avatar(name, colorIndex)
         CtText("$sends", style = CragpackTheme.type.big.copy(fontWeight = FontWeight.Bold), maxLines = 1)
@@ -105,7 +106,8 @@ fun ShareCard(
     modifier: Modifier = Modifier,
     onPhotoDone: () -> Unit = {},
 ) = LightContent {
-    Column(modifier.size(360.dp, 450.dp)) {
+    // An image of fixed size: the same for everyone, whatever their phone's text size.
+    TextScaleAtMost(1f) { Column(modifier.size(360.dp, 450.dp)) {
         PhotoSurface(Modifier.fillMaxWidth().weight(1f), RectangleShape, imagePath = imagePath, seed = seed, onImageDone = onPhotoDone) {
             Column(Modifier.align(Alignment.BottomStart).padding(20.dp)) {
                 CtText(title, style = CragpackTheme.type.titleXl, maxLines = 2)
@@ -126,5 +128,5 @@ fun ShareCard(
                 CtText("Cragpack", style = CragpackTheme.type.title, maxLines = 1)
             }
         }
-    }
+    } }
 }

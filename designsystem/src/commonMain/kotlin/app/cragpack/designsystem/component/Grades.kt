@@ -187,6 +187,7 @@ private fun GradeShape(text: String, band: Int, shape: Shape, fontSize: TextUnit
             color = if (band == 8) ColorTokens.chalk else ColorTokens.charcoal,
             maxLines = 1,
             caps = false, // French grades are lower case
+            maxScale = ControlTextScale,
         )
     }
 }

@@ -75,6 +75,7 @@ One family, Archivo, used at two widths, plus JetBrains Mono for numbers.
 - **Text (Archivo, normal width):** everything you read, in sentence case. Names, notes, meta.
 - **Mono (JetBrains Mono):** numbers only. Counts, times, sizes, dates, codes. Never words.
 - No serif, no handwriting font.
+- **Text size (dynamic type):** text follows the phone's text size, up to 2×. Text wraps and boxes grow (heights are minimums). Labels in fixed-size controls (dock, day tiles, chips, segmented, grade and status tags, the sync pill, buttons, the top-bar centre) stop at 1.3× (`ControlTextScale`) and stay on one line. Where one still doesn't fit (dock tabs, segmented options, beta thumbs) it shrinks to fit (`shrinkToFit`). The share image ignores it. Check at 200% on a 360-wide phone, in English and French.
 
 | Style | Font | Size / weight | Use |
 |---|---|---|---|

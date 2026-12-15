@@ -328,7 +328,7 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
                             // ponytail: a Directions button joins this line once objectives can hold a location pin.
                             if (o.sector != null) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 CtIcon(LucideIcon.Crag, null, size = 16.dp, tint = CragpackTheme.colors.ink2)
-                                CtText(o.sector.name, color = CragpackTheme.colors.ink2, maxLines = 1)
+                                CtText(o.sector.name, color = CragpackTheme.colors.ink2)
                             }
                         }
                     }
@@ -415,7 +415,7 @@ private fun Beta.toMediaItem(frame: String?, mine: Boolean): MediaItem {
 @Composable
 private fun People(people: List<Pair<String, Int>>, modifier: Modifier, tick: String? = null) =
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (people.isEmpty()) CtText(stringResource(Res.string.nobody_yet), color = CragpackTheme.colors.ink2, maxLines = 1)
+        if (people.isEmpty()) CtText(stringResource(Res.string.nobody_yet), color = CragpackTheme.colors.ink2)
         else AvatarStack(people)
         if (tick != null) {
             CtIcon(LucideIcon.Check, null, size = 18.dp, tint = CragpackTheme.colors.accentInk)

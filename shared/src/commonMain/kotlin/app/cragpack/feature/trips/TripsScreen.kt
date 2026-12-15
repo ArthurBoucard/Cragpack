@@ -1,5 +1,6 @@
 package app.cragpack.feature.trips
 
+import androidx.compose.foundation.layout.heightIn
 import app.cragpack.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -185,11 +186,11 @@ fun TripsScreen(
 
 @Composable
 private fun NowCard(trip: TripCardUi, now: TripTiming.Now, onClick: () -> Unit) {
-    PhotoCard(Modifier.height(236.dp), trip, onClick) {
+    PhotoCard(Modifier.heightIn(min = 236.dp), trip, onClick) {
         NowBadge(stringResource(Res.string.trips_now_day, now.day, now.days), Modifier.align(Alignment.TopStart).padding(16.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CtText(trip.name, style = CragpackTheme.type.h2, maxLines = 2)
-            CtText(trip.place(), maxLines = 1)
+            CtText(trip.place())
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AvatarStack(trip.crew.map { it.name to it.colorIndex }, Modifier.weight(1f))
                 if (trip.offline.saving) OfflineTag(trip.offline)
@@ -200,11 +201,11 @@ private fun NowCard(trip: TripCardUi, now: TripTiming.Now, onClick: () -> Unit) 
 
 @Composable
 private fun UpcomingCard(trip: TripCardUi, onClick: () -> Unit, onDownload: () -> Unit) {
-    PhotoCard(Modifier.height(112.dp), trip, onClick) {
+    PhotoCard(Modifier.heightIn(min = 112.dp), trip, onClick) {
         Row(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                CtText(trip.name, style = CragpackTheme.type.h2, maxLines = 1)
-                CtText(trip.place(), maxLines = 1)
+                CtText(trip.name, style = CragpackTheme.type.h2)
+                CtText(trip.place())
             }
             if (trip.offline.saving) OfflineTag(trip.offline) else CtButton(stringResource(Res.string.trips_download), onDownload, style = CtButtonStyle.Ghost, icon = LucideIcon.Download)
         }
