@@ -423,4 +423,6 @@
     <string name="privacy_page">privacy</string>
     <string name="your_data">Your data</string>
     <string name="privacy_terms">Privacy &amp; terms</string>
+    <string name="export_data">Export my data</string>
+    <string name="export_data_meta">Everything on this phone, as one file</string>
 </resources>

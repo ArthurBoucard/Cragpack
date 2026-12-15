@@ -1,5 +1,8 @@
 package app.cragpack.feature.settings
 
+import app.cragpack.feature.rememberShareFile
+import app.cragpack.feature.text
+import kotlinx.coroutines.withContext
 import androidx.compose.ui.platform.LocalUriHandler
 import app.cragpack.domain.invite.SITE
 import app.cragpack.generated.resources.*
@@ -84,6 +87,21 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
             throw e
         } catch (e: Exception) {
             explainFailure(e, Res.string.error_action_delete_account)
+        }
+    }
+
+    var exportError by mutableStateOf<String?>(null)
+
+    /** Builds the export off the main thread and hands it to the share menu ([share]: rememberShareFile). */
+    fun exportData(share: suspend (String, String, ByteArray) -> Unit) = viewModelScope.launch {
+        exportError = try {
+            val (name, bytes) = withContext(Dispatchers.IO) { graph.exportFile() }
+            share(name, "application/json", bytes)
+            null
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            text(Res.string.share_failed)
         }
     }
 
@@ -201,6 +219,17 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: (
                 },
                 trailing = { CtIcon(LucideIcon.ChevronRight, null, Modifier.padding(end = 10.dp), tint = CragpackTheme.colors.ink2) },
             )
+            val share = rememberShareFile()
+            ListRow(
+                stringResource(Res.string.export_data),
+                meta = stringResource(Res.string.export_data_meta),
+                onClick = { vm.exportData(share) },
+                leading = {
+                    Box(Modifier.size(SizeTokens.tapSm), contentAlignment = Alignment.Center) { CtIcon(LucideIcon.FileText, null) }
+                },
+                trailing = { CtIcon(LucideIcon.Share, null, Modifier.padding(end = 10.dp), tint = CragpackTheme.colors.ink2) },
+            )
+            vm.exportError?.let { ErrorRow(it) }
             if (account != null) {
                 CtButton(
                     stringResource(Res.string.sign_out), { confirmSignOut = true }, Modifier.padding(top = 12.dp),

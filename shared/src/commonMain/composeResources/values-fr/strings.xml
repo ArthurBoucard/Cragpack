@@ -423,4 +423,6 @@
     <string name="privacy_page">fr/privacy</string>
     <string name="your_data">Tes données</string>
     <string name="privacy_terms">Confidentialité et conditions</string>
+    <string name="export_data">Exporter mes données</string>
+    <string name="export_data_meta">Tout ce qui est sur ce téléphone, en un fichier</string>
 </resources>

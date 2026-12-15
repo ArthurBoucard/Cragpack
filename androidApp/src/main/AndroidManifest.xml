@@ -27,7 +27,7 @@
                 <data android:scheme="https" android:host="cragpack.app" android:pathPrefix="/j/" />
             </intent-filter>
         </activity>
-        <!-- The recap image for the share menu (Share.android.kt). -->
+        <!-- Files for the share menu: the recap image, the data export (Share.android.kt). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.share"
