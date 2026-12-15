@@ -1,5 +1,8 @@
 package app.cragpack.designsystem.component
 
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -52,7 +55,7 @@ fun SendsPerDay(days: List<DayBar>, modifier: Modifier = Modifier) {
             Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Box(Modifier.height(80.dp).fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        CtText(if (d.rest) "rest" else "${d.sends}", style = if (d.rest) label else CragpackTheme.type.mono, color = if (d.rest) c.ink2 else c.ink, maxLines = 1)
+                        CtText(if (d.rest) stringResource(Res.string.rest) else "${d.sends}", style = if (d.rest) label else CragpackTheme.type.mono, color = if (d.rest) c.ink2 else c.ink, maxLines = 1)
                         val height = if (d.rest || d.sends == 0) 6.dp else 54.dp * d.sends / max
                         Box(
                             Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(2.dp))
@@ -114,7 +117,7 @@ fun ShareCard(
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                BigNumber("$sends", if (sends == 1) "send" else "sends", Modifier.weight(1f), xl = true)
+                BigNumber("$sends", pluralStringResource(Res.plurals.send_word, sends), Modifier.weight(1f), xl = true)
                 if (hardest != null) GradeTag(hardest.first, hardest.second)
             }
             if (pyramid.isNotEmpty()) GradePyramid(pyramid)

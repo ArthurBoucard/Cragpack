@@ -34,10 +34,7 @@ data class Trip(
 fun betaKeptUntil(end: LocalDate): LocalDate = end.plus(7, DateTimeUnit.DAY)
 
 /** A climber shown as an avatar. [colorIndex] is the join order (1..5 then repeat). Blank [name] = no name yet. */
-data class Person(val id: String, val name: String, val colorIndex: Int) {
-    /** For lists and filters: you have no name until you create an account. */
-    val label: String get() = name.ifBlank { "You" }
-}
+data class Person(val id: String, val name: String, val colorIndex: Int)
 
 /**
  * A climber in one trip's crew. Organisers reset the invite link and manage the crew (tech spec §5).

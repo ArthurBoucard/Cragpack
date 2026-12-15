@@ -1,5 +1,10 @@
 package app.cragpack.feature.account
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.StringResource
+import app.cragpack.feature.text
+import app.cragpack.feature.inAppLanguage
 import app.cragpack.designsystem.component.ErrorRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
@@ -48,11 +53,11 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 /** Why the account prompt opened: the action it continues once signed in (tech spec §2). */
-enum class AccountReason(val title: String) {
-    Invite("Create an account to invite your crew"),
-    Join("Create an account to join the trip"),
-    Share("Create an account to share a link"),
-    Sync("Create an account to sync your phones"),
+enum class AccountReason(val title: StringResource) {
+    Invite(Res.string.reason_invite),
+    Join(Res.string.reason_join),
+    Share(Res.string.reason_share),
+    Sync(Res.string.reason_sync),
 }
 
 /** The account, for the Google button inside sheets and screens (provided by App()). */
@@ -66,12 +71,12 @@ val LocalAccount = staticCompositionLocalOf<AccountRepository> { error("App() pr
  */
 @Composable
 fun BoxScope.AccountPromptSheet(reason: AccountReason?, onDismiss: () -> Unit, onEmail: () -> Unit, onSignedIn: () -> Unit = onDismiss) {
-    CtBottomSheet(reason != null, reason?.title.orEmpty(), onDismiss) {
-        CtText("Your trips on this phone come with you.", color = CragpackTheme.colors.ink2)
+    CtBottomSheet(reason != null, reason?.title?.let { stringResource(it) }.orEmpty(), onDismiss) {
+        CtText(stringResource(Res.string.trips_come_with_you), color = CragpackTheme.colors.ink2)
         val google = rememberGoogleSignIn()
         if (google != null) GoogleButton(google, onSignedIn)
         CtButton(
-            "Continue with email", onEmail,
+            stringResource(Res.string.continue_email), onEmail,
             style = if (google != null) CtButtonStyle.Ghost else CtButtonStyle.Solid, size = CtButtonSize.Wide, icon = LucideIcon.Mail,
         )
     }
@@ -85,7 +90,7 @@ private fun GoogleButton(google: GoogleSignIn, onSignedIn: () -> Unit) {
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     // ponytail: plain button as in mock 13; Google's brand rules want their "G" logo, check before release.
-    CtButton("Continue with Google", {
+    CtButton(stringResource(Res.string.continue_google), {
         scope.launch {
             busy = true
             error = null
@@ -95,9 +100,9 @@ private fun GoogleButton(google: GoogleSignIn, onSignedIn: () -> Unit) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: GoogleSignInUnavailable) {
-                e.message
+                if (e.noAccount) text(Res.string.google_no_account) else text(Res.string.google_broken, e.detail)
             } catch (e: Exception) {
-                explainFailure(e, "sign in with Google")
+                explainFailure(e, Res.string.error_action_google)
             } finally {
                 busy = false
             }
@@ -106,10 +111,10 @@ private fun GoogleButton(google: GoogleSignIn, onSignedIn: () -> Unit) {
     error?.let { ErrorRow(it) }
 }
 
-enum class AccountMode(val title: String, val action: String) {
-    Create("Create account", "Create account"),
-    SignIn("Sign in", "Sign in"),
-    CheckEmail("Check your email", "Sign in"),
+enum class AccountMode(val title: StringResource, val action: StringResource) {
+    Create(Res.string.create_account, Res.string.create_account),
+    SignIn(Res.string.sign_in, Res.string.sign_in),
+    CheckEmail(Res.string.check_your_email, Res.string.sign_in),
 }
 
 data class AccountForm(
@@ -155,15 +160,15 @@ class AccountViewModel(private val graph: AppGraph) : ViewModel() {
 
     suspend fun resend() {
         form = runCatching { graph.account.resendConfirmation(form.email) }.fold(
-            { form.copy(message = "Sent again. Check your spam folder too.", isError = false) },
+            { form.copy(message = text(Res.string.sent_again), isError = false) },
             { form.copy(message = explain(it), isError = true) },
         )
     }
 
-    private fun explain(e: Throwable) = when {
-        e is SupabaseException && e.code == "email_not_confirmed" -> "Your email isn't confirmed yet. Tap the link we sent to ${form.email.trim()}."
-        e is SupabaseException -> e.message.orEmpty()
-        else -> "Can't reach Cragpack. Check your connection and try again."
+    private suspend fun explain(e: Throwable) = when {
+        e is SupabaseException && e.code == "email_not_confirmed" -> text(Res.string.email_not_confirmed, form.email.trim())
+        e is SupabaseException -> inAppLanguage(e.message.orEmpty())
+        else -> text(Res.string.cant_reach)
     }
 }
 
@@ -182,7 +187,7 @@ fun AccountScreen(vm: AccountViewModel, onBack: () -> Unit, onDone: () -> Unit) 
     CtScreen(
         dock = {
             CtaDock(
-                form.mode.action,
+                stringResource(form.mode.action),
                 LucideIcon.ArrowRight,
                 enabled = form.canSubmit,
                 onClick = { scope.launch { if (vm.submit()) onDone() } },
@@ -194,19 +199,19 @@ fun AccountScreen(vm: AccountViewModel, onBack: () -> Unit, onDone: () -> Unit) 
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TopBar(
-                leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", back) },
-                center = { CtText(form.mode.title, style = CragpackTheme.type.title) },
+                leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), back) },
+                center = { CtText(stringResource(form.mode.title), style = CragpackTheme.type.title) },
             )
             if (form.mode == AccountMode.CheckEmail) {
-                CtText("We sent a link to ${form.email.trim()}. Tap it to confirm your account, then come back here and sign in.")
-                CtButton("Resend email", { scope.launch { vm.resend() } }, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm)
+                CtText(stringResource(Res.string.we_sent_link, form.email.trim()))
+                CtButton(stringResource(Res.string.resend_email), { scope.launch { vm.resend() } }, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm)
             } else {
                 Fields(vm, form)
                 val google = rememberGoogleSignIn()
                 if (form.mode == AccountMode.SignIn && google != null) GoogleButton(google, onSignedIn = onDone) // design gap: "plus Apple and Google"
                 val other = if (form.mode == AccountMode.Create) AccountMode.SignIn else AccountMode.Create
                 CtButton(
-                    if (other == AccountMode.SignIn) "I have an account" else "Create an account",
+                    stringResource(if (other == AccountMode.SignIn) Res.string.i_have_account else Res.string.create_an_account),
                     { vm.switchMode(other) },
                     style = CtButtonStyle.Ghost,
                     size = CtButtonSize.Sm,
@@ -224,19 +229,19 @@ fun AccountScreen(vm: AccountViewModel, onBack: () -> Unit, onDone: () -> Unit) 
 private fun Fields(vm: AccountViewModel, form: AccountForm) {
     if (form.mode == AccountMode.Create) {
         CtTextField(
-            form.name, { vm.form = form.copy(name = it) }, "Name",
-            placeholder = "What your crew calls you",
+            form.name, { vm.form = form.copy(name = it) }, stringResource(Res.string.field_name),
+            placeholder = stringResource(Res.string.name_hint),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next),
         )
     }
     CtTextField(
-        form.email, { vm.form = form.copy(email = it) }, "Email",
-        placeholder = "you@example.com",
+        form.email, { vm.form = form.copy(email = it) }, stringResource(Res.string.field_email),
+        placeholder = stringResource(Res.string.email_hint),
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Email, imeAction = ImeAction.Next),
     )
     CtTextField(
-        form.password, { vm.form = form.copy(password = it) }, "Password",
-        placeholder = if (form.mode == AccountMode.Create) "At least 6 characters" else "",
+        form.password, { vm.form = form.copy(password = it) }, stringResource(Res.string.field_password),
+        placeholder = if (form.mode == AccountMode.Create) stringResource(Res.string.password_hint) else "",
         keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
         visualTransformation = PasswordVisualTransformation(),
     )

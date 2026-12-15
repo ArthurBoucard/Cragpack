@@ -1,5 +1,8 @@
 package app.cragpack.feature.objective
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.feature.label
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -97,7 +100,7 @@ fun ObjectiveFormScreen(vm: ObjectiveFormViewModel, onClose: () -> Unit, onSaved
     CtScreen(
         dock = {
             CtaDock(
-                if (vm.editing) "Save" else "Add to projects",
+                stringResource(if (vm.editing) Res.string.save else Res.string.add_to_projects),
                 if (vm.editing) LucideIcon.Check else LucideIcon.Plus,
                 enabled = form.canSave,
                 onClick = { scope.launch { onSaved(vm.save()) } },
@@ -110,17 +113,17 @@ fun ObjectiveFormScreen(vm: ObjectiveFormViewModel, onClose: () -> Unit, onSaved
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TopBar(
-                leading = { CtIconButton(LucideIcon.X, "Close", onClose) },
-                center = { CtText(if (vm.editing) "Edit project" else "Add project", style = CragpackTheme.type.title) },
+                leading = { CtIconButton(LucideIcon.X, stringResource(Res.string.close), onClose) },
+                center = { CtText(stringResource(if (vm.editing) Res.string.edit_project else Res.string.add_project), style = CragpackTheme.type.title) },
             )
             CtTextField(
-                form.name, { vm.form = form.copy(name = it) }, "Name", placeholder = "e.g. La Marie-Rose",
+                form.name, { vm.form = form.copy(name = it) }, stringResource(Res.string.field_name), placeholder = stringResource(Res.string.project_name_hint),
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
             )
-            CtSegmented(ClimbStyle.entries.map { it.label }, form.style.ordinal, { vm.form = form.withStyle(ClimbStyle.entries[it]) })
-            CtFieldLabel("Grade")
+            CtSegmented(ClimbStyle.entries.map { it.label() }, form.style.ordinal, { vm.form = form.withStyle(ClimbStyle.entries[it]) })
+            CtFieldLabel(stringResource(Res.string.field_grade))
             StyleGradePicker(form.style, form.grade, { vm.form = form.copy(grade = it) }, Modifier.padding(horizontal = 3.dp))
-            CtFieldLabel("Sector")
+            CtFieldLabel(stringResource(Res.string.field_sector))
             SectorChips(sectors, form.sectorId, { vm.form = form.copy(sectorId = it) }, { newSector = true })
             // ponytail: Pin location needs the phone's location; it comes with the map (out of v1, D11 stores pins only).
             Spacer(Modifier.height(bottom.calculateBottomPadding()))

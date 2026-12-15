@@ -1,5 +1,7 @@
 package app.cragpack.feature.join
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import app.cragpack.designsystem.component.ErrorRow
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -120,7 +122,7 @@ class JoinViewModel(private val graph: AppGraph, private val token: String) : Vi
         } catch (_: InviteExpiredException) {
             state = JoinState.Expired
         } catch (e: Exception) {
-            error = explainFailure(e, "join")
+            error = explainFailure(e, Res.string.error_action_join)
         } finally {
             joining = false
         }
@@ -141,7 +143,7 @@ fun JoinScreen(vm: JoinViewModel, onJoined: (tripId: String, saving: Boolean) ->
         JoinState.Expired -> Expired(onTrips)
         else -> CtScreen(
             statusBarStrip = false,
-            dock = (state as? JoinState.Open)?.let { { CtaDock("Join trip", LucideIcon.ArrowRight, { vm.onJoin() }, enabled = !vm.joining) } },
+            dock = (state as? JoinState.Open)?.let { { CtaDock(stringResource(Res.string.join_trip), LucideIcon.ArrowRight, { vm.onJoin() }, enabled = !vm.joining) } },
             overlay = {
                 AccountPromptSheet(
                     AccountReason.Join.takeIf { prompt },
@@ -154,10 +156,10 @@ fun JoinScreen(vm: JoinViewModel, onJoined: (tripId: String, saving: Boolean) ->
         ) {
             when (state) {
                 is JoinState.Open -> Invitation(state.preview, vm.error, vm.saveOffline) { vm.saveOffline = it }
-                JoinState.Unavailable -> Message("Can't open this link right now", "Check your connection and try again.") {
-                    CtButton("Try again", { vm.load() }, style = CtButtonStyle.Ghost)
+                JoinState.Unavailable -> Message(stringResource(Res.string.join_unavailable), stringResource(Res.string.check_connection)) {
+                    CtButton(stringResource(Res.string.try_again), { vm.load() }, style = CtButtonStyle.Ghost)
                 }
-                else -> Message("Opening the invite…")
+                else -> Message(stringResource(Res.string.opening_invite))
             }
         }
     }
@@ -173,15 +175,15 @@ private fun Invitation(p: InvitePreview, error: String?, saveOffline: Boolean, o
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     val (inviter, color) = p.inviter
                     Avatar(inviter, color)
-                    CtText(if (inviter.isBlank()) "You're invited" else "$inviter invited you")
+                    CtText(if (inviter.isBlank()) stringResource(Res.string.youre_invited) else stringResource(Res.string.invited_you, inviter))
                 }
                 CtText(p.name, Modifier.padding(top = 8.dp), style = CragpackTheme.type.titleXl)
                 CtText(listOf(p.crag, formatDateRange(p.start, p.end)).filter { it.isNotBlank() }.joinToString(" · "))
                 AvatarStack(p.crew, Modifier.padding(top = 8.dp), size = AvatarSize.Xl)
             }
         }
-        val size = if (p.mediaBytes > 0) " · ${formatBytes(p.mediaBytes)}" else ""
-        CtSwitchRow("Save offline$size", saveOffline, onSaveOffline, Modifier.padding(horizontal = SizeTokens.edge))
+        CtSwitchRow(
+            if (p.mediaBytes > 0) stringResource(Res.string.save_offline_size, formatBytes(p.mediaBytes)) else stringResource(Res.string.trip_save_offline), saveOffline, onSaveOffline, Modifier.padding(horizontal = SizeTokens.edge))
         error?.let { ErrorRow(it, Modifier.padding(horizontal = SizeTokens.edge)) }
     }
 }
@@ -189,8 +191,8 @@ private fun Invitation(p: InvitePreview, error: String?, saveOffline: Boolean, o
 /** Invite expired (17): the link was reset, or the trip is gone. */
 @Composable
 private fun Expired(onTrips: () -> Unit) {
-    CtScreen(dock = { CtaDock("Go to my trips", LucideIcon.ArrowRight, onTrips) }) {
-        Message("This link has expired", "Ask the organiser for a new one.", icon = LucideIcon.Link)
+    CtScreen(dock = { CtaDock(stringResource(Res.string.go_to_my_trips), LucideIcon.ArrowRight, onTrips) }) {
+        Message(stringResource(Res.string.link_expired), stringResource(Res.string.ask_new_link), icon = LucideIcon.Link)
     }
 }
 

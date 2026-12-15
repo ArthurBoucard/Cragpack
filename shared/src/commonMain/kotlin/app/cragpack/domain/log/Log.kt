@@ -4,8 +4,8 @@ import app.cragpack.domain.grade.Grade
 import app.cragpack.domain.grade.GradeScale
 
 /** Stored as [key]. Sent and Flash are sends; Attempt is not. */
-enum class LogStyle(val key: String, val label: String) {
-    Attempt("attempt", "Attempt"), Sent("sent", "Sent"), Flash("flash", "Flash");
+enum class LogStyle(val key: String) {
+    Attempt("attempt"), Sent("sent"), Flash("flash");
 
     val isSend get() = this != Attempt
 

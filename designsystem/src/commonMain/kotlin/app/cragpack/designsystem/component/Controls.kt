@@ -1,5 +1,7 @@
 package app.cragpack.designsystem.component
 
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -250,9 +252,9 @@ fun CtStepperRow(label: String, value: Int, onStep: (Int) -> Unit, modifier: Mod
     ) {
         CtText(label, Modifier.weight(1f), style = CragpackTheme.type.rowName, maxLines = 1)
         Row(Modifier.height(48.dp).clip(shape).outline(c.ink, shape), verticalAlignment = Alignment.CenterVertically) {
-            StepButton(LucideIcon.Minus, "Less $label", value > range.first) { onStep(-1) }
+            StepButton(LucideIcon.Minus, stringResource(Res.string.step_less, label), value > range.first) { onStep(-1) }
             CtText("$value", Modifier.widthIn(min = 32.dp), style = CragpackTheme.type.mono.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), textAlign = TextAlign.Center)
-            StepButton(LucideIcon.Plus, "More $label", value < range.last) { onStep(+1) }
+            StepButton(LucideIcon.Plus, stringResource(Res.string.step_more, label), value < range.last) { onStep(+1) }
         }
     }
 }
@@ -306,7 +308,7 @@ fun DayTabs(days: List<DayTab>, selected: Int, onSelect: (Int) -> Unit, modifier
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (d.today) Box(Modifier.size(6.dp).clip(CircleShape).background(c.accent))
-                        CtText(if (d.today) "Today" else d.weekday, style = t.tab, color = fg, maxLines = 1)
+                        CtText(if (d.today) stringResource(Res.string.today) else d.weekday, style = t.tab, color = fg, maxLines = 1)
                     }
                     CtText(d.day, style = t.mono.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold), color = fg, maxLines = 1)
                     // Once any day has a place, every tile keeps the line so the numbers line up.
@@ -320,13 +322,14 @@ fun DayTabs(days: List<DayTab>, selected: Int, onSelect: (Int) -> Unit, modifier
 /** `.pick` — an unplanned objective in the floating tray: grade tag, name and a +. Tapping it adds it to the day. */
 @Composable
 fun TrayPick(name: String, grade: String, band: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val addLabel = stringResource(Res.string.add_named, name)
     val c = CragpackTheme.colors
     val shape = RoundedCornerShape(RadiusTokens.sm)
     Row(
         modifier
             .height(SizeTokens.tap)
             .ctClickable(true, Role.Button, shape, onClick)
-            .semantics { contentDescription = "Add $name" }
+            .semantics { contentDescription = addLabel }
             .clip(shape)
             .border(1.dp, c.line, shape)
             .padding(start = 6.dp, end = 4.dp),

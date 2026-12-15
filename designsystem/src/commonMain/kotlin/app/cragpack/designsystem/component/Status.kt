@@ -1,5 +1,8 @@
 package app.cragpack.designsystem.component
 
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -90,12 +93,12 @@ fun SyncStatusPill(status: SyncStatus, modifier: Modifier = Modifier) {
             SyncStatus.Paused -> CtIcon(LucideIcon.Pause, null, size = IconTokens.sizeSm)
         }
         val text = when (status) {
-            SyncStatus.OnThisPhone -> "On this phone"
-            SyncStatus.Synced -> "Synced"
-            is SyncStatus.Pending -> if (status.edits == 1) "edit to sync" else "edits to sync"
-            is SyncStatus.Saved -> "saved"
-            is SyncStatus.Saving -> "Saving ${status.percent}%"
-            SyncStatus.Paused -> "Paused"
+            SyncStatus.OnThisPhone -> stringResource(Res.string.sync_on_this_phone)
+            SyncStatus.Synced -> stringResource(Res.string.sync_synced)
+            is SyncStatus.Pending -> pluralStringResource(Res.plurals.sync_edits, status.edits)
+            is SyncStatus.Saved -> stringResource(Res.string.sync_saved)
+            is SyncStatus.Saving -> stringResource(Res.string.sync_saving, status.percent)
+            SyncStatus.Paused -> stringResource(Res.string.sync_paused)
         }
         CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
     }

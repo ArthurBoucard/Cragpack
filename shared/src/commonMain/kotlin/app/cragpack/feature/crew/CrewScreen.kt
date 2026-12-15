@@ -1,5 +1,8 @@
 package app.cragpack.feature.crew
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.feature.label
 import app.cragpack.designsystem.component.ActionRow
 import app.cragpack.designsystem.component.ErrorRow
 import app.cragpack.domain.trip.CrewMember
@@ -107,7 +110,7 @@ class CrewViewModel(private val graph: AppGraph, private val tripId: String) : V
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            sheetError = explainFailure(e, "change the crew")
+            sheetError = explainFailure(e, Res.string.error_action_crew)
         } finally {
             changing = false
         }
@@ -118,7 +121,7 @@ class CrewViewModel(private val graph: AppGraph, private val tripId: String) : V
     } catch (e: CancellationException) {
         throw e
     } catch (e: Exception) {
-        LinkState.Failed(explainFailure(e, "get the link"))
+        LinkState.Failed(explainFailure(e, Res.string.error_action_link))
     }
 }
 
@@ -162,26 +165,26 @@ fun CrewScreen(vm: CrewViewModel, invite: Boolean, onBack: () -> Unit, onSetting
         ) {
             item {
                 TopBar(
-                    leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
+                    leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
                     center = { SyncStatusPill(LocalSyncStatus.current) },
-                    trailing = { CtIconButton(LucideIcon.EllipsisVertical, "Trip settings", onSettings) },
+                    trailing = { CtIconButton(LucideIcon.EllipsisVertical, stringResource(Res.string.trip_settings), onSettings) },
                 )
             }
-            item { CtText("Crew", Modifier.padding(top = 24.dp, bottom = 8.dp, start = 4.dp), style = CragpackTheme.type.h1) }
+            item { CtText(stringResource(Res.string.crew_title), Modifier.padding(top = 24.dp, bottom = 8.dp, start = 4.dp), style = CragpackTheme.type.h1) }
             item {
                 when (signedIn) {
                     null -> Unit
-                    false -> CtButton("Invite your crew", { prompt = true }, Modifier.fillMaxWidth(), style = CtButtonStyle.Accent, icon = LucideIcon.Link)
+                    false -> CtButton(stringResource(Res.string.invite_your_crew), { prompt = true }, Modifier.fillMaxWidth(), style = CtButtonStyle.Accent, icon = LucideIcon.Link)
                     true -> InviteLink(vm.link, onRetry = { vm.loadLink() })
                 }
             }
             items(crew, key = { it.person.id }) { member ->
                 val me = member.person.id == vm.myId
                 ListRow(
-                    member.person.label,
+                    member.person.label(),
                     // Organisers manage the crew (31); there's nothing to do on yourself, or without an account.
                     onClick = { vm.climberId = member.person.id }.takeIf { iOrganise && !me && signedIn == true },
-                    meta = listOfNotNull("You".takeIf { me && member.person.name.isNotBlank() }, "Organiser".takeIf { member.organiser }).joinToString(" · ").ifEmpty { null },
+                    meta = listOfNotNull(stringResource(Res.string.you).takeIf { me && member.person.name.isNotBlank() }, stringResource(Res.string.organiser).takeIf { member.organiser }).joinToString(" · ").ifEmpty { null },
                     leading = { Avatar(member.person.name, member.person.colorIndex, size = AvatarSize.Xl) },
                     trailing = { CrewOfflineTag(member.offline) },
                 )
@@ -198,20 +201,20 @@ private fun InviteLink(state: LinkState, onRetry: () -> Unit) {
     val scope = rememberCoroutineScope()
     var copied by remember { mutableStateOf(false) }
     when (state) {
-        LinkState.Loading -> CtText("Getting the invite link…", Modifier.padding(start = 8.dp), color = CragpackTheme.colors.ink2)
-        is LinkState.Failed -> ErrorRow(state.message) { CtButton("Try again", onRetry, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm) }
+        LinkState.Loading -> CtText(stringResource(Res.string.getting_link), Modifier.padding(start = 8.dp), color = CragpackTheme.colors.ink2)
+        is LinkState.Failed -> ErrorRow(state.message) { CtButton(stringResource(Res.string.try_again), onRetry, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm) }
         is LinkState.Ready -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
             CtCard(Modifier.weight(1f).heightIn(min = SizeTokens.tap), radius = RadiusTokens.md) {
                 Row(Modifier.padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     CtText(state.url.substringAfter("://"), Modifier.weight(1f), style = CragpackTheme.type.mono, maxLines = 1)
-                    CtButton(if (copied) "Copied" else "Copy", {
+                    CtButton(stringResource(if (copied) Res.string.copied else Res.string.copy), {
                         clipboard.setText(AnnotatedString(state.url))
                         copied = true
                         scope.launch { delay(2_000); copied = false }
                     }, style = CtButtonStyle.Accent, icon = LucideIcon.Copy)
                 }
             }
-            CtIconButton(LucideIcon.Share, "Share invite link", { share(state.url) })
+            CtIconButton(LucideIcon.Share, stringResource(Res.string.share_invite_link), { share(state.url) })
         }
     }
 }
@@ -228,14 +231,14 @@ private fun BoxScope.ClimberSheet(
 ) {
     CtBottomSheet(
         climber != null,
-        climber?.person?.label.orEmpty(),
+        climber?.person?.label().orEmpty(),
         onDismiss,
         titleLeading = climber?.let { c -> { Avatar(c.person.name, c.person.colorIndex, size = AvatarSize.Xl) } },
         titleTrailing = climber?.let { c -> { CrewOfflineTag(c.offline) } },
     ) {
         val c = climber ?: return@CtBottomSheet
-        if (!c.organiser) ActionRow("Make organiser", LucideIcon.ShieldCheck, { onMakeOrganiser(c.person.id) }, enabled = !busy)
-        ActionRow("Remove from trip", LucideIcon.UserMinus, { onRemove(c.person.id) }, danger = true, enabled = !busy)
+        if (!c.organiser) ActionRow(stringResource(Res.string.make_organiser), LucideIcon.ShieldCheck, { onMakeOrganiser(c.person.id) }, enabled = !busy)
+        ActionRow(stringResource(Res.string.remove_from_trip), LucideIcon.UserMinus, { onRemove(c.person.id) }, danger = true, enabled = !busy)
         error?.let { ErrorRow(it) }
     }
 }
@@ -246,9 +249,9 @@ private fun BoxScope.ClimberSheet(
  */
 @Composable
 private fun CrewOfflineTag(copy: OfflineCopy?) = when {
-    copy == null -> StatusTag("Not saved", dot = 0f, todo = true)
-    copy.fraction >= 1f -> StatusTag("Saved", dot = 1f)
-    copy.state == OfflineCopy.State.Paused -> StatusTag("Paused", dot = copy.fraction, todo = true)
-    copy.state == OfflineCopy.State.Partial -> StatusTag("Partly saved", dot = 0.5f)
-    else -> StatusTag("Saving ${(copy.fraction * 100).toInt()}%", dot = copy.fraction, saving = true)
+    copy == null -> StatusTag(stringResource(Res.string.offline_not_saved), dot = 0f, todo = true)
+    copy.fraction >= 1f -> StatusTag(stringResource(Res.string.offline_saved), dot = 1f)
+    copy.state == OfflineCopy.State.Paused -> StatusTag(stringResource(Res.string.offline_paused), dot = copy.fraction, todo = true)
+    copy.state == OfflineCopy.State.Partial -> StatusTag(stringResource(Res.string.offline_partly), dot = 0.5f)
+    else -> StatusTag(stringResource(Res.string.offline_saving, (copy.fraction * 100).toInt()), dot = copy.fraction, saving = true)
 }

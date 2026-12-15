@@ -1,5 +1,9 @@
 package app.cragpack.feature.settings
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import app.cragpack.domain.settings.Language
 import app.cragpack.designsystem.component.StatusTag
 import app.cragpack.designsystem.component.ErrorRow
 import kotlinx.coroutines.CancellationException
@@ -64,6 +68,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 
     fun setGradeDisplay(value: GradeDisplay) = write { graph.settings.setGradeDisplay(value) }
     fun setTheme(value: Theme) = write { graph.settings.setTheme(value) }
+    fun setLanguage(value: Language) = write { graph.settings.setLanguage(value) }
     fun setWifiOnly(value: Boolean) = write { graph.settings.setWifiOnly(value) }
     fun signOut() = viewModelScope.launch { graph.account.signOut() }
 
@@ -76,7 +81,7 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            explainFailure(e, "delete your account")
+            explainFailure(e, Res.string.error_action_delete_account)
         }
     }
 
@@ -86,7 +91,14 @@ class SettingsViewModel(private val graph: AppGraph) : ViewModel() {
 /** Each discipline's display choices (D7): null shows grades as entered. */
 private val boulderScales = listOf(null, GradeScale.Font, GradeScale.V)
 private val routeScales = listOf(null, GradeScale.French, GradeScale.YDS)
-private fun labels(scales: List<GradeScale?>) = scales.map { it?.name ?: "As entered" }
+@Composable
+private fun labels(scales: List<GradeScale?>) = scales.map {
+    when (it) {
+        null -> stringResource(Res.string.as_entered)
+        GradeScale.French -> stringResource(Res.string.scale_french)
+        else -> it.name
+    }
+}
 
 /**
  * Settings (27). Without an account the account row reads "Create account" and opens the account prompt (design gap, decided).
@@ -106,22 +118,18 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: (
             AccountPromptSheet(AccountReason.Sync.takeIf { prompt }, onDismiss = { prompt = false }, onEmail = { prompt = false; onCreateAccount() })
             CtConfirmDialog(
                 visible = confirmSignOut,
-                title = "Sign out?",
-                text = when (unsynced) {
-                    0 -> ""
-                    1 -> "1 edit hasn't synced yet and will be lost. "
-                    else -> "$unsynced edits haven't synced yet and will be lost. "
-                } + "Your trips leave this phone. They come back when you sign in again.",
-                confirmLabel = "Sign out",
+                title = stringResource(Res.string.sign_out_q),
+                text = (if (unsynced == 0) "" else pluralStringResource(Res.plurals.unsynced_lost, unsynced, unsynced) + " ") +
+                    stringResource(Res.string.sign_out_text),
+                confirmLabel = stringResource(Res.string.sign_out),
                 onConfirm = { confirmSignOut = false; vm.signOut() },
                 onDismiss = { confirmSignOut = false },
             )
             CtConfirmDialog(
                 visible = confirmDelete,
-                title = "Delete your account?",
-                text = "Your account, your climbs, stars and gear claims are deleted for good, for your crew too. " +
-                    "Trips you share stay with the crew; trips only you were in are deleted.",
-                confirmLabel = "Delete",
+                title = stringResource(Res.string.delete_account_q),
+                text = stringResource(Res.string.delete_account_text),
+                confirmLabel = stringResource(Res.string.delete),
                 onConfirm = { confirmDelete = false; vm.deleteAccount() },
                 onDismiss = { confirmDelete = false },
             )
@@ -132,8 +140,8 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: (
             verticalArrangement = Arrangement.spacedBy(SizeTokens.gap),
         ) {
             TopBar(
-                leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
-                center = { CtText("Settings", style = CragpackTheme.type.title) },
+                leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
+                center = { CtText(stringResource(Res.string.settings), style = CragpackTheme.type.title) },
             )
             val signedIn = account
             if (signedIn != null) {
@@ -142,13 +150,13 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: (
                     Modifier.padding(top = 8.dp),
                     meta = signedIn.email,
                     leading = { Avatar(signedIn.name, 1, size = AvatarSize.Xl) },
-                    trailing = { StatusTag(signedIn.provider.replaceFirstChar { it.uppercase() }) },
+                    trailing = { StatusTag(if (signedIn.provider == "email") stringResource(Res.string.field_email) else signedIn.provider.replaceFirstChar { it.uppercase() }) },
                 )
             } else {
                 ListRow(
-                    "Create account",
+                    stringResource(Res.string.create_account),
                     Modifier.padding(top = 8.dp),
-                    meta = "Your trips stay on this phone",
+                    meta = stringResource(Res.string.trips_stay_here),
                     onClick = { prompt = true }.takeIf { vm.accountsAvailable },
                     leading = { Avatar("", 1, size = AvatarSize.Xl) },
                     trailing = if (vm.accountsAvailable) {
@@ -156,17 +164,24 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: (
                     } else null,
                 )
             }
-            Section("Boulder grades")
+            Section(stringResource(Res.string.boulder_grades))
             val grades = settings.gradeDisplay
             CtSegmented(labels(boulderScales), boulderScales.indexOf(grades.boulders), { vm.setGradeDisplay(grades.copy(boulders = boulderScales[it])) })
-            Section("Route grades")
+            Section(stringResource(Res.string.route_grades))
             CtSegmented(labels(routeScales), routeScales.indexOf(grades.routes), { vm.setGradeDisplay(grades.copy(routes = routeScales[it])) })
-            Section("Theme")
-            CtSegmented(Theme.entries.map { it.name }, settings.theme.ordinal, { vm.setTheme(Theme.entries[it]) })
-            Section("Offline")
-            CtSwitchRow("Wi-Fi only", settings.wifiOnly, vm::setWifiOnly)
+            Section(stringResource(Res.string.theme))
+            CtSegmented(
+                listOf(Res.string.theme_auto, Res.string.theme_dark, Res.string.theme_sunlight).map { stringResource(it) },
+                settings.theme.ordinal,
+                { vm.setTheme(Theme.entries[it]) },
+            )
+            Section(stringResource(Res.string.language))
+            // Each language in its own words, so it can be found from any of them.
+            CtSegmented(listOf(stringResource(Res.string.language_auto), "English", "Français"), settings.language.ordinal, { vm.setLanguage(Language.entries[it]) })
+            Section(stringResource(Res.string.offline))
+            CtSwitchRow(stringResource(Res.string.wifi_only), settings.wifiOnly, vm::setWifiOnly)
             ListRow(
-                "Storage",
+                stringResource(Res.string.storage),
                 onClick = onStorage,
                 leading = {
                     Box(Modifier.size(SizeTokens.tapSm), contentAlignment = Alignment.Center) { CtIcon(LucideIcon.HardDrive, null) }
@@ -175,10 +190,10 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: (
             )
             if (account != null) {
                 CtButton(
-                    "Sign out", { confirmSignOut = true }, Modifier.padding(top = 12.dp),
+                    stringResource(Res.string.sign_out), { confirmSignOut = true }, Modifier.padding(top = 12.dp),
                     style = CtButtonStyle.Ghost, size = CtButtonSize.Wide, icon = LucideIcon.LogOut,
                 )
-                CtButton("Delete account", { confirmDelete = true }, style = CtButtonStyle.Danger, size = CtButtonSize.Wide, icon = LucideIcon.Trash2)
+                CtButton(stringResource(Res.string.delete_account), { confirmDelete = true }, style = CtButtonStyle.Danger, size = CtButtonSize.Wide, icon = LucideIcon.Trash2)
                 vm.deleteError?.let { ErrorRow(it) }
             }
         }

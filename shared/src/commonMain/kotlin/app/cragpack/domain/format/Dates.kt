@@ -5,8 +5,24 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
 
-// ponytail: English only. Move to string resources when French lands (tech spec §8).
-private fun LocalDate.mon() = month.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+/**
+ * Words and marks numbers and dates are written with in the app's language: short month and weekday names ("Apr",
+ * "Sat" / "avr.", "sam."; weekdays Monday first), byte units ("KB" / "Ko") and the decimal mark.
+ */
+class FormatNames(val months: List<String>, val weekdays: List<String>, val bytes: List<String>, val decimal: String) {
+    companion object {
+        // ponytail: one global, set by App() from the string resources before any screen composes (the language is
+        // global too). Pass names explicitly if two languages are ever on screen at once.
+        var current = FormatNames(
+            listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"),
+            listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"),
+            listOf("KB", "MB", "GB"),
+            ".",
+        )
+    }
+}
+
+private fun LocalDate.mon() = FormatNames.current.months[month.ordinal]
 
 /** "17–21 Apr", "28 Apr – 3 May", "30 Dec 2026 – 2 Jan 2027". */
 fun formatDateRange(start: LocalDate, end: LocalDate): String = when {
@@ -18,7 +34,7 @@ fun formatDateRange(start: LocalDate, end: LocalDate): String = when {
 
 /** "Sat 17 Apr" for date fields. */
 fun formatDayShort(date: LocalDate): String =
-    "${date.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }} ${date.day} ${date.mon()}"
+    "${weekdayName(date)} ${date.day} ${date.mon()}"
 
 /** "Oct", or "Oct 2025" when not this year. */
 fun formatMonth(date: LocalDate, today: LocalDate): String =
@@ -28,7 +44,7 @@ fun formatMonth(date: LocalDate, today: LocalDate): String =
 fun formatMonthYear(date: LocalDate): String = "${date.mon()} ${date.year}"
 
 /** "Sun". */
-fun weekdayName(date: LocalDate): String = date.dayOfWeek.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
+fun weekdayName(date: LocalDate): String = FormatNames.current.weekdays[date.dayOfWeek.ordinal]
 
 /** "Sun 18" for trip log headers: the trip's dates are already on screen. */
 fun formatWeekday(date: LocalDate): String = "${weekdayName(date)} ${date.day}"

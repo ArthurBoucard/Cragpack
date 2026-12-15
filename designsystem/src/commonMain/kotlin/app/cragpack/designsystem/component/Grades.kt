@@ -1,5 +1,7 @@
 package app.cragpack.designsystem.component
 
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -83,6 +85,7 @@ fun GradePicker(grades: List<Pair<String, Int>>, selected: String?, onSelect: (S
         if (!flat) Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             groups.forEach { (number, list) ->
                 val on = number == open
+                val groupLabel = stringResource(Res.string.grades_number, number)
                 GradeShape(
                     number, list.first().second, tagShape, 17.sp,
                     Modifier
@@ -90,7 +93,7 @@ fun GradePicker(grades: List<Pair<String, Int>>, selected: String?, onSelect: (S
                         .height(SizeTokens.tapSm)
                         .alpha(if (on) 1f else 0.35f)
                         .ctClickable(true, Role.Tab, tagShape) { open = number }
-                        .semantics { this.selected = on; contentDescription = "Grades $number" },
+                        .semantics { this.selected = on; contentDescription = groupLabel },
                 )
             }
         }

@@ -1,5 +1,7 @@
 package app.cragpack.designsystem.component
 
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,11 +37,12 @@ enum class AvatarSize(internal val box: Dp, internal val text: TextUnit) {
 fun Avatar(name: String, colorIndex: Int, modifier: Modifier = Modifier, size: AvatarSize = AvatarSize.Md, onClick: (() -> Unit)? = null) {
     val c = CragpackTheme.colors
     val anonymous = name.isBlank()
+    val label = name.ifBlank { stringResource(Res.string.you) }
     Box(
         modifier
             .size(size.box)
             .then(if (onClick != null) Modifier.ctClickable(true, Role.Button, CircleShape, onClick) else Modifier)
-            .semantics { contentDescription = name.ifBlank { "You" } }
+            .semantics { contentDescription = label }
             .clip(CircleShape)
             .background(if (anonymous) c.surface2 else ColorTokens.people[(colorIndex - 1).mod(ColorTokens.people.size)])
             .border(if (anonymous) 1.dp else 2.dp, if (anonymous) c.line else c.ring, CircleShape),

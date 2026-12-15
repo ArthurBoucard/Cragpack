@@ -1,5 +1,8 @@
 package app.cragpack.feature.offline
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -127,11 +130,11 @@ fun OfflineScreen(vm: OfflineViewModel, onBack: () -> Unit, onFreeUp: () -> Unit
         CtScreen(
             dock = {
                 when {
-                    offline.done && offline.skipped > 0 -> CtaDock("Download", LucideIcon.Download, { vm.download() })
+                    offline.done && offline.skipped > 0 -> CtaDock(stringResource(Res.string.trips_download), LucideIcon.Download, { vm.download() })
                     offline.done -> Unit
-                    hold is SaveHold.StorageFull -> CtaDock("Retry all", LucideIcon.RefreshCw, vm::retryAll)
-                    offline.paused -> CtaDock("Resume", LucideIcon.Play, { vm.pause(false) })
-                    else -> CtaDock("Pause", LucideIcon.Pause, { vm.pause(true) })
+                    hold is SaveHold.StorageFull -> CtaDock(stringResource(Res.string.retry_all), LucideIcon.RefreshCw, vm::retryAll)
+                    offline.paused -> CtaDock(stringResource(Res.string.resume), LucideIcon.Play, { vm.pause(false) })
+                    else -> CtaDock(stringResource(Res.string.pause), LucideIcon.Pause, { vm.pause(true) })
                 }
             },
         ) { bottom ->
@@ -141,44 +144,44 @@ fun OfflineScreen(vm: OfflineViewModel, onBack: () -> Unit, onFreeUp: () -> Unit
             ) {
                 item {
                     TopBar(
-                        leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
+                        leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
                         center = { SyncStatusPill(LocalSyncStatus.current) },
                     )
                 }
-                item { CtText("Offline", Modifier.padding(top = 24.dp, bottom = 8.dp, start = 4.dp), style = CragpackTheme.type.h1) }
+                item { CtText(stringResource(Res.string.offline), Modifier.padding(top = 24.dp, bottom = 8.dp, start = 4.dp), style = CragpackTheme.type.h1) }
                 item {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-                        BigNumber("${(offline.fraction * 100).toInt()}%", xl = true)
+                        BigNumber(stringResource(Res.string.percent, (offline.fraction * 100).toInt()), xl = true)
                         SegmentedProgress(offline.fraction, Modifier.weight(1f))
                     }
                 }
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         val (saved, unit) = formatBytes(offline.savedBytes).split(" ")
-                        BigNumber(saved, "$unit of ${formatBytes(offline.bytes)}")
-                        BigNumber("$objectivesSaved", "of ${objectives.size} ${if (objectives.size == 1) "objective" else "objectives"}")
+                        BigNumber(saved, stringResource(Res.string.size_of, unit, formatBytes(offline.bytes)))
+                        BigNumber("$objectivesSaved", pluralStringResource(Res.plurals.of_objectives, objectives.size, objectives.size))
                     }
                 }
                 when (hold) {
                     is SaveHold.StorageFull -> item {
-                        NoticeRow("Phone storage full · ${formatBytes(hold.needed)} more needed", icon = LucideIcon.HardDrive, actionLabel = "Free up", onAction = onFreeUp)
+                        NoticeRow(stringResource(Res.string.storage_full, formatBytes(hold.needed)), icon = LucideIcon.HardDrive, actionLabel = stringResource(Res.string.free_up), onAction = onFreeUp)
                     }
-                    SaveHold.Wifi -> if (!offline.paused) item { NoticeRow("Waiting for Wi-Fi", icon = LucideIcon.Wifi) }
+                    SaveHold.Wifi -> if (!offline.paused) item { NoticeRow(stringResource(Res.string.waiting_wifi), icon = LucideIcon.Wifi) }
                     null -> Unit
                 }
-                item { CtSwitchRow("Wi-Fi only", wifiOnly, { vm.setWifiOnly(it) }) }
-                item { SectionHeader("Objectives", Modifier.padding(top = 12.dp), count = objectives.size) }
+                item { CtSwitchRow(stringResource(Res.string.wifi_only), wifiOnly, { vm.setWifiOnly(it) }) }
+                item { SectionHeader(stringResource(Res.string.objectives_title), Modifier.padding(top = 12.dp), count = objectives.size) }
                 items(objectives, key = { it.id }) { o ->
                     ListRow(
                         o.name,
-                        meta = "No files".takeIf { o.files == 0 }, // else the tag beside it says it all
+                        meta = stringResource(Res.string.no_files).takeIf { o.files == 0 }, // else the tag beside it says it all
                         leading = { GradeTag(o.grade.text(), o.grade.band) },
                         trailing = {
                             when {
-                                o.savedFiles >= o.files -> StatusTag("Saved", dot = 1f)
+                                o.savedFiles >= o.files -> StatusTag(stringResource(Res.string.offline_saved), dot = 1f)
                                 o.savedFiles > 0 -> SegmentedProgress(o.savedFiles.toFloat() / o.files, Modifier.width(72.dp))
-                                offline.done -> StatusTag("Not saved", dot = 0f, todo = true)
-                                else -> CtText("Queued", color = CragpackTheme.colors.ink2, maxLines = 1)
+                                offline.done -> StatusTag(stringResource(Res.string.offline_not_saved), dot = 0f, todo = true)
+                                else -> CtText(stringResource(Res.string.queued), color = CragpackTheme.colors.ink2, maxLines = 1)
                             }
                         },
                     )
@@ -191,7 +194,7 @@ fun OfflineScreen(vm: OfflineViewModel, onBack: () -> Unit, onFreeUp: () -> Unit
 /** A trip's Save offline on its card: Saved, Saving N% (its ring filling up) or Paused (dashed). */
 @Composable
 fun OfflineTag(offline: TripOffline, modifier: Modifier = Modifier) = when {
-    offline.done -> StatusTag("Saved", modifier, dot = if (offline.skipped > 0) 0.5f else 1f)
-    offline.paused -> StatusTag("Paused", modifier, todo = true)
-    else -> StatusTag("Saving ${(offline.fraction * 100).toInt()}%", modifier, dot = offline.fraction, saving = true)
+    offline.done -> StatusTag(stringResource(Res.string.offline_saved), modifier, dot = if (offline.skipped > 0) 0.5f else 1f)
+    offline.paused -> StatusTag(stringResource(Res.string.offline_paused), modifier, todo = true)
+    else -> StatusTag(stringResource(Res.string.offline_saving, (offline.fraction * 100).toInt()), modifier, dot = offline.fraction, saving = true)
 }

@@ -1,5 +1,9 @@
 package app.cragpack.feature.trips
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import kotlinx.datetime.LocalDate
 import androidx.compose.foundation.layout.Box
 import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.component.ErrorRow
@@ -76,14 +80,15 @@ import kotlinx.coroutines.flow.stateIn
 data class TripCardUi(
     val id: String,
     val name: String,
-    /** "Fontainebleau · 17–21 Apr" */
-    val place: String,
+    val crag: String,
+    val start: LocalDate,
+    val end: LocalDate,
     val timing: TripTiming,
     val crew: List<Person>,
     /** Absolute path of the cover photo, or null for the striped placeholder. */
     val cover: String?,
     /** Past trips: "Oct · 31 sends" */
-    val pastLine: String,
+    val sends: Int,
     val offline: TripOffline = TripOffline(),
 )
 
@@ -98,15 +103,19 @@ class TripsViewModel(private val graph: AppGraph) : ViewModel() {
             TripCardUi(
                 id = trip.id,
                 name = trip.name,
-                place = listOf(trip.crag, formatDateRange(trip.start, trip.end)).filter { it.isNotBlank() }.joinToString(" · "),
+                crag = trip.crag,
+                start = trip.start,
+                end = trip.end,
                 timing = trip.timing(today),
                 crew = crew,
                 cover = trip.coverPath?.let(MediaFiles::absolute),
-                pastLine = "${formatMonth(trip.start, today)} · $sends ${if (sends == 1) "send" else "sends"}",
+                sends = sends,
                 offline = offline[trip.id] ?: TripOffline(),
             )
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun today() = graph.today()
 
     fun saveOffline(tripId: String) = viewModelScope.launch(Dispatchers.IO) { graph.media.saveOffline(tripId) }
 }
@@ -127,7 +136,7 @@ fun TripsScreen(
     val myName by vm.myName.collectAsStateWithLifecycle()
     var pasting by rememberSaveable { mutableStateOf(false) }
     CtScreen(
-        dock = { CtaDock("New trip", LucideIcon.Plus, onNewTrip) },
+        dock = { CtaDock(stringResource(Res.string.trips_new), LucideIcon.Plus, onNewTrip) },
         overlay = { PasteLinkSheet(pasting, onDismiss = { pasting = false }, onJoin = { pasting = false; onJoin(it) }) },
     ) { bottom ->
         LazyColumn(
@@ -138,16 +147,16 @@ fun TripsScreen(
                 TopBar(
                     leading = { Avatar(myName, 1, size = AvatarSize.Xl, onClick = onLogbook) },
                     center = { SyncStatusPill(LocalSyncStatus.current) },
-                    trailing = { CtIconButton(LucideIcon.EllipsisVertical, "Settings", onSettings) },
+                    trailing = { CtIconButton(LucideIcon.EllipsisVertical, stringResource(Res.string.settings), onSettings) },
                 )
             }
-            item { CtText("Trips", Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
+            item { CtText(stringResource(Res.string.trips_title), Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
             val list = trips
             when {
                 list == null -> Unit
                 list.isEmpty() -> item {
-                    EmptyState("No trips yet", Modifier.fillMaxWidth().height(320.dp)) {
-                        CtButton("Paste invite link", { pasting = true }, style = CtButtonStyle.Ghost, icon = LucideIcon.Link)
+                    EmptyState(stringResource(Res.string.trips_none), Modifier.fillMaxWidth().height(320.dp)) {
+                        CtButton(stringResource(Res.string.trips_paste_link), { pasting = true }, style = CtButtonStyle.Ghost, icon = LucideIcon.Link)
                     }
                 }
                 else -> {
@@ -156,18 +165,18 @@ fun TripsScreen(
                     val upcoming = list.filter { it.timing is TripTiming.Upcoming }
                     val past = list.filter { it.timing == TripTiming.Past }
                     items(now, key = { it.id }) { trip -> NowCard(trip, trip.timing as TripTiming.Now) { onOpenTrip(trip.id) } }
-                    if (upcoming.isNotEmpty()) item(key = "h-upcoming") { SectionHeader("Upcoming", Modifier.padding(top = 12.dp), count = upcoming.size) }
+                    if (upcoming.isNotEmpty()) item(key = "h-upcoming") { SectionHeader(stringResource(Res.string.trips_upcoming), Modifier.padding(top = 12.dp), count = upcoming.size) }
                     items(upcoming, key = { it.id }) { trip ->
                         UpcomingCard(trip, { onOpenTrip(trip.id) }, onDownload = { vm.saveOffline(trip.id); onOffline(trip.id) })
                     }
-                    if (past.isNotEmpty()) item(key = "h-past") { SectionHeader("Past", Modifier.padding(top = 12.dp), count = past.size) }
-                    items(past, key = { it.id }) { trip -> PastRow(trip, { onOpenTrip(trip.id) }, { onRecap(trip.id) }) }
+                    if (past.isNotEmpty()) item(key = "h-past") { SectionHeader(stringResource(Res.string.trips_past), Modifier.padding(top = 12.dp), count = past.size) }
+                    items(past, key = { it.id }) { trip -> PastRow(trip, vm.today(), { onOpenTrip(trip.id) }, { onRecap(trip.id) }) }
                 }
             }
             // Design gap: with trips already here, a link still needs somewhere to go until links open the app.
             if (!trips.isNullOrEmpty()) item {
                 Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.Center) {
-                    CtButton("Join a trip with a link", { pasting = true }, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm, icon = LucideIcon.Link)
+                    CtButton(stringResource(Res.string.trips_join_with_link), { pasting = true }, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm, icon = LucideIcon.Link)
                 }
             }
         }
@@ -177,10 +186,10 @@ fun TripsScreen(
 @Composable
 private fun NowCard(trip: TripCardUi, now: TripTiming.Now, onClick: () -> Unit) {
     PhotoCard(Modifier.height(236.dp), trip, onClick) {
-        NowBadge("Now · day ${now.day}/${now.days}", Modifier.align(Alignment.TopStart).padding(16.dp))
+        NowBadge(stringResource(Res.string.trips_now_day, now.day, now.days), Modifier.align(Alignment.TopStart).padding(16.dp))
         Column(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CtText(trip.name, style = CragpackTheme.type.h2, maxLines = 2)
-            CtText(trip.place, maxLines = 1)
+            CtText(trip.place(), maxLines = 1)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 AvatarStack(trip.crew.map { it.name to it.colorIndex }, Modifier.weight(1f))
                 if (trip.offline.saving) OfflineTag(trip.offline)
@@ -195,23 +204,26 @@ private fun UpcomingCard(trip: TripCardUi, onClick: () -> Unit, onDownload: () -
         Row(Modifier.align(Alignment.BottomStart).padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 CtText(trip.name, style = CragpackTheme.type.h2, maxLines = 1)
-                CtText(trip.place, maxLines = 1)
+                CtText(trip.place(), maxLines = 1)
             }
-            if (trip.offline.saving) OfflineTag(trip.offline) else CtButton("Download", onDownload, style = CtButtonStyle.Ghost, icon = LucideIcon.Download)
+            if (trip.offline.saving) OfflineTag(trip.offline) else CtButton(stringResource(Res.string.trips_download), onDownload, style = CtButtonStyle.Ghost, icon = LucideIcon.Download)
         }
     }
 }
 
 @Composable
-private fun PastRow(trip: TripCardUi, onClick: () -> Unit, onRecap: () -> Unit) {
+private fun PastRow(trip: TripCardUi, today: LocalDate, onClick: () -> Unit, onRecap: () -> Unit) {
     ListRow(
         title = trip.name,
-        meta = trip.pastLine,
+        meta = "${formatMonth(trip.start, today)} · ${pluralStringResource(Res.plurals.sends_count, trip.sends, trip.sends)}",
         onClick = onClick,
         leading = { PhotoSurface(Modifier.size(54.dp), RoundedCornerShape(RadiusTokens.sm), imagePath = trip.cover, seed = trip.id) },
-        trailing = { CtButton("Recap", onRecap, style = CtButtonStyle.Ghost) },
+        trailing = { CtButton(stringResource(Res.string.trips_recap), onRecap, style = CtButtonStyle.Ghost) },
     )
 }
+
+/** "Fontainebleau · 17–21 Apr" */
+private fun TripCardUi.place() = listOf(crag, formatDateRange(start, end)).filter { it.isNotBlank() }.joinToString(" · ")
 
 @Composable
 private fun PhotoCard(modifier: Modifier, trip: TripCardUi, onClick: () -> Unit, content: @Composable BoxScope.() -> Unit) =
@@ -226,14 +238,14 @@ private fun BoxScope.PasteLinkSheet(visible: Boolean, onDismiss: () -> Unit, onJ
     LaunchedEffect(visible) {
         if (visible && text.isEmpty()) clipboard.getText()?.text?.takeIf { inviteToken(it) != null }?.let { text = it.trim() }
     }
-    CtBottomSheet(visible, "Join a trip", onDismiss) {
+    CtBottomSheet(visible, stringResource(Res.string.trips_join_title), onDismiss) {
         CtTextField(
-            text, { text = it; wrong = false }, "Invite link",
+            text, { text = it; wrong = false }, stringResource(Res.string.trips_invite_link),
             placeholder = "$INVITE_HOST/j/…",
             keyboardOptions = KeyboardOptions(autoCorrectEnabled = false, keyboardType = KeyboardType.Uri),
         )
-        if (wrong) ErrorRow("That isn't a Cragpack invite link. Copy the whole link and paste it again.")
-        CtButton("Open invite", {
+        if (wrong) ErrorRow(stringResource(Res.string.trips_not_invite))
+        CtButton(stringResource(Res.string.trips_open_invite), {
             val token = inviteToken(text)
             if (token == null) wrong = true else { text = ""; onJoin(token) }
         }, size = CtButtonSize.Wide, style = CtButtonStyle.Accent, enabled = text.isNotBlank())

@@ -1,5 +1,7 @@
 package app.cragpack.designsystem.component
 
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -75,7 +77,7 @@ fun BoxScope.CtBottomSheet(
                 titleLeading?.invoke()
                 CtText(title, Modifier.weight(1f), style = CragpackTheme.type.h3, maxLines = 2)
                 titleTrailing?.invoke()
-                CtIconButton(LucideIcon.X, "Close", onDismiss, size = CtIconButtonSize.Sm)
+                CtIconButton(LucideIcon.X, stringResource(Res.string.close), onDismiss, size = CtIconButtonSize.Sm)
             }
             content()
         }

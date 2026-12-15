@@ -1,5 +1,8 @@
 package app.cragpack.feature.tripsettings
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.feature.text
 import app.cragpack.designsystem.tokens.RadiusTokens
 import app.cragpack.designsystem.component.ErrorRow
 import androidx.compose.foundation.layout.Arrangement
@@ -91,18 +94,18 @@ class TripSettingsViewModel(private val graph: AppGraph, private val tripId: Str
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            leaveError = explainFailure(e, "leave")
+            leaveError = explainFailure(e, Res.string.error_action_leave)
         }
     }
     var linkMessage by mutableStateOf<String?>(null)
 
     fun resetLink() = viewModelScope.launch {
         linkMessage = try {
-            "New link made: ${graph.invites.reset(tripId).substringAfter("://")}. The old one no longer works."
+            text(Res.string.new_link_made, graph.invites.reset(tripId).substringAfter("://"))
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            explainFailure(e, "reset the link")
+            explainFailure(e, Res.string.error_action_reset_link)
         }
     }
 
@@ -170,26 +173,26 @@ fun TripSettingsScreen(vm: TripSettingsViewModel, onBack: () -> Unit, onDeleted:
             )
             CtConfirmDialog(
                 visible = confirmLeave,
-                title = "Leave ${trip.name}?",
-                text = "The trip leaves this phone. Your sends stay in your logbook, and the invite link brings you back.",
-                confirmLabel = "Leave",
+                title = stringResource(Res.string.leave_q, trip.name),
+                text = stringResource(Res.string.leave_text),
+                confirmLabel = stringResource(Res.string.leave),
                 onConfirm = { confirmLeave = false; vm.leave() },
                 onDismiss = { confirmLeave = false },
             )
             CtConfirmDialog(
                 visible = confirmReset,
-                title = "Reset the invite link?",
-                text = "The current link stops working. Share the new one with anyone who hasn't joined yet.",
-                confirmLabel = "Reset",
+                title = stringResource(Res.string.reset_link_q),
+                text = stringResource(Res.string.reset_link_text),
+                confirmLabel = stringResource(Res.string.reset),
                 onConfirm = { confirmReset = false; vm.resetLink() },
                 onDismiss = { confirmReset = false },
             )
             CtConfirmDialog(
                 visible = confirmDelete,
-                title = "Delete ${trip.name}?",
-                text = if (d.crew.size > 1) "The plan, beta and logs go for all ${d.crew.size} climbers. Sends stay in each personal logbook."
-                else "The plan, beta and logs go. Your sends stay in your logbook.",
-                confirmLabel = "Delete",
+                title = stringResource(Res.string.delete_q, trip.name),
+                text = if (d.crew.size > 1) stringResource(Res.string.delete_trip_crew, d.crew.size)
+                else stringResource(Res.string.delete_trip_solo),
+                confirmLabel = stringResource(Res.string.delete),
                 onConfirm = { confirmDelete = false; scope.launch { vm.delete(); onDeleted() } },
                 onDismiss = { confirmDelete = false },
             )
@@ -200,35 +203,35 @@ fun TripSettingsScreen(vm: TripSettingsViewModel, onBack: () -> Unit, onDeleted:
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TopBar(
-                leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
-                center = { CtText("Trip settings", style = CragpackTheme.type.title) },
+                leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
+                center = { CtText(stringResource(Res.string.trip_settings), style = CragpackTheme.type.title) },
             )
             ListRow(
-                "Cover",
+                stringResource(Res.string.cover),
                 leading = { PhotoSurface(Modifier.size(54.dp), RoundedCornerShape(RadiusTokens.sm), imagePath = trip.coverPath?.let(MediaFiles::absolute), seed = trip.id) },
-                trailing = { CtButton("Change", { cover.launch() }, style = CtButtonStyle.Ghost, icon = LucideIcon.Image) },
+                trailing = { CtButton(stringResource(Res.string.change), { cover.launch() }, style = CtButtonStyle.Ghost, icon = LucideIcon.Image) },
             )
             val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
-            CtTextField(vm.name, vm::editName, "Name", placeholder = "e.g. Font Easter", keyboardOptions = words)
-            CtTextField(vm.crag, vm::editCrag, "Crag", placeholder = "e.g. Fontainebleau", keyboardOptions = words)
+            CtTextField(vm.name, vm::editName, stringResource(Res.string.field_name), placeholder = stringResource(Res.string.trip_name_hint), keyboardOptions = words)
+            CtTextField(vm.crag, vm::editCrag, stringResource(Res.string.field_crag), placeholder = stringResource(Res.string.trip_crag_hint), keyboardOptions = words)
             Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-                CtFieldButton("Start", formatDayShort(trip.start), "", { datesOpen = true }, Modifier.weight(1f))
-                CtFieldButton("End", formatDayShort(trip.end), "", { datesOpen = true }, Modifier.weight(1f))
+                CtFieldButton(stringResource(Res.string.field_start), formatDayShort(trip.start), "", { datesOpen = true }, Modifier.weight(1f))
+                CtFieldButton(stringResource(Res.string.field_end), formatDayShort(trip.end), "", { datesOpen = true }, Modifier.weight(1f))
             }
             if (rights.resetLink) {
                 ListRow(
-                    "Invite link",
+                    stringResource(Res.string.trips_invite_link),
                     leading = { Box(Modifier.size(SizeTokens.tapSm), contentAlignment = Alignment.Center) { CtIcon(LucideIcon.Link, null) } },
-                    trailing = { CtButton("Reset", { confirmReset = true }, style = CtButtonStyle.Ghost, icon = LucideIcon.RefreshCw) },
+                    trailing = { CtButton(stringResource(Res.string.reset), { confirmReset = true }, style = CtButtonStyle.Ghost, icon = LucideIcon.RefreshCw) },
                 )
                 vm.linkMessage?.let { CtText(it, Modifier.padding(horizontal = 8.dp), color = CragpackTheme.colors.ink2) }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
                 if (rights.leave) {
-                    CtButton("Leave trip", { confirmLeave = true }, Modifier.weight(1f), style = CtButtonStyle.Ghost, icon = LucideIcon.LogOut)
+                    CtButton(stringResource(Res.string.leave_trip), { confirmLeave = true }, Modifier.weight(1f), style = CtButtonStyle.Ghost, icon = LucideIcon.LogOut)
                 }
                 if (rights.delete) {
-                    CtButton("Delete trip", { confirmDelete = true }, Modifier.weight(1f), style = CtButtonStyle.Danger, icon = LucideIcon.Trash2)
+                    CtButton(stringResource(Res.string.delete_trip), { confirmDelete = true }, Modifier.weight(1f), style = CtButtonStyle.Danger, icon = LucideIcon.Trash2)
                 }
             }
             vm.leaveError?.let { ErrorRow(it) }

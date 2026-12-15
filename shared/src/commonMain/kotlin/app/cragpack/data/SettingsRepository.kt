@@ -7,6 +7,7 @@ import app.cragpack.data.db.CragpackDb
 import app.cragpack.domain.grade.GradeDisplay
 import app.cragpack.domain.grade.GradeScale
 import app.cragpack.domain.objective.ClimbStyle
+import app.cragpack.domain.settings.Language
 import app.cragpack.domain.settings.Settings
 import app.cragpack.domain.settings.Theme
 import kotlinx.coroutines.Dispatchers
@@ -30,6 +31,7 @@ class SettingsRepository internal constructor(private val db: CragpackDb) {
         q.put(ROUTE_GRADES, value.routes?.name ?: AS_ENTERED)
     }
     fun setTheme(value: Theme) = q.put(THEME, value.name)
+    fun setLanguage(value: Language) = q.put(LANGUAGE, value.name)
     fun setWifiOnly(value: Boolean) = q.put(WIFI_ONLY, value.toString())
     fun setStyle(value: ClimbStyle) = q.put(STYLE, value.name)
 
@@ -38,6 +40,7 @@ class SettingsRepository internal constructor(private val db: CragpackDb) {
         return Settings(
             gradeDisplay = GradeDisplay(boulders = scale(map[GRADES], boulder = true), routes = scale(map[ROUTE_GRADES], boulder = false)),
             theme = map[THEME]?.let { v -> Theme.entries.firstOrNull { it.name == v } } ?: defaults.theme,
+            language = map[LANGUAGE]?.let { v -> Language.entries.firstOrNull { it.name == v } } ?: defaults.language,
             wifiOnly = map[WIFI_ONLY]?.toBooleanStrictOrNull() ?: defaults.wifiOnly,
             style = map[STYLE]?.let { v -> ClimbStyle.entries.firstOrNull { it.name == v } } ?: defaults.style,
         )
@@ -52,6 +55,7 @@ class SettingsRepository internal constructor(private val db: CragpackDb) {
         const val AS_ENTERED = "AsEntered"
         const val STYLE = "climb_style"
         const val THEME = "theme"
+        const val LANGUAGE = "language"
         const val WIFI_ONLY = "wifi_only"
     }
 }

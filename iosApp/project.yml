@@ -17,6 +17,9 @@ targets:
       path: iosApp/Info.plist
       properties:
         CFBundleDisplayName: Cragpack
+        # Settings → Cragpack → Language. The app's strings are Compose resources; these folders only carry InfoPlist.strings.
+        CFBundleDevelopmentRegion: en
+        CFBundleLocalizations: [en, fr]
         UILaunchScreen: {}
         CADisableMinimumFrameDurationOnPhone: true
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]

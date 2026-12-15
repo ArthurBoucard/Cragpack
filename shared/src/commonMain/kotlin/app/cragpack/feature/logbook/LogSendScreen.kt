@@ -1,5 +1,8 @@
 package app.cragpack.feature.logbook
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.feature.label
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -77,7 +80,7 @@ fun LogSendScreen(vm: LogSendViewModel, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val form = vm.form
     CtScreen(
-        dock = { CtaDock("Log it", LucideIcon.Check, enabled = form.canLog, onClick = { scope.launch { vm.log(); onClose() } }) },
+        dock = { CtaDock(stringResource(Res.string.log_it), LucideIcon.Check, enabled = form.canLog, onClick = { scope.launch { vm.log(); onClose() } }) },
         overlay = {
             DateRangeSheet(
                 visible = dateOpen, start = form.date, end = form.date, today = vm.today, single = true,
@@ -91,20 +94,20 @@ fun LogSendScreen(vm: LogSendViewModel, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TopBar(
-                leading = { CtIconButton(LucideIcon.X, "Close", onClose) },
-                center = { CtText("Log a send", style = CragpackTheme.type.title) },
+                leading = { CtIconButton(LucideIcon.X, stringResource(Res.string.close), onClose) },
+                center = { CtText(stringResource(Res.string.log_a_send), style = CragpackTheme.type.title) },
             )
             val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
-            CtTextField(form.name, { vm.form = form.copy(name = it) }, "Name", placeholder = "e.g. Las Cuevas", keyboardOptions = words)
-            CtTextField(form.crag, { vm.form = form.copy(crag = it) }, "Crag", placeholder = "e.g. Albarracín", keyboardOptions = words)
-            CtSegmented(ClimbStyle.entries.map { it.label }, form.style.ordinal, {
+            CtTextField(form.name, { vm.form = form.copy(name = it) }, stringResource(Res.string.field_name), placeholder = stringResource(Res.string.send_name_hint), keyboardOptions = words)
+            CtTextField(form.crag, { vm.form = form.copy(crag = it) }, stringResource(Res.string.field_crag), placeholder = stringResource(Res.string.send_crag_hint), keyboardOptions = words)
+            CtSegmented(ClimbStyle.entries.map { it.label() }, form.style.ordinal, {
                 val s = ClimbStyle.entries[it]
                 vm.form = form.copy(style = s, grade = form.grade.keptFor(s))
             })
-            CtFieldLabel("Grade")
+            CtFieldLabel(stringResource(Res.string.field_grade))
             StyleGradePicker(form.style, form.grade, { vm.form = form.copy(grade = it) }, Modifier.padding(horizontal = 3.dp))
-            CtSegmented(LogStyle.entries.map { it.label }, form.result.ordinal, { vm.form = form.copy(result = LogStyle.entries[it]) })
-            CtFieldButton("Date", formatDayShort(form.date), "", { dateOpen = true })
+            CtSegmented(LogStyle.entries.map { it.label() }, form.result.ordinal, { vm.form = form.copy(result = LogStyle.entries[it]) })
+            CtFieldButton(stringResource(Res.string.field_date), formatDayShort(form.date), "", { dateOpen = true })
             Spacer(Modifier.height(bottom.calculateBottomPadding()))
         }
     }

@@ -1,5 +1,9 @@
 package app.cragpack.feature.recap
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import app.cragpack.domain.format.weekdayName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -82,7 +86,7 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit, onShare: (boulders: Bool
     val ui by vm.state.collectAsStateWithLifecycle()
     var picked by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val boulders = picked ?: ui?.recap?.mostlyBoulders ?: false
-    CtScreen(statusBarStrip = false, dock = { CtaDock("Share recap", LucideIcon.Share, { onShare(boulders) }, enabled = ui != null) }) { bottom ->
+    CtScreen(statusBarStrip = false, dock = { CtaDock(stringResource(Res.string.share_recap), LucideIcon.Share, { onShare(boulders) }, enabled = ui != null) }) { bottom ->
         val (trip, crewSize, r) = ui ?: return@CtScreen
         LightStatusBarIcons()
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap * 2)) {
@@ -93,11 +97,11 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit, onShare: (boulders: Bool
                 seed = trip.id,
             ) {
                 Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = SizeTokens.edge)) {
-                    TopBar(leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) })
+                    TopBar(leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) })
                     Spacer(Modifier.height(120.dp))
                     CtText(trip.name, style = CragpackTheme.type.titleXl, maxLines = 2)
                     CtText(
-                        "${plural(trip.days, "day")} · ${plural(crewSize, "climber")}",
+                        "${pluralStringResource(Res.plurals.days_count, trip.days, trip.days)} · ${pluralStringResource(Res.plurals.climbers_count, crewSize, crewSize)}",
                         Modifier.padding(top = 8.dp),
                     )
                 }
@@ -105,15 +109,15 @@ fun RecapScreen(vm: RecapViewModel, onBack: () -> Unit, onShare: (boulders: Bool
             Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
                 RecapSheet {
                     Row(verticalAlignment = Alignment.Bottom) {
-                        BigNumber("${r.sends}", if (r.sends == 1) "send" else "sends", Modifier.weight(1f), xl = true)
-                        CtText(plural(r.flashes, "flash", "flashes"), Modifier.padding(bottom = 6.dp))
+                        BigNumber("${r.sends}", pluralStringResource(Res.plurals.send_word, r.sends), Modifier.weight(1f), xl = true)
+                        CtText(pluralStringResource(Res.plurals.flashes_count, r.flashes, r.flashes), Modifier.padding(bottom = 6.dp))
                     }
-                    if (r.mixed) CtSegmented(listOf("Boulders", "Routes"), if (boulders) 0 else 1, { picked = it == 0 })
+                    if (r.mixed) CtSegmented(listOf(stringResource(Res.string.boulders), stringResource(Res.string.routes)), if (boulders) 0 else 1, { picked = it == 0 })
                     GradePyramid(r.pyramid(boulders))
                 }
                 CtCard(Modifier.fillMaxWidth()) {
                     SendsPerDay(
-                        r.days.map { DayBar(shortDay(it.date.dayOfWeek), it.sends, it.isRest) },
+                        r.days.map { DayBar(weekdayName(it.date), it.sends, it.isRest) },
                         Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
                     )
                 }
@@ -142,6 +146,4 @@ internal fun Recap.pyramid(boulders: Boolean, maxRows: Int = Int.MAX_VALUE): Lis
     pyramid(sentGrades.filter { it.isBoulder == boulders }, LocalGradeDisplay.current.entryScale(boulders), maxRows)
         .map { Triple(it.label, it.band, it.count) }
 
-private fun shortDay(d: DayOfWeek) = d.name.take(3).lowercase().replaceFirstChar { it.uppercase() }
 
-internal fun plural(n: Int, one: String, many: String = one + "s") = "$n ${if (n == 1) one else many}"

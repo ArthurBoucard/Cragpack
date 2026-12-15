@@ -1,5 +1,7 @@
 package app.cragpack.designsystem.component
 
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -127,7 +129,7 @@ fun NoteRow(author: String, colorIndex: Int, text: String, modifier: Modifier = 
     ) {
         Avatar(author, colorIndex, size = AvatarSize.Sm)
         CtText(text, Modifier.weight(1f).padding(top = 2.dp))
-        if (onClick != null) CtIcon(LucideIcon.EllipsisVertical, "Edit note", size = 20.dp, tint = CragpackTheme.colors.ink2)
+        if (onClick != null) CtIcon(LucideIcon.EllipsisVertical, stringResource(Res.string.edit_note), size = 20.dp, tint = CragpackTheme.colors.ink2)
     }
 }
 
@@ -212,13 +214,15 @@ fun BetaThumb(
 
 /** `.media.add` — the + at the start of the beta strip, labelled like the thumbs beside it. */
 @Composable
-fun AddBetaThumb(onClick: () -> Unit, modifier: Modifier = Modifier) =
-    CtCard(modifier.size(108.dp, 128.dp).semantics { contentDescription = "Add beta" }, todo = true, onClick = onClick) {
+fun AddBetaThumb(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val addBeta = stringResource(Res.string.add_beta)
+    CtCard(modifier.size(108.dp, 128.dp).semantics { contentDescription = addBeta }, todo = true, onClick = onClick) {
         Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CtIcon(LucideIcon.Plus, null)
-            CtText("Add", style = CragpackTheme.type.tab, maxLines = 1)
+            CtText(stringResource(Res.string.add), style = CragpackTheme.type.tab, maxLines = 1)
         }
     }
+}
 
 /** `.tile` — caps label on top, big mono number (and [unit]) at the bottom with an optional [line] under it, optional corner action. Dashed when [todo]. */
 @Composable

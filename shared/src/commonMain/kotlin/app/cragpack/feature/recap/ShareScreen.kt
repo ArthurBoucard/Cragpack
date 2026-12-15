@@ -1,5 +1,8 @@
 package app.cragpack.feature.recap
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -96,7 +99,7 @@ fun ShareScreen(vm: RecapViewModel, boulders: Boolean, onClose: () -> Unit, onCr
     LaunchedEffect(done) { if (done != null) { delay(2_000); done = null } }
 
     /** One action on the card's image at a time; [action] returns what to say on the button, [failure] what went wrong. */
-    fun act(failure: (Exception) -> String, action: suspend (png: ByteArray) -> String?) {
+    fun act(failure: suspend (Exception) -> String, action: suspend (png: ByteArray) -> String?) {
         if (busy) return
         busy = true
         error = null
@@ -114,7 +117,7 @@ fun ShareScreen(vm: RecapViewModel, boulders: Boolean, onClose: () -> Unit, onCr
             }
         }
     }
-    fun copyLink() = act({ explainFailure(it, "make a link") }) { png ->
+    fun copyLink() = act({ explainFailure(it, Res.string.error_action_recap_link) }) { png ->
         clipboard.setText(AnnotatedString(vm.link(png)))
         "Copied"
     }
@@ -132,8 +135,8 @@ fun ShareScreen(vm: RecapViewModel, boulders: Boolean, onClose: () -> Unit, onCr
     }
     CtScreen(
         dock = {
-            CtaDock("Share", LucideIcon.Share, {
-                act({ "Couldn't open the share menu. Try again." }) { png -> share(png); null }
+            CtaDock(stringResource(Res.string.share), LucideIcon.Share, {
+                act({ text(Res.string.share_failed) }) { png -> share(png); null }
             }, enabled = ready && !busy)
         },
         overlay = {
@@ -151,14 +154,14 @@ fun ShareScreen(vm: RecapViewModel, boulders: Boolean, onClose: () -> Unit, onCr
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TopBar(
-                leading = { CtIconButton(LucideIcon.X, "Close", onClose) },
-                center = { CtText("Share", style = CragpackTheme.type.title) },
+                leading = { CtIconButton(LucideIcon.X, stringResource(Res.string.close), onClose) },
+                center = { CtText(stringResource(Res.string.share), style = CragpackTheme.type.title) },
             )
             val shape = RoundedCornerShape(RadiusTokens.lg)
             CardImage(card, Modifier.fillMaxWidth().clip(shape).border(1.dp, CragpackTheme.colors.line, shape)) {
                 ShareCard(
                     title = trip.name,
-                    subtitle = "${formatMonthYear(trip.start)} · ${plural(trip.days, "day")}",
+                    subtitle = "${formatMonthYear(trip.start)} · ${pluralStringResource(Res.plurals.days_count, trip.days, trip.days)}",
                     imagePath = trip.coverPath?.let(MediaFiles::absolute),
                     seed = trip.id,
                     sends = r.sends,
@@ -169,16 +172,16 @@ fun ShareScreen(vm: RecapViewModel, boulders: Boolean, onClose: () -> Unit, onCr
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-                CtButton(if (done == "Saved") "Saved" else "Save image", {
-                    act({ "Couldn't save the image. Check the phone's free space and try again." }) { png ->
+                CtButton(stringResource(if (done == "Saved") Res.string.saved else Res.string.save_image), {
+                    act({ text(Res.string.save_failed) }) { png ->
                         when (save(png)) {
                             SavedImage.Saved -> "Saved"
                             SavedImage.Shared -> null
-                            SavedImage.Denied -> { error = "Allow Cragpack to add to Photos in Settings, then try again."; null }
+                            SavedImage.Denied -> { error = text(Res.string.photos_denied); null }
                         }
                     }
                 }, Modifier.weight(1f), style = CtButtonStyle.Ghost, icon = LucideIcon.Download, enabled = ready && !busy)
-                CtButton(if (done == "Copied") "Copied" else "Copy link", {
+                CtButton(stringResource(if (done == "Copied") Res.string.copied else Res.string.copy_link), {
                     if (signedIn == true) copyLink() else { wantsLink = true; prompt = true }
                 }, Modifier.weight(1f), style = CtButtonStyle.Ghost, icon = LucideIcon.Link, enabled = ready && !busy && signedIn != null)
             }

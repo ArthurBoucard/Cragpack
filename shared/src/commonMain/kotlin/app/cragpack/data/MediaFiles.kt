@@ -44,8 +44,10 @@ object MediaFiles {
     /** What the server takes per file (supabase/006_media.sql). */
     const val MAX_BYTES = 25L * 1024 * 1024
 
-    /** The picked file can't be used: too long, too big, or not something this phone can read. [message] says why. */
-    class Refused(message: String) : Exception(message)
+    /** The picked file can't be used: too long, too big, or not something this phone can read. [why] says which. */
+    class Refused(val why: Why) : Exception(why.name)
+
+    enum class Why { UnreadableVideo, TooLong, NotCompressed, UnreadableImage, TooBig }
 
     /**
      * Copies a picked file into app storage, compressed for its [kind]. [onProgress] (0..1) follows a video's compression.
@@ -60,14 +62,14 @@ object MediaFiles {
             file.copyTo(picked)
             val src = picked.absolutePath()
             if (kind == Kind.Video) {
-                val ms = videoDurationMs(src) ?: throw Refused("This phone can't read that video.")
-                if (ms > MAX_VIDEO_MS) throw Refused("Videos up to 2 min. Trim it in your gallery first.")
+                val ms = videoDurationMs(src) ?: throw Refused(Why.UnreadableVideo)
+                if (ms > MAX_VIDEO_MS) throw Refused(Why.TooLong)
                 val path = "media/$id.mp4"
-                if (!compressVideo(src, absolute(path), onProgress)) fail(path, "This phone couldn't compress that video.")
+                if (!compressVideo(src, absolute(path), onProgress)) fail(path, Why.NotCompressed)
                 finish(id, path, "video/mp4", ((ms + 500) / 1000).toInt())
             } else {
                 val path = "media/$id.jpg"
-                if (!compressImage(src, absolute(path), kind.maxEdge, kind.quality)) fail(path, "This phone can't read that image.")
+                if (!compressImage(src, absolute(path), kind.maxEdge, kind.quality)) fail(path, Why.UnreadableImage)
                 finish(id, path, "image/jpeg", null)
             }
         } finally {
@@ -77,13 +79,13 @@ object MediaFiles {
 
     private suspend fun finish(id: String, path: String, mime: String, durationSec: Int?): Imported {
         val bytes = FileKit.filesDir.resolve(path).size()
-        if (bytes > MAX_BYTES) fail(path, "That file is too big to share, even compressed.")
+        if (bytes > MAX_BYTES) fail(path, Why.TooBig)
         return Imported(id, mime, bytes, path, durationSec)
     }
 
-    private suspend fun fail(path: String, message: String): Nothing {
+    private suspend fun fail(path: String, why: Why): Nothing {
         FileKit.filesDir.resolve(path).let { if (it.exists()) it.delete() }
-        throw Refused(message)
+        throw Refused(why)
     }
 
     fun absolute(localPath: String): String = FileKit.filesDir.resolve(localPath).absolutePath()

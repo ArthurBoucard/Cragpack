@@ -1,5 +1,7 @@
 package app.cragpack.designsystem.component
 
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -59,7 +61,7 @@ fun BoxScope.CtConfirmDialog(
                 CtText(title, style = CragpackTheme.type.h3)
                 CtText(text, color = CragpackTheme.colors.ink2)
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    CtButton("Cancel", onDismiss, Modifier.weight(1f), style = CtButtonStyle.Ghost)
+                    CtButton(stringResource(Res.string.cancel), onDismiss, Modifier.weight(1f), style = CtButtonStyle.Ghost)
                     CtButton(confirmLabel, onConfirm, Modifier.weight(1f), style = CtButtonStyle.DangerSolid)
                 }
             }

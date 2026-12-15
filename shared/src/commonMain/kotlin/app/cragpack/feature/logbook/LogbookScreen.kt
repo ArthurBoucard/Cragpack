@@ -1,5 +1,9 @@
 package app.cragpack.feature.logbook
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import app.cragpack.feature.label
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -59,7 +63,6 @@ class LogbookViewModel(graph: AppGraph) : ViewModel() {
     val entries = graph.logs.observeLogbook().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
-private val kinds = listOf("All", "Boulder", "Route")
 
 /** My logbook (26): every send across trips and outside them. */
 @Composable
@@ -67,7 +70,7 @@ fun LogbookScreen(vm: LogbookViewModel, onBack: () -> Unit, onLogSend: () -> Uni
     val all by vm.entries.collectAsStateWithLifecycle()
     var kind by rememberSaveable { mutableIntStateOf(0) }
     var thisYear by rememberSaveable { mutableStateOf(false) }
-    CtScreen(dock = { CtaDock("Log a send", LucideIcon.Plus, onLogSend) }) { bottom ->
+    CtScreen(dock = { CtaDock(stringResource(Res.string.log_a_send), LucideIcon.Plus, onLogSend) }) { bottom ->
         LazyColumn(
             Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = SizeTokens.edge, end = SizeTokens.edge, bottom = bottom.calculateBottomPadding()),
@@ -75,16 +78,16 @@ fun LogbookScreen(vm: LogbookViewModel, onBack: () -> Unit, onLogSend: () -> Uni
         ) {
             item {
                 TopBar(
-                    leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
+                    leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
                     center = { SyncStatusPill(LocalSyncStatus.current) },
-                    trailing = { CtIconButton(LucideIcon.Settings, "Settings", onSettings) },
+                    trailing = { CtIconButton(LucideIcon.Settings, stringResource(Res.string.settings), onSettings) },
                 )
             }
-            item { CtText("Logbook", Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
+            item { CtText(stringResource(Res.string.logbook_title), Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
             val list = all ?: return@LazyColumn
             item {
                 Row(Modifier.padding(top = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    kinds.forEachIndexed { i, k -> CtChip(k, selected = i == kind, onClick = { kind = i }) }
+                    listOf(Res.string.kind_all, Res.string.kind_boulder, Res.string.kind_route).map { stringResource(it) }.forEachIndexed { i, k -> CtChip(k, selected = i == kind, onClick = { kind = i }) }
                     CtChip("${vm.today.year}", selected = thisYear, onClick = { thisYear = !thisYear })
                 }
             }
@@ -95,7 +98,7 @@ fun LogbookScreen(vm: LogbookViewModel, onBack: () -> Unit, onLogSend: () -> Uni
                     (!thisYear || e.date.year == vm.today.year)
             }
             if (sends.isEmpty()) {
-                item { EmptyState("No sends yet", Modifier.fillMaxWidth().height(240.dp)) }
+                item { EmptyState(stringResource(Res.string.logbook_none), Modifier.fillMaxWidth().height(240.dp)) }
                 return@LazyColumn
             }
             item { Stats(sends) }
@@ -111,9 +114,9 @@ private fun Stats(sends: List<LogbookEntry>) = CtCard(Modifier.fillMaxWidth()) {
     val grades = sends.map { it.grade }.filter { it.isBoulder == boulders }
     Column(Modifier.padding(horizontal = 20.dp, vertical = 18.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            BigNumber("${sends.size}", if (sends.size == 1) "send" else "sends", Modifier.weight(1f), xl = true)
+            BigNumber("${sends.size}", pluralStringResource(Res.plurals.send_word, sends.size), Modifier.weight(1f), xl = true)
             hardest(grades)?.let { g ->
-                CtText("Hardest", Modifier.padding(end = 8.dp), color = CragpackTheme.colors.ink2)
+                CtText(stringResource(Res.string.hardest), Modifier.padding(end = 8.dp), color = CragpackTheme.colors.ink2)
                 GradeTag(g.text(), g.band)
             }
         }
@@ -126,8 +129,8 @@ private fun Entry(e: LogbookEntry, today: kotlinx.datetime.LocalDate, onOpen: (S
     // A deleted trip falls back to its crag (snapshot, D2).
     val where = when {
         e.trip != null -> e.trip
-        e.onTrip -> e.crag.ifBlank { "Deleted trip" }
-        else -> e.crag.ifBlank { "Outside a trip" }
+        e.onTrip -> e.crag.ifBlank { stringResource(Res.string.deleted_trip) }
+        else -> e.crag.ifBlank { stringResource(Res.string.outside_trip) }
     }
     ListRow(
         e.name,
@@ -136,7 +139,7 @@ private fun Entry(e: LogbookEntry, today: kotlinx.datetime.LocalDate, onOpen: (S
         leading = { GradeChip(e.grade.text(), e.grade.band, size = GradeChipSize.Sm) },
         trailing = {
             CtText(
-                e.style.label,
+                e.style.label(),
                 Modifier.padding(end = 10.dp),
                 style = CragpackTheme.type.body.copy(fontWeight = FontWeight.SemiBold),
                 color = CragpackTheme.colors.accentInk,
