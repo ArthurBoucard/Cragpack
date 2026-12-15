@@ -1,5 +1,7 @@
 package app.cragpack.feature.settings
 
+import androidx.compose.ui.platform.LocalUriHandler
+import app.cragpack.domain.invite.SITE
 import app.cragpack.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.pluralStringResource
@@ -187,6 +189,17 @@ fun SettingsScreen(vm: SettingsViewModel, onBack: () -> Unit, onCreateAccount: (
                     Box(Modifier.size(SizeTokens.tapSm), contentAlignment = Alignment.Center) { CtIcon(LucideIcon.HardDrive, null) }
                 },
                 trailing = { CtText(formatBytes(storage), Modifier.padding(end = 10.dp), color = CragpackTheme.colors.ink2) },
+            )
+            Section(stringResource(Res.string.your_data))
+            val browser = LocalUriHandler.current
+            val privacyPage = "$SITE/${stringResource(Res.string.privacy_page)}"
+            ListRow(
+                stringResource(Res.string.privacy_terms),
+                onClick = { browser.openUri(privacyPage) },
+                leading = {
+                    Box(Modifier.size(SizeTokens.tapSm), contentAlignment = Alignment.Center) { CtIcon(LucideIcon.ShieldCheck, null) }
+                },
+                trailing = { CtIcon(LucideIcon.ChevronRight, null, Modifier.padding(end = 10.dp), tint = CragpackTheme.colors.ink2) },
             )
             if (account != null) {
                 CtButton(

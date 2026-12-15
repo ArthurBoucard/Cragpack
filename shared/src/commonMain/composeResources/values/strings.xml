@@ -415,4 +415,12 @@
     <string name="save_failed">Couldn't save the image. Check the phone's free space and try again.</string>
     <string name="photos_denied">Allow Cragpack to add to Photos in Settings, then try again.</string>
     <string name="copy_link">Copy link</string>
+    <!-- Privacy and terms (site/, GitHub Pages) -->
+    <string name="accept_terms">By continuing you accept the %1$s and %2$s.</string>
+    <string name="terms_link">Terms</string>
+    <string name="privacy_link">Privacy policy</string>
+    <string name="terms_page">terms</string>
+    <string name="privacy_page">privacy</string>
+    <string name="your_data">Your data</string>
+    <string name="privacy_terms">Privacy &amp; terms</string>
 </resources>

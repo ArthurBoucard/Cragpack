@@ -1,5 +1,10 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.text.TextAutoSize
@@ -61,6 +66,30 @@ fun CtText(
         // Shrinks a label that doesn't fit its box, down to 9, before cutting it off.
         autoSize = if (shrinkToFit) TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = style.fontSize, stepSize = 0.5.sp) else null,
     )
+}
+
+/**
+ * Running text with links that open in the browser ("By continuing you accept the Terms and Privacy policy").
+ * Each of [links] is (words in [text], URL); those words are underlined in ink.
+ */
+@Composable
+fun CtLinkText(
+    text: String,
+    links: List<Pair<String, String>>,
+    modifier: Modifier = Modifier,
+    style: TextStyle = CragpackTheme.type.label,
+    color: Color = CragpackTheme.colors.ink2,
+    textAlign: TextAlign = TextAlign.Unspecified,
+) {
+    val linkStyle = TextLinkStyles(SpanStyle(color = CragpackTheme.colors.ink, textDecoration = TextDecoration.Underline))
+    val annotated = buildAnnotatedString {
+        append(text)
+        links.forEach { (words, url) ->
+            val at = text.indexOf(words)
+            if (at >= 0) addLink(LinkAnnotation.Url(url, linkStyle), at, at + words.length)
+        }
+    }
+    BasicText(annotated, modifier, style.copy(color = color, textAlign = textAlign))
 }
 
 /**

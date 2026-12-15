@@ -1,5 +1,9 @@
 package app.cragpack.feature.account
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import app.cragpack.designsystem.component.CtLinkText
+import app.cragpack.domain.invite.SITE
+import androidx.compose.ui.text.style.TextAlign
 import app.cragpack.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import org.jetbrains.compose.resources.StringResource
@@ -67,7 +71,7 @@ val LocalAccount = staticCompositionLocalOf<AccountRepository> { error("App() pr
  * Account prompt (13): only before an action that needs others or the cloud (D4). ✕ = Not now.
  * Google signs in right here, then [onSignedIn] (by default the sheet just closes; Join keeps its pending join);
  * email opens Create account.
- * ponytail: Sign in with Apple needs a paid Apple developer account; the Terms / Privacy line waits for the policy (Phase 5).
+ * ponytail: Sign in with Apple needs a paid Apple developer account.
  */
 @Composable
 fun BoxScope.AccountPromptSheet(reason: AccountReason?, onDismiss: () -> Unit, onEmail: () -> Unit, onSignedIn: () -> Unit = onDismiss) {
@@ -78,6 +82,14 @@ fun BoxScope.AccountPromptSheet(reason: AccountReason?, onDismiss: () -> Unit, o
         CtButton(
             stringResource(Res.string.continue_email), onEmail,
             style = if (google != null) CtButtonStyle.Ghost else CtButtonStyle.Solid, size = CtButtonSize.Wide, icon = LucideIcon.Mail,
+        )
+        val terms = stringResource(Res.string.terms_link)
+        val privacy = stringResource(Res.string.privacy_link)
+        CtLinkText(
+            stringResource(Res.string.accept_terms, terms, privacy),
+            listOf(terms to "$SITE/${stringResource(Res.string.terms_page)}", privacy to "$SITE/${stringResource(Res.string.privacy_page)}"),
+            Modifier.fillMaxWidth().padding(top = 4.dp),
+            textAlign = TextAlign.Center,
         )
     }
 }

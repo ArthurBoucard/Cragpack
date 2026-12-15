@@ -415,4 +415,12 @@
     <string name="save_failed">Impossible d’enregistrer l’image. Vérifie l’espace libre du téléphone et réessaie.</string>
     <string name="photos_denied">Autorise Cragpack à ajouter des photos dans Réglages, puis réessaie.</string>
     <string name="copy_link">Copier le lien</string>
+    <!-- Privacy and terms (site/, GitHub Pages) -->
+    <string name="accept_terms">En continuant, tu acceptes les %1$s et la %2$s.</string>
+    <string name="terms_link">conditions d’utilisation</string>
+    <string name="privacy_link">politique de confidentialité</string>
+    <string name="terms_page">fr/terms</string>
+    <string name="privacy_page">fr/privacy</string>
+    <string name="your_data">Tes données</string>
+    <string name="privacy_terms">Confidentialité et conditions</string>
 </resources>
