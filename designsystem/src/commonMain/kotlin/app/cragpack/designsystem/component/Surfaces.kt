@@ -1,5 +1,6 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import org.jetbrains.compose.resources.stringResource
 import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.foundation.background
@@ -217,7 +218,7 @@ fun BetaThumb(
 fun AddBetaThumb(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val addBeta = stringResource(Res.string.add_beta)
     CtCard(modifier.size(108.dp, 128.dp).semantics { contentDescription = addBeta }, todo = true, onClick = onClick) {
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.align(Alignment.Center).clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CtIcon(LucideIcon.Plus, null)
             CtText(stringResource(Res.string.add), style = CragpackTheme.type.tab, maxLines = 1, maxScale = ControlTextScale)
         }

@@ -50,4 +50,5 @@
         <item quantity="other">sends</item>
     </plurals>
     <string name="rest">rest</string>
+    <string name="grade_named">Grade %1$s</string>
 </resources>

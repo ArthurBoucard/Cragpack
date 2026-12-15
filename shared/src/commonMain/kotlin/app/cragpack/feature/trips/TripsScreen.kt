@@ -146,7 +146,7 @@ fun TripsScreen(
         ) {
             item {
                 TopBar(
-                    leading = { Avatar(myName, 1, size = AvatarSize.Xl, onClick = onLogbook) },
+                    leading = { Avatar(myName, 1, size = AvatarSize.Xl, onClick = onLogbook, spokenAs = stringResource(Res.string.logbook_title)) },
                     center = { SyncStatusPill(LocalSyncStatus.current) },
                     trailing = { CtIconButton(LucideIcon.EllipsisVertical, stringResource(Res.string.settings), onSettings) },
                 )

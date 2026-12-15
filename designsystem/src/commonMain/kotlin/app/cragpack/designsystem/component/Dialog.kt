@@ -6,7 +6,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -42,7 +41,7 @@ fun BoxScope.CtConfirmDialog(
     CtBackHandler(enabled = visible, onBack = onDismiss)
     AnimatedVisibility(visible, Modifier.matchParentSize(), enter = fadeIn(), exit = fadeOut()) {
         Box(
-            Modifier.fillMaxSize().background(ColorTokens.overlayScrim).clickable(null, indication = null, onClick = onDismiss),
+            Modifier.fillMaxSize().background(ColorTokens.overlayScrim).tapsOnly(onDismiss),
             contentAlignment = Alignment.Center,
         ) {
             val shape = RoundedCornerShape(RadiusTokens.lg)
@@ -54,7 +53,7 @@ fun BoxScope.CtConfirmDialog(
                     .clip(shape)
                     .background(CragpackTheme.colors.raised)
                     .outline(CragpackTheme.colors.ink, shape)
-                    .clickable(null, indication = null) {} // taps on the card don't dismiss
+                    .tapsOnly {} // taps on the card don't dismiss
                     .padding(24.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {

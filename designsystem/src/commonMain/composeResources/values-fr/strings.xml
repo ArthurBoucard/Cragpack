@@ -45,4 +45,5 @@
         <item quantity="other">croix</item>
     </plurals>
     <string name="rest">repos</string>
+    <string name="grade_named">Cotation %1$s</string>
 </resources>

@@ -1,5 +1,6 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import org.jetbrains.compose.resources.stringResource
 import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.foundation.background
@@ -163,6 +164,7 @@ private fun Modifier.ring(color: Color) = drawBehind {
 @Composable
 private fun GradeShape(text: String, band: Int, shape: Shape, fontSize: TextUnit, modifier: Modifier, padH: Dp = 0.dp) {
     require(band in 1..9) { "Grade band must be 1..9, was $band" }
+    val spoken = if (text.isEmpty()) "" else stringResource(Res.string.grade_named, text)
     // Grade text: charcoal on every band but 8 (black), which gets chalk text and an ink outline.
     Box(
         modifier
@@ -178,7 +180,9 @@ private fun GradeShape(text: String, band: Int, shape: Shape, fontSize: TextUnit
                 },
             )
             .then(if (band == 8) Modifier.border(SizeTokens.outline, CragpackTheme.colors.ink, shape) else Modifier)
-            .padding(horizontal = padH),
+            .padding(horizontal = padH)
+            // "Grade 6A", not "6 A"; the pyramid's bars (no text) say nothing.
+            .clearAndSetSemantics { if (spoken.isNotEmpty()) contentDescription = spoken },
         contentAlignment = Alignment.Center,
     ) {
         CtText(

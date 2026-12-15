@@ -8,7 +8,6 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -51,7 +50,7 @@ fun BoxScope.CtBottomSheet(
 ) {
     CtBackHandler(enabled = visible, onBack = onDismiss)
     AnimatedVisibility(visible, Modifier.matchParentSize(), enter = fadeIn(), exit = fadeOut()) {
-        Box(Modifier.fillMaxSize().background(ColorTokens.overlayScrim).clickable(null, indication = null, onClick = onDismiss))
+        Box(Modifier.fillMaxSize().background(ColorTokens.overlayScrim).tapsOnly(onDismiss))
     }
     AnimatedVisibility(
         visible,
@@ -65,7 +64,7 @@ fun BoxScope.CtBottomSheet(
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(topStart = RadiusTokens.lg, topEnd = RadiusTokens.lg))
                 .background(c.raised)
-                .clickable(null, indication = null) {} // taps on the sheet don't reach the scrim
+                .tapsOnly {} // taps on the sheet don't reach the scrim
                 .navigationBarsPadding()
                 .imePadding()
                 .verticalScroll(rememberScrollState()) // long choice lists (one row per trip day)

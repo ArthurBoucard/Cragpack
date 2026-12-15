@@ -1,5 +1,8 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -60,7 +63,7 @@ fun CtTextField(
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
             textStyle = style.copy(color = c.ink),
             singleLine = !area,
             minLines = if (area) 4 else 1,
@@ -83,7 +86,7 @@ fun CtTextField(
 fun CtFieldButton(label: String, text: String?, placeholder: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = CragpackTheme.colors
     Field(label, modifier) {
-        InputBox(focused = false, Modifier.ctClickable(true, Role.Button, RoundedCornerShape(RadiusTokens.md), onClick)) {
+        InputBox(focused = false, Modifier.ctClickable(true, Role.Button, RoundedCornerShape(RadiusTokens.md), onClick).semantics { contentDescription = label }) {
             CtText(text ?: placeholder, Modifier.padding(vertical = 12.dp), style = CragpackTheme.type.rowName, color = if (text == null) c.ink2 else c.ink)
         }
     }
@@ -92,7 +95,7 @@ fun CtFieldButton(label: String, text: String?, placeholder: String, onClick: ()
 @Composable
 private fun Field(label: String, modifier: Modifier, content: @Composable () -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        CtFieldLabel(label)
+        CtFieldLabel(label, Modifier.clearAndSetSemantics {}) // the field itself carries it
         content()
     }
 }

@@ -1,5 +1,7 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.Image
@@ -100,6 +102,12 @@ fun CtIcon(
 @Composable
 internal fun Modifier.ctClickable(enabled: Boolean, role: Role, shape: Shape, onClick: () -> Unit): Modifier =
     ctClickable(enabled, role, shape, null, onClick)
+
+/**
+ * Catches taps without being a button to screen readers: scrims and the panels on them. Those close
+ * with their ✕ or system back, so there's nothing to announce.
+ */
+internal fun Modifier.tapsOnly(onTap: () -> Unit) = pointerInput(onTap) { detectTapGestures { onTap() } }
 
 /** [ctClickable] that also reacts to a long press (planner rows: move to another day). */
 @Composable
