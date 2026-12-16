@@ -45,6 +45,8 @@ class DataExportTest {
         assertEquals(listOf("note", "youtube"), p.beta.map { it.type }.sorted())
         assertEquals("Left heel first", p.beta.single { it.type == "note" }.text)
         assertEquals(3, t.gear.single().needed)
+        assertEquals(null, t.cover)
+        assertEquals(null, t.savedOffline)
         assertEquals(3, t.gear.single().bringing.single().quantity)
         assertEquals("cragpack-export-2026-04-20.json", graph.export.fileName(LocalDate.parse("2026-04-20")))
     }

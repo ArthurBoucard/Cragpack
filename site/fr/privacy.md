@@ -47,7 +47,7 @@ L’app n’utilise pas ta position en arrière-plan. Un repère de position n�
 
 - **Les photos et vidéos de beta** sont supprimées du serveur une semaine après la fin de la sortie. Les téléphones qui ont gardé la sortie hors ligne conservent leurs copies.
 - **Les sorties** restent jusqu’à ce que la personne qui les a créées les supprime. **Ton carnet** reste jusqu’à la suppression de ton compte.
-- **Quand tu supprimes ton compte** (Réglages → Supprimer le compte) : ton compte, ton nom, ton carnet, tes étoiles et le matériel que tu prends sont supprimés, aussi des téléphones de ton équipe. Les sorties partagées restent au reste de l’équipe ; une sortie où tu étais seul·e est supprimée. Les données supprimées quittent le serveur sous 30 jours.
+- **Quand tu supprimes ton compte** (Réglages → Supprimer le compte) : ton compte, ton nom, ton carnet, tes étoiles et le matériel que tu prends sont supprimés. Ton carnet, tes étoiles et ton matériel disparaissent aussi des téléphones de ton équipe ; leurs téléphones gardent le dernier nom qu’ils ont vu pour toi. Les sorties partagées restent au reste de l’équipe ; une sortie où tu étais seul·e est supprimée. Les données supprimées quittent le serveur sous 30 jours. <!-- XXX : vrai seulement quand la tâche de purge tournera (docs/07, Fill before release) -->
 
 ## Tes droits
 

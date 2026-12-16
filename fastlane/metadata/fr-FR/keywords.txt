@@ -1,1 +1,1 @@
-escalade,bloc,grimpe,falaise,topo,beta,carnet,croix,voyage,équipe,matériel,hors ligne,font
+escalade,bloc,grimpe,falaise,topo,beta,carnet,croix,sortie,équipe,matériel,hors ligne,font

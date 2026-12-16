@@ -4,7 +4,8 @@ The order follows the local-first design. You get a working solo app first, then
 
 ## Phase 0 · Foundations
 
-- [x] Check that the name Cragpack is available (domains, stores, trademark) before using it in bundle IDs and URLs
+- [ ] Check that the name Cragpack is available (domains, stores, trademark) before using it in bundle IDs and URLs
+  - Web search done (Nov 2026, D13); domains, stores and trademark are Phase 5's "Secure the name"
 - [x] KMP project, CI, iOS + Android app shells, decide the UI toolkit (see tech spec §1)
 - [x] Bundle the fonts (Archivo, JetBrains Mono). Generate theme constants from `tokens/cragpack.tokens.json` (dark + sunlight)
 - [x] Import `icons/svg/` as vector resources
@@ -64,7 +65,7 @@ Screens: 28
 ### Fill before release
 
 - Every `XXX` in `site/*.md` and `site/fr/*.md` (last-updated date, who is responsible, contact) and in `fastlane/store-forms.md`
-- The policy says deleted data leaves the server within 30 days: the job that purges tombstones (`003_crew.sql`) has to exist by then
+- The policy says deleted data leaves the server within 30 days (an `XXX` comment marks it): the job that purges tombstones (`003_crew.sql`) has to exist by then
 - When cragpack.app is secured, move the pages there and change `SITE` in `domain/invite/InviteLink.kt`, along with the invite links
 - GitHub → Settings → Pages → Source: *GitHub Actions* (`.github/workflows/pages.yml` publishes `site/`)
 

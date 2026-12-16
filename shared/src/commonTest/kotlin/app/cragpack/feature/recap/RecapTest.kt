@@ -7,6 +7,8 @@ import app.cragpack.domain.grade.GradeDisplay
 import app.cragpack.domain.grade.GradeScale
 import app.cragpack.domain.log.LogStyle
 import app.cragpack.domain.objective.ClimbStyle
+import app.cragpack.domain.format.FormatNames
+import app.cragpack.domain.settings.Language
 import app.cragpack.domain.settings.Theme
 import app.cragpack.domain.settings.formatBytes
 import kotlinx.coroutines.flow.first
@@ -55,7 +57,9 @@ class RecapTest {
         settings.setStyle(ClimbStyle.Boulder)
         settings.setTheme(Theme.Sunlight)
         settings.setWifiOnly(false)
+        settings.setLanguage(Language.French)
         val s = settings.observe().first()
+        assertEquals(Language.French, s.language)
         assertEquals(GradeDisplay(GradeScale.V, GradeScale.YDS), s.gradeDisplay)
         assertEquals(ClimbStyle.Boulder, s.style)
         assertEquals(Theme.Sunlight, s.theme)
@@ -69,5 +73,13 @@ class RecapTest {
         assertEquals("1 KB", formatBytes(1))
         assertEquals("12 MB", formatBytes(12_300_000))
         assertEquals("1.2 GB", formatBytes(1_234_000_000))
+        val english = FormatNames.current
+        FormatNames.current = FormatNames(english.months, english.weekdays, listOf("Ko", "Mo", "Go"), ",")
+        try {
+            assertEquals("1,2 Go", formatBytes(1_234_000_000))
+            assertEquals("820 Ko", formatBytes(820_000))
+        } finally {
+            FormatNames.current = english
+        }
     }
 }

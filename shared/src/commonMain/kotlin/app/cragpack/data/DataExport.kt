@@ -32,7 +32,7 @@ class DataExport internal constructor(private val db: CragpackDb, private val se
         }
         val projects = q.exportObjectives().executeAsList().groupBy({ it.trip_id }) {
             Project(
-                it.name, it.style, "${it.grade_value} (${it.grade_scale})", it.sector,
+                it.name, it.style, grade(it.grade_value, it.grade_scale), it.sector,
                 if (it.lat != null && it.lng != null) Location(it.lat, it.lng) else null,
                 it.added_by, it.planned_on, wanted[it.id].orEmpty(), beta[it.id].orEmpty(),
             )
@@ -53,16 +53,19 @@ class DataExport internal constructor(private val db: CragpackDb, private val se
                 climbStyle = s.style.name,
             ),
             logbook = q.exportLog().executeAsList().map {
-                Send(it.date, it.snapshot_name, "${it.snapshot_grade_value} (${it.snapshot_grade_scale})", it.snapshot_crag, it.style, it.attempts, it.trip)
+                Send(it.date, it.snapshot_name, grade(it.snapshot_grade_value, it.snapshot_grade_scale), it.snapshot_crag, it.style, it.attempts, it.trip)
             },
             trips = q.exportTrips().executeAsList().map {
                 Trip(
-                    it.name, it.crag, it.start_date, it.end_date,
+                    it.name, it.crag, it.start_date, it.end_date, it.cover_file?.substringAfterLast('/'), it.saved_offline,
                     crew[it.id].orEmpty(), sectors[it.id].orEmpty(), days[it.id].orEmpty(), projects[it.id].orEmpty(), gear[it.id].orEmpty(),
                 )
             },
         )
     }
+
+    /** "7A (Font)" */
+    private fun grade(value: String, scale: String) = "$value ($scale)"
 
     @Serializable
     internal data class Export(val app: String = "Cragpack", val exportedAt: String, val you: You, val settings: Prefs, val logbook: List<Send>, val trips: List<Trip>)
@@ -82,6 +85,8 @@ class DataExport internal constructor(private val db: CragpackDb, private val se
         val crag: String,
         val start: String,
         val end: String,
+        val cover: String?,
+        val savedOffline: String?,
         val crew: List<Climber>,
         val sectors: List<Sector>,
         val days: List<Day>,

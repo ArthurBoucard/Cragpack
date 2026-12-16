@@ -1,8 +1,13 @@
 -- Settings → Export my data (GDPR): everything this phone holds about you, read by DataExport.kt.
 -- Other climbers come by name only. Deleted rows are left out.
 
+-- cover_file: the cover's file on this phone. saved_offline: what my crew sees of my offline copy (member_offline).
 exportTrips:
-SELECT id, name, crag, start_date, end_date FROM trip WHERE deleted_at IS NULL ORDER BY start_date, name;
+SELECT t.id, t.name, t.crag, t.start_date, t.end_date, c.local_path AS cover_file, o.state AS saved_offline
+FROM trip t
+LEFT JOIN media_cache c ON c.media_id = t.cover_media_id
+LEFT JOIN member_offline o ON o.trip_id = t.id AND o.deleted_at IS NULL AND o.user_id = (SELECT id FROM user WHERE is_me = 1)
+WHERE t.deleted_at IS NULL ORDER BY t.start_date, t.name;
 
 exportCrew:
 SELECT m.trip_id, coalesce(u.name, '') AS name, m.role
@@ -41,7 +46,7 @@ WHERE b.deleted_at IS NULL ORDER BY b.objective_id, b.created_at;
 
 exportGear:
 SELECT g.id, g.trip_id, g.name, g.kind, g.quantity_needed, d.date AS day
-FROM gear_item g LEFT JOIN day d ON d.id = g.day_id
+FROM gear_item g LEFT JOIN day d ON d.id = g.day_id AND d.deleted_at IS NULL
 WHERE g.deleted_at IS NULL ORDER BY g.trip_id, g.created_at;
 
 exportClaims:
