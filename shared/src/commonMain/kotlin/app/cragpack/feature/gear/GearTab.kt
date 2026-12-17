@@ -1,5 +1,10 @@
 package app.cragpack.feature.gear
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import app.cragpack.feature.label
+import app.cragpack.feature.defaultName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
@@ -76,12 +81,18 @@ internal fun GearUi.shown(dayId: String?): List<GearItem> =
     if (dayId == null) items else items.filter { it.dayId == null || it.dayId == dayId }
 
 /** "11/12 covered by 5 climbers": pieces, like the tags; extra pieces don't cover another item. */
-internal fun coverage(items: List<GearItem>): String {
-    val covered = items.sumOf { minOf(it.claimed, it.needed) }
-    val climbers = items.flatMap { it.bringers }.map { it.person.id }.distinct().size
-    val by = if (climbers == 0) "" else " by $climbers ${if (climbers == 1) "climber" else "climbers"}"
-    return "$covered/${items.sumOf { it.needed }} covered$by"
-}
+internal data class Coverage(val covered: Int, val needed: Int, val climbers: Int)
+
+internal fun coverage(items: List<GearItem>) = Coverage(
+    covered = items.sumOf { minOf(it.claimed, it.needed) },
+    needed = items.sumOf { it.needed },
+    climbers = items.flatMap { it.bringers }.map { it.person.id }.distinct().size,
+)
+
+@Composable
+private fun Coverage.text() =
+    if (climbers == 0) stringResource(Res.string.gear_covered, covered, needed)
+    else pluralStringResource(Res.plurals.gear_covered_by, climbers, covered, needed, climbers)
 
 sealed interface GearSheet {
     data object Add : GearSheet
@@ -119,24 +130,24 @@ fun GearTab(vm: GearViewModel, bottom: PaddingValues, onBack: () -> Unit) {
         item {
             TopBar(
                 modifier = edge,
-                leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
+                leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
                 center = { SyncStatusPill(LocalSyncStatus.current) },
-                trailing = { CtIconButton(LucideIcon.Plus, "Add gear", { vm.sheet = GearSheet.Add }, style = CtIconButtonStyle.Accent) },
+                trailing = { CtIconButton(LucideIcon.Plus, stringResource(Res.string.add_gear), { vm.sheet = GearSheet.Add }, style = CtIconButtonStyle.Accent) },
             )
         }
-        item { CtText("Gear", edge.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
+        item { CtText(stringResource(Res.string.gear_title), edge.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
         val state = ui ?: return@LazyColumn
         if (state.items.isEmpty()) {
             item {
-                EmptyState("No gear yet", edge.fillMaxWidth().padding(top = 8.dp).height(320.dp)) {
-                    CtButton("Add gear", { vm.sheet = GearSheet.Add }, icon = LucideIcon.Plus)
+                EmptyState(stringResource(Res.string.gear_none), edge.fillMaxWidth().padding(top = 8.dp).height(320.dp)) {
+                    CtButton(stringResource(Res.string.add_gear), { vm.sheet = GearSheet.Add }, icon = LucideIcon.Plus)
                 }
             }
             return@LazyColumn
         }
         // A deleted day's items are gone: fall back to the whole trip.
         val filter = vm.dayFilter?.takeIf { id -> state.filterDays.any { it.id == id } }
-        item { CtText(coverage(state.shown(filter)), edge.padding(top = 6.dp, start = 4.dp), color = CragpackTheme.colors.ink2) }
+        item { CtText(coverage(state.shown(filter)).text(), edge.padding(top = 6.dp, start = 4.dp), color = CragpackTheme.colors.ink2) }
         if (state.filterDays.isNotEmpty()) {
             item {
                 DayPicker(state.filterDays, filter, { vm.dayFilter = it }, edge.padding(top = 6.dp, bottom = 4.dp))
@@ -163,7 +174,7 @@ fun GearTab(vm: GearViewModel, bottom: PaddingValues, onBack: () -> Unit) {
 @Composable
 private fun Tag(g: GearItem, onClick: () -> Unit, onBringOne: () -> Unit, modifier: Modifier) =
     GearTag(g.name, g.kind.icon, g.claimed, g.needed, onClick, modifier) {
-        if (g.missing > 0) CtButton("Bring 1", onBringOne, style = CtButtonStyle.Accent, size = CtButtonSize.Sm)
+        if (g.missing > 0) CtButton(stringResource(Res.string.gear_bring_one), onBringOne, style = CtButtonStyle.Accent, size = CtButtonSize.Sm)
         else AvatarStack(g.bringers.map { it.person.name to it.person.colorIndex }, size = AvatarSize.Sm)
     }
 
@@ -186,14 +197,14 @@ internal val GearKind.icon: LucideIcon get() = when (this) {
 private fun DayPicker(days: List<PlanDay>, selected: String?, onSelect: (String?) -> Unit, modifier: Modifier = Modifier) {
     if (days.size <= 3) {
         CtSegmented(
-            listOf("Whole trip") + days.map { formatWeekday(it.date) },
+            listOf(stringResource(Res.string.gear_whole_trip)) + days.map { formatWeekday(it.date) },
             days.indexOfFirst { it.id == selected } + 1,
             { i -> onSelect(days.getOrNull(i - 1)?.id) },
             modifier,
         )
     } else {
         ChipRow(modifier) {
-            CtChip("Whole trip", selected = selected == null, onClick = { onSelect(null) })
+            CtChip(stringResource(Res.string.gear_whole_trip), selected = selected == null, onClick = { onSelect(null) })
             days.forEach { d -> CtChip(formatWeekday(d.date), selected = selected == d.id, onClick = { onSelect(d.id) }) }
         }
     }
@@ -212,15 +223,16 @@ fun BoxScope.GearSheets(vm: GearViewModel) {
     var needed by rememberSaveable(sheet == GearSheet.Add) { mutableIntStateOf(1) }
     var forDay by rememberSaveable(sheet == GearSheet.Add) { mutableStateOf(vm.dayFilter) }
     var iBringIt by rememberSaveable(sheet == GearSheet.Add) { mutableStateOf(true) }
-    CtBottomSheet(sheet == GearSheet.Add, "Add gear", close) {
+    val defaults = GearKind.entries.associateWith { it.defaultName() }
+    CtBottomSheet(sheet == GearSheet.Add, stringResource(Res.string.add_gear), close) {
         GearKind.entries.chunked(4).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 row.forEach { k ->
                     CtOption(
-                        k.label, k.icon,
+                        k.label(), k.icon,
                         {
                             // A name the user typed stays; a kind's own default follows the pick.
-                            if (name.isBlank() || name == kind?.defaultName) name = k.defaultName
+                            if (name.isBlank() || name == defaults[kind]) name = defaults.getValue(k)
                             kind = k
                         },
                         Modifier.weight(1f), selected = kind == k, todo = k == GearKind.Other,
@@ -230,14 +242,14 @@ fun BoxScope.GearSheets(vm: GearViewModel) {
             }
         }
         CtTextField(
-            name, { name = it }, "Name", placeholder = "e.g. Crash pads",
+            name, { name = it }, stringResource(Res.string.field_name), placeholder = stringResource(Res.string.gear_name_hint),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
         )
-        CtStepperRow("Needed", needed, { needed = (needed + it).coerceIn(1, 99) }, range = 1..99)
+        CtStepperRow(stringResource(Res.string.gear_needed), needed, { needed = (needed + it).coerceIn(1, 99) }, range = 1..99)
         DayPicker(ui?.days.orEmpty(), forDay, { forDay = it })
-        CtSwitchRow("I'll bring them", iBringIt, { iBringIt = it })
+        CtSwitchRow(stringResource(Res.string.gear_i_bring_them), iBringIt, { iBringIt = it })
         CtButton(
-            if (name.isBlank()) "Add" else "Add $needed ${name.trim()}",
+            if (name.isBlank()) stringResource(Res.string.gear_add) else stringResource(Res.string.gear_add_n, needed, name.trim()),
             { vm.add(kind ?: GearKind.Other, name, needed, forDay, iBringIt); close() },
             style = CtButtonStyle.Accent, size = CtButtonSize.Wide, icon = LucideIcon.Plus, enabled = name.isNotBlank(),
         )
@@ -247,9 +259,9 @@ fun BoxScope.GearSheets(vm: GearViewModel) {
     val item = (sheet as? GearSheet.Item)?.let { s -> ui?.items?.firstOrNull { it.id == s.id } }
     CtBottomSheet(item != null, item?.name.orEmpty(), close) {
         if (item == null) return@CtBottomSheet
-        CtText(item.date?.let { "For ${formatWeekday(it)}" } ?: "For the whole trip", Modifier.padding(start = 4.dp), color = CragpackTheme.colors.ink2)
-        CtStepperRow("I bring", item.mine, { vm.changeMine(item.id, it) })
-        CtStepperRow("Needed", item.needed, { vm.changeNeeded(item.id, it) }, range = 1..99)
-        CtButton("Delete item", { vm.delete(item.id); close() }, style = CtButtonStyle.Danger, size = CtButtonSize.Wide)
+        CtText(item.date?.let { stringResource(Res.string.gear_for_day, formatWeekday(it)) } ?: stringResource(Res.string.gear_for_whole_trip), Modifier.padding(start = 4.dp), color = CragpackTheme.colors.ink2)
+        CtStepperRow(stringResource(Res.string.gear_i_bring), item.mine, { vm.changeMine(item.id, it) })
+        CtStepperRow(stringResource(Res.string.gear_needed), item.needed, { vm.changeNeeded(item.id, it) }, range = 1..99)
+        CtButton(stringResource(Res.string.gear_delete_item), { vm.delete(item.id); close() }, style = CtButtonStyle.Danger, size = CtButtonSize.Wide)
     }
 }

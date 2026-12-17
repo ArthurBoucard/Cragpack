@@ -10,6 +10,13 @@ const val INVITE_HOST = "cragpack.app"
 
 fun inviteLink(token: String) = "https://$INVITE_HOST/j/$token"
 
+/**
+ * The privacy policy and terms: site/ in this repo, on GitHub Pages. The page paths are string resources
+ * (privacy_page, terms_page), so a French app opens the French page.
+ * ponytail: moves to the real domain with the invite links (D13).
+ */
+const val SITE = "https://arthurboucard.github.io/Cragpack"
+
 /** The token in a pasted or opened link (or a bare token); null if the text isn't an invite. */
 fun inviteToken(text: String): String? =
     Regex("""(?:^|/j/)([0-9a-f]{16})(?:[/?#]|$)""").find(text.trim().lowercase())?.groupValues?.get(1)

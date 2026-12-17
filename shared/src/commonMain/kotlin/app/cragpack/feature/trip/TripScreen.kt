@@ -1,5 +1,8 @@
 package app.cragpack.feature.trip
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
 import app.cragpack.feature.plan.ConflictSheet
 import app.cragpack.feature.plan.ConflictViewModel
 import androidx.compose.ui.Alignment
@@ -106,13 +109,6 @@ class TripViewModel(private val graph: AppGraph, private val tripId: String) : V
     fun saveOffline() = viewModelScope.launch(Dispatchers.IO) { graph.media.saveOffline(tripId) }
 }
 
-private val tabs = listOf(
-    "Trip" to LucideIcon.Crag,
-    "Project" to LucideIcon.Star,
-    "Plan" to LucideIcon.Calendar,
-    "Gear" to LucideIcon.Quickdraw,
-    "Log" to LucideIcon.NotebookPen,
-)
 
 /** Inside a trip: the 5-tab dock. Screen 02 is the Trip tab. */
 @Composable
@@ -137,7 +133,16 @@ fun TripScreen(
     val status = LocalSyncStatus.current.let { s -> ui?.let { s.inTrip(it.offline, it.detail.stats.objectives, it.hold) } ?: s }
     CompositionLocalProvider(LocalSyncStatus provides status) { CtScreen(
         statusBarStrip = tab != 0,
-        dock = { TabDock(tabs, tab, { tab = it }) },
+        dock = {
+            val tabs = listOf(
+                stringResource(Res.string.tab_trip) to LucideIcon.Crag,
+                stringResource(Res.string.tab_projects) to LucideIcon.Star,
+                stringResource(Res.string.tab_plan) to LucideIcon.Calendar,
+                stringResource(Res.string.tab_gear) to LucideIcon.Quickdraw,
+                stringResource(Res.string.tab_log) to LucideIcon.NotebookPen,
+            )
+            TabDock(tabs, tab, { tab = it })
+        },
         overlay = {
             if (tab == 1) WishlistFilterSheet(wishlist)
             if (tab == 2) PlanMoveSheet(plan)
@@ -185,23 +190,23 @@ private fun Overview(
         ) {
             Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = SizeTokens.edge)) {
                 TopBar(
-                    leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
+                    leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
                     center = { SyncStatusPill(LocalSyncStatus.current) },
-                    trailing = { CtIconButton(LucideIcon.EllipsisVertical, "Trip settings", onSettings) },
+                    trailing = { CtIconButton(LucideIcon.EllipsisVertical, stringResource(Res.string.trip_settings), onSettings) },
                 )
                 Spacer(Modifier.height(32.dp))
-                if (ui.timing is TripTiming.Now) NowBadge("Now · day ${ui.timing.day}/${ui.timing.days}", Modifier.padding(bottom = 10.dp))
+                if (ui.timing is TripTiming.Now) NowBadge(stringResource(Res.string.trips_now_day, ui.timing.day, ui.timing.days), Modifier.padding(bottom = 10.dp))
                 CtText(trip.name, style = CragpackTheme.type.titleXl)
                 val place = listOf(trip.crag, formatDateRange(trip.start, trip.end)).filter { it.isNotBlank() }.joinToString(" · ")
                 CtText(place, Modifier.padding(top = 4.dp, bottom = 12.dp), color = CragpackTheme.colors.ink2)
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     AvatarStack(crew.map { it.name to it.colorIndex }, onClick = onCrew)
-                    CtIconButton(LucideIcon.Plus, "Invite", onInvite, style = CtIconButtonStyle.Todo)
+                    CtIconButton(LucideIcon.Plus, stringResource(Res.string.trip_invite), onInvite, style = CtIconButtonStyle.Todo)
                 }
             }
         }
         Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-            SectionHeader("Sent", Modifier.padding(top = 6.dp))
+            SectionHeader(stringResource(Res.string.trip_sent), Modifier.padding(top = 6.dp))
             Row(Modifier.padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
                 Row {
                     CtText("${stats.sent}", style = CragpackTheme.type.bigXl, maxLines = 1)
@@ -212,20 +217,20 @@ private fun Overview(
             Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
                 val today = ui.today
                 val (label, value) = when (val t = ui.timing) {
-                    is TripTiming.Now -> "Today" to when {
-                        today?.isRest == true -> "Rest"
-                        else -> today?.sector ?: "Not planned"
+                    is TripTiming.Now -> stringResource(Res.string.trip_today) to when {
+                        today?.isRest == true -> stringResource(Res.string.rest)
+                        else -> today?.sector ?: stringResource(Res.string.not_planned)
                     }
-                    is TripTiming.Upcoming -> "Starts in" to if (t.inDays == 1) "1 day" else "${t.inDays} days"
-                    TripTiming.Past -> "Trip" to "${trip.days} days"
+                    is TripTiming.Upcoming -> stringResource(Res.string.trip_starts_in) to pluralStringResource(Res.plurals.days_count, t.inDays, t.inDays)
+                    TripTiming.Past -> stringResource(Res.string.tab_trip) to pluralStringResource(Res.plurals.days_count, trip.days, trip.days)
                 }
                 val planned = today?.takeIf { ui.timing is TripTiming.Now && !it.isRest && it.sector != null }?.planned
-                StatTile(label, value, Modifier.weight(1f), line = planned?.let { "$it planned" }, onClick = { onTab(2) })
+                StatTile(label, value, Modifier.weight(1f), line = planned?.let { stringResource(Res.string.trip_planned, it) }, onClick = { onTab(2) })
                 StatTile(
-                    "Projects", "${stats.objectives}", Modifier.weight(1f),
+                    stringResource(Res.string.trip_projects), "${stats.objectives}", Modifier.weight(1f),
                     line = when {
-                        offline.saving && stats.objectives > 0 -> "${stats.objectives - offline.objectivesMissing} saved offline"
-                        stats.objectives > 0 -> "${stats.unplanned} unplanned"
+                        offline.saving && stats.objectives > 0 -> stringResource(Res.string.trip_saved_offline, stats.objectives - offline.objectivesMissing)
+                        stats.objectives > 0 -> stringResource(Res.string.trip_unplanned, stats.unplanned)
                         else -> null
                     },
                     onClick = { onTab(1) },
@@ -234,11 +239,11 @@ private fun Overview(
             Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
                 val missing = stats.gear - stats.gearCovered
                 StatTile(
-                    "Gear", if (stats.gear == 0) "0" else "${stats.gearCovered}/${stats.gear}", Modifier.weight(1f),
+                    stringResource(Res.string.trip_gear), if (stats.gear == 0) "0" else "${stats.gearCovered}/${stats.gear}", Modifier.weight(1f),
                     line = when {
                         stats.gear == 0 -> null
-                        missing == 0 -> "All covered"
-                        else -> stats.gearShortName?.let { "$it missing" } ?: "$missing missing"
+                        missing == 0 -> stringResource(Res.string.trip_all_covered)
+                        else -> stringResource(Res.string.trip_missing, stats.gearShortName ?: "$missing")
                     },
                     todo = missing > 0,
                     onClick = { onTab(3) },
@@ -247,15 +252,15 @@ private fun Overview(
                 // or again while days removed in Storage are missing.
                 val size = formatBytes(offline.bytes).split(" ")
                 StatTile(
-                    "Beta", if (offline.files > 0) size[0] else "${stats.beta}", Modifier.weight(1f),
+                    stringResource(Res.string.trip_beta), if (offline.files > 0) size[0] else "${stats.beta}", Modifier.weight(1f),
                     unit = size[1].takeIf { offline.files > 0 },
-                    line = if (offline.files > 0) "${offline.files} photos & videos" else "videos, photos & notes",
+                    line = if (offline.files > 0) pluralStringResource(Res.plurals.trip_beta_files, offline.files, offline.files) else stringResource(Res.string.trip_beta_kinds),
                     onClick = onOffline.takeIf { offline.saving },
-                    action = { if (!offline.saving || offline.skipped > 0) CtIconButton(LucideIcon.Download, "Save offline", onDownload) },
+                    action = { if (!offline.saving || offline.skipped > 0) CtIconButton(LucideIcon.Download, stringResource(Res.string.trip_save_offline), onDownload) },
                 )
             }
             if (ui.betaLeavingSoon && stats.beta > 0) {
-                NoticeRow("Beta photos and videos leave the server after ${formatDayShort(trip.betaKeptUntil)}. Save the trip offline to keep them.")
+                NoticeRow(stringResource(Res.string.trip_beta_leaving, formatDayShort(trip.betaKeptUntil)))
             }
             Spacer(Modifier.height(bottom))
         }

@@ -53,6 +53,7 @@ class AppGraph internal constructor(driver: SqlDriver, private val clock: Clock,
     val invites = InviteRepository(supabase, account, sync)
     val crew = CrewRepository(supabase, account, sync)
     val media = MediaRepository(db, supabase, account, me, ::nowMillis)
+    val export = DataExport(db, settings)
 
     /**
      * An invite link the phone opened the app with (Android App Links), waiting for the UI to show Join.
@@ -101,6 +102,9 @@ class AppGraph internal constructor(driver: SqlDriver, private val clock: Clock,
     }
 
     fun today(): LocalDate = clock.todayIn(TimeZone.currentSystemDefault())
+
+    /** Settings → Export my data: the file's name and its JSON. */
+    fun exportFile(): Pair<String, ByteArray> = export.fileName(today()) to export.json(clock.now()).encodeToByteArray()
 
     private fun nowMillis() = clock.now().toEpochMilliseconds()
 }

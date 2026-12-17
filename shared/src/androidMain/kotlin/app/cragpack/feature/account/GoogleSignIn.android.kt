@@ -30,10 +30,10 @@ actual fun rememberGoogleSignIn(): GoogleSignIn? {
             } catch (_: GetCredentialCancellationException) {
                 null
             } catch (_: NoCredentialException) {
-                throw GoogleSignInUnavailable("There's no Google account on this phone. Add one in the phone's settings, or continue with email.")
+                throw GoogleSignInUnavailable(noAccount = true)
             } catch (e: GetCredentialException) {
                 // Often a set-up problem (client id or SHA-1, see README): say so instead of blaming the connection.
-                throw GoogleSignInUnavailable("Google sign-in isn't working on this phone (${e.type}). Continue with email for now.")
+                throw GoogleSignInUnavailable(noAccount = false, e.type)
             }
         }
     }

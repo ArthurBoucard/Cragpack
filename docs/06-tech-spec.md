@@ -101,7 +101,7 @@ Items marked **[decide]** are open choices for the developer and product owner. 
   - every icon-only button has a label (the mock's `aria-label` text is the wording to use)
   - support dynamic text size
   - keep text at 13 pt or more and tap targets at 44 pt or more
-- **Localisation:** English first. French is likely, so plan for strings and check that the five dock tabs fit.
+- **Localisation:** English and French (Compose string resources). The language follows the phone; Settings → Language overrides it (Auto / English / Français). Check that the five dock tabs fit.
 
 ## 9. Privacy and legal (EU)
 

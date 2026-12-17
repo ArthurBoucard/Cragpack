@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text inside design-system components. Screens pass their own text in; this is only what a component says itself. -->
+<resources>
+    <string name="cancel">Cancel</string>
+    <string name="close">Close</string>
+    <string name="delete">Delete</string>
+    <string name="done">Done</string>
+    <string name="add">Add</string>
+    <string name="add_named">Add %1$s</string>
+    <string name="add_beta">Add beta</string>
+    <string name="edit_note">Edit note</string>
+    <string name="you">You</string>
+    <string name="today">Today</string>
+    <string name="step_less">Less %1$s</string>
+    <string name="step_more">More %1$s</string>
+    <string name="grades_number">Grades %1$s</string>
+
+    <string name="date">Date</string>
+    <string name="trip_dates">Trip dates</string>
+    <string name="last_day">Last day?</string>
+    <string name="previous_month">Previous month</string>
+    <string name="next_month">Next month</string>
+    <!-- Monday first. -->
+    <string-array name="weekday_initials">
+        <item>M</item><item>T</item><item>W</item><item>T</item><item>F</item><item>S</item><item>S</item>
+    </string-array>
+    <string-array name="months">
+        <item>January</item><item>February</item><item>March</item><item>April</item><item>May</item><item>June</item>
+        <item>July</item><item>August</item><item>September</item><item>October</item><item>November</item><item>December</item>
+    </string-array>
+
+    <string name="sync_on_this_phone">On this phone</string>
+    <string name="sync_synced">Synced</string>
+    <!-- After the count, which is drawn on its own in mono: "3 edits to sync". -->
+    <plurals name="sync_edits">
+        <item quantity="one">edit to sync</item>
+        <item quantity="other">edits to sync</item>
+    </plurals>
+    <!-- After "14/18". -->
+    <string name="sync_saved">saved</string>
+    <string name="sync_saving">Saving %1$d%</string>
+    <string name="sync_paused">Paused</string>
+
+    <string name="online_only">%1$s · online only</string>
+    <string name="play_youtube">Play on YouTube</string>
+    <string name="play_video">Play video</string>
+    <!-- After a big number drawn on its own: "12 sends". -->
+    <plurals name="send_word">
+        <item quantity="one">send</item>
+        <item quantity="other">sends</item>
+    </plurals>
+    <string name="rest">rest</string>
+    <string name="grade_named">Grade %1$s</string>
+</resources>

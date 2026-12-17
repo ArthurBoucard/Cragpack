@@ -1,5 +1,8 @@
 package app.cragpack.feature
 
+import platform.Foundation.writeToFile
+import platform.Foundation.NSTemporaryDirectory
+import platform.Foundation.NSURL
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.ImageBitmap
@@ -25,6 +28,16 @@ actual fun rememberShareText(): (text: String) -> Unit = remember { { text -> sh
 
 @Composable
 actual fun rememberShareImage(): suspend (png: ByteArray) -> Unit = remember { { png -> shareSheet(UIImage(data = png.toNSData())) } }
+
+@Composable
+actual fun rememberShareFile(): suspend (name: String, mime: String, bytes: ByteArray) -> Unit = remember {
+    { name, _, bytes ->
+        // A file URL, so the share sheet offers Save to Files and keeps the name.
+        val path = NSTemporaryDirectory() + name
+        bytes.toNSData().writeToFile(path, atomically = true)
+        shareSheet(NSURL.fileURLWithPath(path))
+    }
+}
 
 /** iOS asks for add-only Photos access the first time (NSPhotoLibraryAddUsageDescription in project.yml). */
 @Composable

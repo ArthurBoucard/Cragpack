@@ -1,5 +1,8 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -60,7 +63,7 @@ fun CtTextField(
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
             textStyle = style.copy(color = c.ink),
             singleLine = !area,
             minLines = if (area) 4 else 1,
@@ -83,8 +86,8 @@ fun CtTextField(
 fun CtFieldButton(label: String, text: String?, placeholder: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = CragpackTheme.colors
     Field(label, modifier) {
-        InputBox(focused = false, Modifier.ctClickable(true, Role.Button, RoundedCornerShape(RadiusTokens.md), onClick)) {
-            CtText(text ?: placeholder, style = CragpackTheme.type.rowName, color = if (text == null) c.ink2 else c.ink, maxLines = 1)
+        InputBox(focused = false, Modifier.ctClickable(true, Role.Button, RoundedCornerShape(RadiusTokens.md), onClick).semantics { contentDescription = label }) {
+            CtText(text ?: placeholder, Modifier.padding(vertical = 12.dp), style = CragpackTheme.type.rowName, color = if (text == null) c.ink2 else c.ink)
         }
     }
 }
@@ -92,7 +95,7 @@ fun CtFieldButton(label: String, text: String?, placeholder: String, onClick: ()
 @Composable
 private fun Field(label: String, modifier: Modifier, content: @Composable () -> Unit) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        CtFieldLabel(label)
+        CtFieldLabel(label, Modifier.clearAndSetSemantics {}) // the field itself carries it
         content()
     }
 }
@@ -115,7 +118,7 @@ private fun InputBox(
     Row(
         modifier
             .fillMaxWidth()
-            .then(if (area) Modifier.heightIn(min = 140.dp) else Modifier.height(SizeTokens.input))
+            .then(if (area) Modifier.heightIn(min = 140.dp) else Modifier.heightIn(min = SizeTokens.input))
             .clip(shape)
             .border(if (focused) SizeTokens.outlineStrong else SizeTokens.outline, c.ink, shape)
             .padding(start = 14.dp, end = if (trailing != null) 6.dp else 14.dp, top = if (area) 14.dp else 0.dp, bottom = if (area) 14.dp else 0.dp),

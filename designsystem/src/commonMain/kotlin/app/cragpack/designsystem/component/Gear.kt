@@ -1,5 +1,6 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,7 +68,7 @@ fun GearTag(
     val missing = claimed < needed
     Box(
         modifier
-            .height(140.dp)
+            .heightIn(min = 140.dp)
             .ctClickable(true, Role.Button, shape, onClick)
             .clip(shape).background(if (missing) c.peg else c.raised)
             .outline(c.ink, RadiusTokens.md, missing),
@@ -84,7 +85,7 @@ fun GearTag(
                 }
             }
             Spacer(Modifier.weight(1f))
-            CtText(name, style = CragpackTheme.type.rowName.copy(fontSize = 16.sp), maxLines = 1)
+            CtText(name, style = CragpackTheme.type.rowName.copy(fontSize = 16.sp))
             Box(Modifier.padding(top = 6.dp)) { footer() }
         }
     }

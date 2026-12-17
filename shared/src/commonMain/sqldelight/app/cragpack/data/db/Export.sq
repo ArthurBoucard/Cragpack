@@ -1,0 +1,62 @@
+-- Settings → Export my data (GDPR): everything this phone holds about you, read by DataExport.kt.
+-- Other climbers come by name only. Deleted rows are left out.
+
+-- cover_file: the cover's file on this phone. saved_offline: what my crew sees of my offline copy (member_offline).
+exportTrips:
+SELECT t.id, t.name, t.crag, t.start_date, t.end_date, c.local_path AS cover_file, o.state AS saved_offline
+FROM trip t
+LEFT JOIN media_cache c ON c.media_id = t.cover_media_id
+LEFT JOIN member_offline o ON o.trip_id = t.id AND o.deleted_at IS NULL AND o.user_id = (SELECT id FROM user WHERE is_me = 1)
+WHERE t.deleted_at IS NULL ORDER BY t.start_date, t.name;
+
+exportCrew:
+SELECT m.trip_id, coalesce(u.name, '') AS name, m.role
+FROM trip_member m LEFT JOIN user u ON u.id = m.user_id
+WHERE m.deleted_at IS NULL ORDER BY m.trip_id, m.joined_at;
+
+exportSectors:
+SELECT trip_id, name, approach_note FROM sector WHERE deleted_at IS NULL ORDER BY trip_id, created_at;
+
+exportDays:
+SELECT d.trip_id, d.date, s.name AS sector, d.is_rest, d.notes
+FROM day d LEFT JOIN sector s ON s.id = d.sector_id AND s.deleted_at IS NULL
+WHERE d.deleted_at IS NULL ORDER BY d.trip_id, d.date;
+
+exportObjectives:
+SELECT o.id, o.trip_id, o.name, o.style, o.grade_scale, o.grade_value, s.name AS sector, o.lat, o.lng,
+       coalesce(u.name, '') AS added_by, d.date AS planned_on
+FROM objective o
+LEFT JOIN sector s ON s.id = o.sector_id AND s.deleted_at IS NULL
+LEFT JOIN user u ON u.id = o.created_by
+LEFT JOIN plan_item p ON p.objective_id = o.id AND p.deleted_at IS NULL
+LEFT JOIN day d ON d.id = p.day_id AND d.deleted_at IS NULL
+WHERE o.deleted_at IS NULL ORDER BY o.trip_id, o.created_at;
+
+exportInterests:
+SELECT i.objective_id, coalesce(u.name, '') AS name
+FROM interest i LEFT JOIN user u ON u.id = i.user_id
+WHERE i.deleted_at IS NULL ORDER BY i.objective_id, i.updated_at;
+
+exportBeta:
+SELECT b.objective_id, b.type, b.url, b.text, b.duration_sec, b.created_at, coalesce(u.name, '') AS added_by, c.local_path
+FROM beta_item b
+LEFT JOIN user u ON u.id = b.created_by
+LEFT JOIN media_cache c ON c.media_id = b.media_id
+WHERE b.deleted_at IS NULL ORDER BY b.objective_id, b.created_at;
+
+exportGear:
+SELECT g.id, g.trip_id, g.name, g.kind, g.quantity_needed, d.date AS day
+FROM gear_item g LEFT JOIN day d ON d.id = g.day_id AND d.deleted_at IS NULL
+WHERE g.deleted_at IS NULL ORDER BY g.trip_id, g.created_at;
+
+exportClaims:
+SELECT c.gear_item_id, coalesce(u.name, '') AS name, c.quantity
+FROM gear_claim c LEFT JOIN user u ON u.id = c.user_id
+WHERE c.deleted_at IS NULL AND c.quantity > 0 ORDER BY c.gear_item_id, c.updated_at;
+
+-- Your own logbook only: the crew's sends are theirs.
+exportLog:
+SELECT l.style, l.attempts, l.date, l.snapshot_name, l.snapshot_grade_scale, l.snapshot_grade_value, l.snapshot_crag, t.name AS trip
+FROM log_entry l LEFT JOIN trip t ON t.id = l.trip_id
+WHERE l.deleted_at IS NULL AND l.user_id = (SELECT id FROM user WHERE is_me = 1)
+ORDER BY l.date, l.created_at;

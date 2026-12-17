@@ -4,7 +4,9 @@
     <uses-permission android:name="android.permission.INTERNET" />
     <application
         android:name=".CragpackApp"
+        android:icon="@mipmap/ic_launcher"
         android:label="Cragpack"
+        android:localeConfig="@xml/locales_config"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.Material.NoActionBar">
         <activity
@@ -26,7 +28,7 @@
                 <data android:scheme="https" android:host="cragpack.app" android:pathPrefix="/j/" />
             </intent-filter>
         </activity>
-        <!-- The recap image for the share menu (Share.android.kt). -->
+        <!-- Files for the share menu: the recap image, the data export (Share.android.kt). -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.share"

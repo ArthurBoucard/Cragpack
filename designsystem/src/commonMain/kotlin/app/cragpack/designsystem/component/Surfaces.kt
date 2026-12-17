@@ -1,5 +1,8 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -110,7 +113,7 @@ fun LabelRow(label: String, modifier: Modifier = Modifier, content: @Composable 
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        CtText(label, Modifier.width(56.dp), style = CragpackTheme.type.tab, color = c.ink2, maxLines = 1)
+        CtText(label, Modifier.width(56.dp), style = CragpackTheme.type.tab, color = c.ink2, maxLines = 1, maxScale = ControlTextScale)
         content()
     }
 }
@@ -127,7 +130,7 @@ fun NoteRow(author: String, colorIndex: Int, text: String, modifier: Modifier = 
     ) {
         Avatar(author, colorIndex, size = AvatarSize.Sm)
         CtText(text, Modifier.weight(1f).padding(top = 2.dp))
-        if (onClick != null) CtIcon(LucideIcon.EllipsisVertical, "Edit note", size = 20.dp, tint = CragpackTheme.colors.ink2)
+        if (onClick != null) CtIcon(LucideIcon.EllipsisVertical, stringResource(Res.string.edit_note), size = 20.dp, tint = CragpackTheme.colors.ink2)
     }
 }
 
@@ -183,7 +186,19 @@ fun PhotoSurface(
                 imagePath, null, Modifier.matchParentSize(), contentScale = ContentScale.Crop,
                 onSuccess = { onImageDone() }, onError = { onImageDone() },
             )
-            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to scrim.copy(alpha = 0.3f), 0.4f to scrim.copy(alpha = 0f), 1f to scrim)))
+            // Dark behind the top bar, clear through the middle, dark again under the title, whatever the photo.
+            Box(
+                Modifier.matchParentSize().background(
+                    Brush.verticalGradient(
+                        0f to scrim.copy(alpha = 0.55f),
+                        0.2f to scrim.copy(alpha = 0.55f), // a banner's top bar reaches down to ~30%
+                        0.35f to scrim.copy(alpha = 0f),
+                        0.45f to scrim.copy(alpha = 0f),
+                        0.6f to scrim.copy(alpha = 0.7f),
+                        1f to scrim,
+                    ),
+                ),
+            )
         }
         DarkContent { content() }
     }
@@ -206,19 +221,21 @@ fun BetaThumb(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (onlineOnly) Box(Modifier.size(10.dp).border(2.dp, CragpackTheme.colors.ink, CircleShape))
-        CtText(label, style = CragpackTheme.type.label, maxLines = 1)
+        CtText(label, style = CragpackTheme.type.label, maxLines = 1, maxScale = ControlTextScale, shrinkToFit = true)
     }
 }
 
 /** `.media.add` — the + at the start of the beta strip, labelled like the thumbs beside it. */
 @Composable
-fun AddBetaThumb(onClick: () -> Unit, modifier: Modifier = Modifier) =
-    CtCard(modifier.size(108.dp, 128.dp).semantics { contentDescription = "Add beta" }, todo = true, onClick = onClick) {
-        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+fun AddBetaThumb(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val addBeta = stringResource(Res.string.add_beta)
+    CtCard(modifier.size(108.dp, 128.dp).semantics { contentDescription = addBeta }, todo = true, onClick = onClick) {
+        Column(Modifier.align(Alignment.Center).clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
             CtIcon(LucideIcon.Plus, null)
-            CtText("Add", style = CragpackTheme.type.tab, maxLines = 1)
+            CtText(stringResource(Res.string.add), style = CragpackTheme.type.tab, maxLines = 1, maxScale = ControlTextScale)
         }
     }
+}
 
 /** `.tile` — caps label on top, big mono number (and [unit]) at the bottom with an optional [line] under it, optional corner action. Dashed when [todo]. */
 @Composable
@@ -236,10 +253,10 @@ fun StatTile(
         Modifier.fillMaxWidth().heightIn(min = 116.dp).padding(12.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        CtText(label, style = CragpackTheme.type.section, maxLines = 1)
+        CtText(label, style = CragpackTheme.type.section)
         Column {
             BigNumber(value, unit)
-            line?.let { CtText(it, color = CragpackTheme.colors.ink2, maxLines = 1) }
+            line?.let { CtText(it, color = CragpackTheme.colors.ink2) }
         }
     }
     if (action != null) Box(Modifier.align(Alignment.TopEnd).padding(8.dp)) { action() }
@@ -251,7 +268,7 @@ fun BigNumber(value: String, unit: String? = null, modifier: Modifier = Modifier
     val t = CragpackTheme.type
     val number = value.firstOrNull()?.isDigit() == true
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-        CtText(value, Modifier.alignByBaseline(), style = if (!number) t.rowName else if (xl) t.bigXl else t.big, maxLines = 1)
+        CtText(value, Modifier.alignByBaseline(), style = if (!number) t.rowName else if (xl) t.bigXl else t.big, maxLines = if (number) 1 else Int.MAX_VALUE)
         if (unit != null) {
             CtText(
                 unit,
@@ -327,7 +344,7 @@ fun ListRow(
     trailing: (@Composable RowScope.() -> Unit)? = null,
 ) {
     val line: (@Composable RowScope.() -> Unit)? = meta?.let { m ->
-        { CtText(m, style = CragpackTheme.type.label, color = CragpackTheme.colors.ink2, maxLines = 1) }
+        { CtText(m, style = CragpackTheme.type.label, color = CragpackTheme.colors.ink2) }
     }
     ListRow(title, modifier, todo, onClick, leading, trailing, meta = line)
 }
@@ -371,8 +388,8 @@ fun ListRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         leading?.invoke()
-        Column(Modifier.weight(1f)) {
-            CtText(title, style = CragpackTheme.type.rowName, maxLines = 1)
+        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+            CtText(title, style = CragpackTheme.type.rowName)
             if (meta != null) {
                 Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     meta()

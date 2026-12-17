@@ -1,5 +1,7 @@
 package app.cragpack.feature.sector
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -22,18 +24,18 @@ import app.cragpack.domain.objective.Sector
 @Composable
 fun SectorChips(sectors: List<Sector>, selected: String?, onSelect: (String?) -> Unit, onNew: () -> Unit) = ChipRow {
     sectors.forEach { s -> CtChip(s.name, selected = s.id == selected, onClick = { onSelect(s.id.takeIf { it != selected }) }) }
-    CtChip(null, selected = false, onClick = onNew, icon = LucideIcon.Plus, contentDescription = "New sector")
+    CtChip(null, selected = false, onClick = onNew, icon = LucideIcon.Plus, contentDescription = stringResource(Res.string.new_sector))
 }
 
 /** Sheet that names a new sector. Place it in the screen overlay. */
 @Composable
 fun BoxScope.NewSectorSheet(visible: Boolean, onAdd: (String) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable(visible) { mutableStateOf("") }
-    CtBottomSheet(visible = visible, title = "New sector", onDismiss = onDismiss) {
+    CtBottomSheet(visible = visible, title = stringResource(Res.string.new_sector), onDismiss = onDismiss) {
         CtTextField(
-            name, { name = it }, "Name", placeholder = "e.g. Bas Cuvier",
+            name, { name = it }, stringResource(Res.string.field_name), placeholder = stringResource(Res.string.sector_name_hint),
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
         )
-        CtButton("Add sector", { onAdd(name) }, size = CtButtonSize.Wide, enabled = name.isNotBlank())
+        CtButton(stringResource(Res.string.add_sector), { onAdd(name) }, size = CtButtonSize.Wide, enabled = name.isNotBlank())
     }
 }

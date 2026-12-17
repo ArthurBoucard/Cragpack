@@ -30,7 +30,10 @@ shared/         the app: domain, data, features, App() root
 supabase/       server tables, access rules and functions (SQL), and check.mjs that tests them
 design/         handoff reference: screens, tokens JSON, grades JSON, icon SVGs
 docs/           handoff spec: brief, decisions, screens, data model, tech spec, build plan
-tools/          lucide-to-vector.mjs (SVG icons -> Compose vectors + LucideIcon enum)
+site/           privacy policy and terms (en + fr/), published to GitHub Pages by .github/workflows/pages.yml
+fastlane/       store listing text and screenshots (fastlane layout), store-forms.md for the console answers
+tools/          lucide-to-vector.mjs (SVG icons -> Compose vectors + LucideIcon enum),
+                demo-trip.py + screenshots.md (store screenshots), app-icon.mjs (the app icon)
 ```
 
 Inside `shared/src/commonMain/kotlin/app/cragpack/`:
@@ -70,6 +73,7 @@ Sign in with Apple and Google on iOS come later (a paid Apple developer account,
 
 - **Dependencies point inward:** `feature -> domain <- data`. Screens read the local database only, never the network. Exceptions: YouTube preview images, which are online only like the videos themselves (D9), and the actions that only work with the server: signing in or up, invite links (get, reset, preview, join), crew changes (make organiser, remove, leave) and Delete account. Those show a loading and a "can't right now" state.
 - **Only design-system pieces in screens.** Need a new colour, size or text style? Add it to `design/tokens/cragpack.tokens.json` first; `:designsystem:generateTokens` turns it into Kotlin on build.
+- **Text lives in string resources:** `shared/src/commonMain/composeResources/values/strings.xml` (and designsystem's own, for what a component says itself), French in `values-fr/`. Add a string to both. Screens use `stringResource`/`pluralStringResource`; code outside composition (ViewModels, toasts) uses `text(…)` from `feature/Text.kt`, which follows the in-app Language setting. Dates and sizes get their words from `FormatNames` (`domain/format/Dates.kt`). A new language also goes in `androidApp/src/main/res/xml/locales_config.xml` and `CFBundleLocalizations` in `iosApp/project.yml`.
 - **Grades come from `design/data/grades.json`** via the generated `GradeTable`. Never hard-code a grade list.
 - **New icon:** drop the Lucide SVG in `design/icons/svg/`, run `node tools/lucide-to-vector.mjs`.
 - **Platform code** (`androidMain`/`iosMain`) only for what common code can't do: background downloads, share sheet, video compression.

@@ -1,5 +1,10 @@
 package app.cragpack.feature.objective
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import app.cragpack.feature.label
+import app.cragpack.feature.res
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -105,16 +110,13 @@ class ObjectiveViewModel(private val graph: AppGraph, private val id: String) : 
         .map { it?.trip?.betaKeptUntil }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** The Add beta sheet's line about the server keeping files. */
-    fun keptLine(until: LocalDate) =
-        if (graph.today() <= until) "Photos and videos stay on the server until ${formatDayShort(until)}, a week after the trip."
-        else "The server stopped keeping this trip's photos and videos after ${formatDayShort(until)}. YouTube links and notes still work."
+    fun today() = graph.today()
 
-    /** Files can't be added once the server no longer keeps them: says why instead (links and notes still go). */
-    fun canAddFiles(): Boolean {
+    /** Files can't be added once the server no longer keeps them: says why ([keptLine]) instead (links and notes still go). */
+    fun canAddFiles(keptLine: String?): Boolean {
         val until = keptUntil.value ?: return true
         if (graph.today() <= until) return true
-        refused = keptLine(until)
+        refused = keptLine
         return false
     }
 
@@ -132,7 +134,7 @@ class ObjectiveViewModel(private val graph: AppGraph, private val id: String) : 
         val name = state.value?.objective?.name.orEmpty()
         val undo = withContext(Dispatchers.IO) { graph.logs.log(id, style) }
         lastLog = undo
-        toast = if (undo.added == null) "Removed ${style.label.lowercase()} · $name" else "${style.label} · $name"
+        toast = if (undo.added == null) text(Res.string.log_toast_removed, text(style.res).lowercase(), name) else text(Res.string.log_toast, text(style.res), name)
     }
 
     fun undoLog() {
@@ -173,11 +175,19 @@ class ObjectiveViewModel(private val graph: AppGraph, private val id: String) : 
             val it = MediaFiles.import(file, kind) { p -> compressing = p }
             graph.objectives.addMedia(id, type, it.id, it.mime, it.bytes, it.localPath, it.durationSec)
         } catch (e: MediaFiles.Refused) {
-            refused = e.message
+            refused = text(
+                when (e.why) {
+                    MediaFiles.Why.UnreadableVideo -> Res.string.refused_unreadable_video
+                    MediaFiles.Why.TooLong -> Res.string.refused_too_long
+                    MediaFiles.Why.NotCompressed -> Res.string.refused_not_compressed
+                    MediaFiles.Why.UnreadableImage -> Res.string.refused_unreadable_image
+                    MediaFiles.Why.TooBig -> Res.string.refused_too_big
+                },
+            )
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            refused = "Couldn't add that file."
+            refused = text(Res.string.refused_other)
         } finally {
             compressing = null
         }
@@ -209,6 +219,9 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
     // The viewer shows what can be shown here: files on this phone, and YouTube (online only).
     val viewable = media.filter { it.localPath != null || it.type == BetaType.Youtube }
     val mediaItems = viewable.map { it.toMediaItem(frames[it.id], mine = it.author.id == vm.myId) }
+    val keptLine = keptUntil?.let { until ->
+        stringResource(if (vm.today() <= until) Res.string.beta_kept_until else Res.string.beta_no_longer_kept, formatDayShort(until))
+    }
     val waitsForWifi = remember(ui) { vm.waitsForWifi() }
     var pickingType by rememberSaveable { mutableStateOf(BetaType.Photo) }
     val images = rememberFilePickerLauncher(FileKitType.Image) { file -> if (file != null) vm.addFile(file, pickingType) }
@@ -221,54 +234,67 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
         dock = {
             // Hidden under the media viewer, so nothing of it shows or reaches a screen reader there.
             if (ui != null && viewing == null) LogDock(
-                listOf(if (attempts > 0) "Attempt · $attempts" else "Attempt", "Sent", "Flash"),
+                listOf(
+                    if (attempts > 0) stringResource(Res.string.log_attempt_n, attempts) else LogStyle.Attempt.label(),
+                    LogStyle.Sent.label(),
+                    LogStyle.Flash.label(),
+                ),
                 on = when { LogStyle.Flash in mine -> 2; LogStyle.Sent in mine -> 1; else -> null },
                 onClick = { vm.log(LogStyle.entries[it]) },
             )
         },
         overlay = {
-            CtToast(vm.toast, "Undo", vm::undoLog) { vm.toast = null }
-            CtBottomSheet(sheet == Sheet.AddBeta, "Add beta", { sheet = null }) {
+            CtToast(vm.toast, stringResource(Res.string.undo), vm::undoLog) { vm.toast = null }
+            CtBottomSheet(sheet == Sheet.AddBeta, stringResource(Res.string.add_beta), { sheet = null }) {
                 CtTextField(
-                    link, { link = it }, "YouTube link · plays online only", placeholder = "youtu.be/…", mono = true,
+                    link, { link = it }, stringResource(Res.string.youtube_link), placeholder = "youtu.be/…", mono = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     trailing = {
-                        CtButton("Add", { vm.addYoutube(link); link = ""; sheet = null }, style = CtButtonStyle.Accent, size = CtButtonSize.Sm, enabled = isYoutubeLink(link))
+                        CtButton(stringResource(Res.string.add), { vm.addYoutube(link); link = ""; sheet = null }, style = CtButtonStyle.Accent, size = CtButtonSize.Sm, enabled = isYoutubeLink(link))
                     },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-                    CtOption("Video", LucideIcon.Video, { sheet = null; if (vm.canAddFiles()) videos.launch() }, Modifier.weight(1f))
-                    CtOption("Photo", LucideIcon.Image, { sheet = null; pickingType = BetaType.Photo; if (vm.canAddFiles()) images.launch() }, Modifier.weight(1f))
-                    CtOption("Topo", LucideIcon.FileText, { sheet = null; pickingType = BetaType.Topo; if (vm.canAddFiles()) images.launch() }, Modifier.weight(1f))
-                    CtOption("Note", LucideIcon.NotebookPen, { editingNote = null; note = ""; sheet = Sheet.Note }, Modifier.weight(1f))
+                    CtOption(stringResource(Res.string.beta_video), LucideIcon.Video, { sheet = null; if (vm.canAddFiles(keptLine)) videos.launch() }, Modifier.weight(1f))
+                    CtOption(stringResource(Res.string.beta_photo), LucideIcon.Image, { sheet = null; pickingType = BetaType.Photo; if (vm.canAddFiles(keptLine)) images.launch() }, Modifier.weight(1f))
+                    CtOption(stringResource(Res.string.beta_topo), LucideIcon.FileText, { sheet = null; pickingType = BetaType.Topo; if (vm.canAddFiles(keptLine)) images.launch() }, Modifier.weight(1f))
+                    CtOption(stringResource(Res.string.beta_note), LucideIcon.NotebookPen, { editingNote = null; note = ""; sheet = Sheet.Note }, Modifier.weight(1f))
                 }
-                keptUntil?.let { CtText(vm.keptLine(it), color = CragpackTheme.colors.ink2) }
+                keptLine?.let { CtText(it, color = CragpackTheme.colors.ink2) }
             }
             val editing = editingNote
-            CtBottomSheet(sheet == Sheet.Note, if (editing == null) "Add note" else "Edit note", { sheet = null }) {
-                CtTextField(note, { note = it }, "Note", placeholder = "e.g. Left heel hook, then cross to the sloper.", area = true)
+            CtBottomSheet(sheet == Sheet.Note, stringResource(if (editing == null) Res.string.add_note else Res.string.edit_note), { sheet = null }) {
+                CtTextField(note, { note = it }, stringResource(Res.string.beta_note), placeholder = stringResource(Res.string.note_hint), area = true)
                 if (editing == null) {
-                    CtButton("Add note", { vm.addNote(note); note = ""; sheet = null }, size = CtButtonSize.Wide, enabled = note.isNotBlank())
+                    CtButton(stringResource(Res.string.add_note), { vm.addNote(note); note = ""; sheet = null }, size = CtButtonSize.Wide, enabled = note.isNotBlank())
                 } else {
-                    CtButton("Save note", { vm.editNote(editing, note); note = ""; sheet = null }, size = CtButtonSize.Wide, enabled = note.isNotBlank())
-                    CtButton("Delete note", { sheet = Sheet.DeleteNote }, style = CtButtonStyle.Danger, size = CtButtonSize.Wide)
+                    CtButton(stringResource(Res.string.save_note), { vm.editNote(editing, note); note = ""; sheet = null }, size = CtButtonSize.Wide, enabled = note.isNotBlank())
+                    CtButton(stringResource(Res.string.delete_note), { sheet = Sheet.DeleteNote }, style = CtButtonStyle.Danger, size = CtButtonSize.Wide)
                 }
             }
             // A note has no Undo, so deleting it asks first (design rule 11).
             CtConfirmDialog(
-                sheet == Sheet.DeleteNote && editing != null, "Delete this note?", "It's gone for everyone on the trip.", "Delete",
+                sheet == Sheet.DeleteNote && editing != null, stringResource(Res.string.delete_note_q), stringResource(Res.string.gone_for_everyone), stringResource(Res.string.delete),
                 onConfirm = { editing?.let(vm::deleteBeta); note = ""; sheet = null },
                 onDismiss = { sheet = Sheet.Note },
             )
             CtBottomSheet(sheet == Sheet.More, ui?.objective?.name.orEmpty(), { sheet = null }) {
-                CtButton("Edit", { sheet = null; onEdit() }, style = CtButtonStyle.Ghost, size = CtButtonSize.Wide)
-                CtButton("Delete project", { sheet = null; vm.delete(); onBack() }, style = CtButtonStyle.Danger, size = CtButtonSize.Wide)
+                CtButton(stringResource(Res.string.edit), { sheet = null; onEdit() }, style = CtButtonStyle.Ghost, size = CtButtonSize.Wide)
+                CtButton(stringResource(Res.string.delete_project), { sheet = null; vm.delete(); onBack() }, style = CtButtonStyle.Danger, size = CtButtonSize.Wide)
             }
             MediaViewer(mediaItems, viewing, onDismiss = { viewing = null }, onDelete = { deleting = it })
             // After the viewer so it shows on top of it. No Undo here either, so it asks first.
             val d = deleting
             CtConfirmDialog(
-                d != null, "Delete this ${if (d?.link != null) "YouTube link" else d?.label?.lowercase()}?", "It's gone for everyone on the trip.", "Delete",
+                d != null,
+                stringResource(
+                    when (media.firstOrNull { it.id == d?.id }?.type) {
+                        BetaType.Youtube -> Res.string.delete_youtube_q
+                        BetaType.Video -> Res.string.delete_video_q
+                        BetaType.Topo -> Res.string.delete_topo_q
+                        else -> Res.string.delete_photo_q
+                    },
+                ),
+                stringResource(Res.string.gone_for_everyone_media), stringResource(Res.string.delete),
                 onConfirm = {
                     if (d != null) vm.deleteBeta(d.id)
                     if (media.size <= 1) viewing = null
@@ -289,9 +315,9 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
             ) {
                 Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = SizeTokens.edge)) {
                     TopBar(
-                        leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
+                        leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
                         center = { SyncStatusPill(LocalSyncStatus.current) },
-                        trailing = { CtIconButton(LucideIcon.EllipsisVertical, "More", { sheet = Sheet.More }) },
+                        trailing = { CtIconButton(LucideIcon.EllipsisVertical, stringResource(Res.string.more), { sheet = Sheet.More }) },
                     )
                     // The compact banner (~222): no photo here, the beta strip below is the main content.
                     Spacer(Modifier.height(40.dp))
@@ -302,7 +328,7 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
                             // ponytail: a Directions button joins this line once objectives can hold a location pin.
                             if (o.sector != null) Row(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 CtIcon(LucideIcon.Crag, null, size = 16.dp, tint = CragpackTheme.colors.ink2)
-                                CtText(o.sector.name, color = CragpackTheme.colors.ink2, maxLines = 1)
+                                CtText(o.sector.name, color = CragpackTheme.colors.ink2)
                             }
                         }
                     }
@@ -310,7 +336,7 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
             }
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             // The count says how much of the strip is off screen.
-            SectionHeader("Beta", Modifier.padding(horizontal = SizeTokens.edge), count = media.size.takeIf { it > 0 })
+            SectionHeader(stringResource(Res.string.beta_title), Modifier.padding(horizontal = SizeTokens.edge), count = media.size.takeIf { it > 0 })
             LazyRow(contentPadding = PaddingValues(horizontal = SizeTokens.edge), horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
                 item { AddBetaThumb({ sheet = Sheet.AddBeta }) }
                 items(media, key = { it.id }) { b ->
@@ -318,7 +344,7 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
                     if (i >= 0) {
                         val item = mediaItems[i]
                         BetaThumb(
-                            if (b.file == BetaFile.Queued && waitsForWifi) "Needs Wi-Fi" else item.label,
+                            if (b.file == BetaFile.Queued && waitsForWifi) stringResource(Res.string.needs_wifi) else item.label,
                             onClick = { viewing = i },
                             imagePath = item.image,
                             icon = if (b.type == BetaType.Video || b.type == BetaType.Youtube) LucideIcon.Play else null,
@@ -326,43 +352,43 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
                         )
                     } else {
                         val (label, icon) = when (b.file) {
-                            BetaFile.OnServer -> "Tap to download" to LucideIcon.Download
-                            BetaFile.Wanted -> if (waitsForWifi) "Needs Wi-Fi" to LucideIcon.Wifi else "Downloading…" to LucideIcon.RefreshCw // ↓ is only the Download action (rule 4)
-                            BetaFile.Removed -> "Removed from the server" to LucideIcon.CloudOff
-                            else -> "Uploading…" to LucideIcon.RefreshCw
+                            BetaFile.OnServer -> stringResource(Res.string.tap_to_download) to LucideIcon.Download
+                            BetaFile.Wanted -> if (waitsForWifi) stringResource(Res.string.needs_wifi) to LucideIcon.Wifi else stringResource(Res.string.downloading) to LucideIcon.RefreshCw // ↓ is only the Download action (rule 4)
+                            BetaFile.Removed -> stringResource(Res.string.removed_from_server) to LucideIcon.CloudOff
+                            else -> stringResource(Res.string.uploading) to LucideIcon.RefreshCw
                         }
                         BetaThumb(label, onClick = if (b.file == BetaFile.OnServer) ({ b.mediaId?.let(vm::download) }) else null, icon = icon)
                     }
                 }
-                vm.compressing?.let { p -> item { BetaThumb("Compressing ${(p * 100).toInt()}%", onClick = null, icon = LucideIcon.Video) } }
+                vm.compressing?.let { p -> item { BetaThumb(stringResource(Res.string.compressing, (p * 100).toInt()), onClick = null, icon = LucideIcon.Video) } }
             }
-            vm.refused?.let { NoticeRow(it, Modifier.padding(horizontal = SizeTokens.edge), actionLabel = "OK", onAction = { vm.refused = null }) }
+            vm.refused?.let { NoticeRow(it, Modifier.padding(horizontal = SizeTokens.edge), actionLabel = stringResource(Res.string.ok), onAction = { vm.refused = null }) }
             val failed = media.count { it.file == BetaFile.Failed }
             if (failed > 0) NoticeRow(
-                if (failed == 1) "1 upload failed" else "$failed uploads failed",
+                pluralStringResource(Res.plurals.uploads_failed, failed, failed),
                 Modifier.padding(horizontal = SizeTokens.edge),
-                actionLabel = "Retry",
+                actionLabel = stringResource(Res.string.retry),
                 onAction = vm::retryUploads,
             )
             }
             val notes = detail.beta.filter { it.type == BetaType.Note }
             if (notes.isNotEmpty()) Column(Modifier.padding(horizontal = SizeTokens.edge), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SectionHeader("Notes", Modifier.padding(bottom = 4.dp))
+                SectionHeader(stringResource(Res.string.notes_title), Modifier.padding(bottom = 4.dp))
                 notes.forEach { n ->
                     val edit = if (n.author.id == vm.myId) ({ editingNote = n.id; note = n.text.orEmpty(); sheet = Sheet.Note }) else null
                     NoteRow(n.author.name, n.author.colorIndex, n.text.orEmpty(), onClick = edit)
                 }
             }
             Column(Modifier.padding(horizontal = SizeTokens.edge)) {
-                SectionHeader("Crew")
-                LabelRow("Want") {
+                SectionHeader(stringResource(Res.string.crew_title))
+                LabelRow(stringResource(Res.string.label_want)) {
                     People(o.wanters.map { it.name to it.colorIndex }, Modifier.weight(1f))
-                    StarToggle(o.starred, { vm.setStarred(!o.starred) }, if (o.starred) "Don't want it" else "Want it")
+                    StarToggle(o.starred, { vm.setStarred(!o.starred) }, stringResource(if (o.starred) Res.string.dont_want_it else Res.string.want_it))
                 }
                 // Each climber's best: a flash beats a sent.
                 val senders = logs.filter { it.style.isSend }.groupBy { it.person.id }.values.map { l -> l.maxBy { it.style.ordinal } }
-                LabelRow("Sent") {
-                    People(senders.map { it.person.name to it.person.colorIndex }, Modifier.weight(1f), tick = senders.singleOrNull()?.style?.label)
+                LabelRow(stringResource(Res.string.label_sent)) {
+                    People(senders.map { it.person.name to it.person.colorIndex }, Modifier.weight(1f), tick = senders.singleOrNull()?.style?.label())
                 }
             }
             Spacer(Modifier.height(bottom.calculateBottomPadding()))
@@ -371,16 +397,17 @@ fun ObjectiveScreen(vm: ObjectiveViewModel, onBack: () -> Unit, onEdit: () -> Un
 }
 
 /** A beta item as the media viewer and the strip show it. [frame] is a video's first frame; [mine] makes it deletable. */
+@Composable
 private fun Beta.toMediaItem(frame: String?, mine: Boolean): MediaItem {
     val path = localPath?.let(MediaFiles::absolute)
     val by = author.name.ifBlank { null }
     return when (type) {
-        BetaType.Video -> MediaItem(id, durationSec?.let { "Video · ${it / 60}:${(it % 60).toString().padStart(2, '0')}" } ?: "Video", frame, video = path, author = by, authorColor = author.colorIndex, deletable = mine)
+        BetaType.Video -> MediaItem(id, durationSec?.let { stringResource(Res.string.beta_video_length, "${it / 60}:${(it % 60).toString().padStart(2, '0')}") } ?: stringResource(Res.string.beta_video), frame, video = path, author = by, authorColor = author.colorIndex, deletable = mine)
         BetaType.Youtube -> {
             val u = url.orEmpty()
-            MediaItem(id, "YouTube", youtubeThumbnail(u), link = if (u.startsWith("http")) u else "https://$u", author = by, authorColor = author.colorIndex, deletable = mine)
+            MediaItem(id, stringResource(Res.string.beta_youtube), youtubeThumbnail(u), link = if (u.startsWith("http")) u else "https://$u", author = by, authorColor = author.colorIndex, deletable = mine)
         }
-        else -> MediaItem(id, if (type == BetaType.Topo) "Topo" else "Photo", path, author = by, authorColor = author.colorIndex, deletable = mine)
+        else -> MediaItem(id, stringResource(if (type == BetaType.Topo) Res.string.beta_topo else Res.string.beta_photo), path, author = by, authorColor = author.colorIndex, deletable = mine)
     }
 }
 
@@ -388,7 +415,7 @@ private fun Beta.toMediaItem(frame: String?, mine: Boolean): MediaItem {
 @Composable
 private fun People(people: List<Pair<String, Int>>, modifier: Modifier, tick: String? = null) =
     Row(modifier, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (people.isEmpty()) CtText("Nobody yet", color = CragpackTheme.colors.ink2, maxLines = 1)
+        if (people.isEmpty()) CtText(stringResource(Res.string.nobody_yet), color = CragpackTheme.colors.ink2)
         else AvatarStack(people)
         if (tick != null) {
             CtIcon(LucideIcon.Check, null, size = 18.dp, tint = CragpackTheme.colors.accentInk)

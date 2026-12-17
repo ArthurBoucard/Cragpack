@@ -22,6 +22,7 @@ kotlin {
         namespace = "app.cragpack.shared"
         compileSdk = libs.versions.android.compileSdk.get().toInt()
         minSdk = libs.versions.android.minSdk.get().toInt()
+        androidResources { enable = true }
         withHostTest {}
     }
     listOf(iosArm64(), iosSimulatorArm64()).forEach {
@@ -34,6 +35,7 @@ kotlin {
     sourceSets {
         commonMain.dependencies {
             implementation(projects.designsystem)
+            implementation(libs.compose.resources)
             implementation(libs.kotlinx.coroutines.core)
             implementation(libs.sqldelight.coroutines)
             implementation(libs.navigation.compose)
@@ -66,6 +68,10 @@ kotlin {
             implementation(libs.sqldelight.jvm)
         }
     }
+}
+
+compose.resources {
+    packageOfResClass = "app.cragpack.generated.resources"
 }
 
 // design/data/grades.json -> GradeTable.kt: the grade table stays the single source (tech spec §6).

@@ -1,5 +1,8 @@
 package app.cragpack.designsystem.component
 
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.ui.unit.sp
 import app.cragpack.designsystem.tokens.RadiusTokens
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -57,11 +60,11 @@ fun BoxScope.DateRangeSheet(
     var to by remember(visible) { mutableStateOf(end) }
     var month by remember(visible) { mutableStateOf((start ?: today).firstOfMonth()) }
 
-    CtBottomSheet(visible, title = when { single -> "Date"; from == null || to != null -> "Trip dates"; else -> "Last day?" }, onDismiss = onDismiss) {
+    CtBottomSheet(visible, title = stringResource(when { single -> Res.string.date; from == null || to != null -> Res.string.trip_dates; else -> Res.string.last_day }), onDismiss = onDismiss) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            CtIconButton(LucideIcon.ChevronLeft, "Previous month", { month = month.minus(DatePeriod(months = 1)) }, size = CtIconButtonSize.Sm)
-            CtText(monthTitle(month), Modifier.weight(1f), style = CragpackTheme.type.title, textAlign = TextAlign.Center)
-            CtIconButton(LucideIcon.ChevronRight, "Next month", { month = month.plus(DatePeriod(months = 1)) }, size = CtIconButtonSize.Sm)
+            CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.previous_month), { month = month.minus(DatePeriod(months = 1)) }, size = CtIconButtonSize.Sm)
+            CtText(monthTitle(month, stringArrayResource(Res.array.months)), Modifier.weight(1f), style = CragpackTheme.type.title, textAlign = TextAlign.Center)
+            CtIconButton(LucideIcon.ChevronRight, stringResource(Res.string.next_month), { month = month.plus(DatePeriod(months = 1)) }, size = CtIconButtonSize.Sm)
         }
         MonthGrid(month, from, to, today) { d ->
             val s = from
@@ -75,7 +78,7 @@ fun BoxScope.DateRangeSheet(
         val s = from
         val e = to
         CtButton(
-            "Done",
+            stringResource(Res.string.done),
             onClick = { if (s != null && e != null) onDone(s, e) },
             style = CtButtonStyle.Accent,
             size = CtButtonSize.Wide,
@@ -90,9 +93,10 @@ private fun MonthGrid(month: LocalDate, from: LocalDate?, to: LocalDate?, today:
     val t = CragpackTheme.type
     val lead = month.dayOfWeek.isoDayNumber - 1 // Monday first
     val days = month.plus(DatePeriod(months = 1)).minus(DatePeriod(days = 1)).day
+    val months = stringArrayResource(Res.array.months)
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row {
-            listOf("M", "T", "W", "T", "F", "S", "S").forEach {
+            stringArrayResource(Res.array.weekday_initials).forEach {
                 CtText(it, Modifier.weight(1f), style = t.tab, color = c.ink2, textAlign = TextAlign.Center)
             }
         }
@@ -109,7 +113,7 @@ private fun MonthGrid(month: LocalDate, from: LocalDate?, to: LocalDate?, today:
                                 Modifier
                                     .size(44.dp)
                                     .aspectRatio(1f)
-                                    .semantics { selected = edge || inside; contentDescription = d.toString() }
+                                    .semantics { selected = edge || inside; contentDescription = "${d.day} ${months[d.month.ordinal]} ${d.year}" }
                                     .ctClickable(true, Role.Button, RoundedCornerShape(RadiusTokens.sm)) { onPick(d) }
                                     .clip(RoundedCornerShape(RadiusTokens.sm))
                                     .background(if (edge) c.solid else if (inside) c.surface2 else androidx.compose.ui.graphics.Color.Transparent),
@@ -132,5 +136,4 @@ private fun MonthGrid(month: LocalDate, from: LocalDate?, to: LocalDate?, today:
 
 private fun LocalDate.firstOfMonth() = LocalDate(year, month, 1)
 
-// ponytail: English month names; move to string resources with French.
-private fun monthTitle(d: LocalDate) = d.month.name.lowercase().replaceFirstChar { it.uppercase() } + " " + d.year
+private fun monthTitle(d: LocalDate, months: List<String>) = months[d.month.ordinal] + " " + d.year

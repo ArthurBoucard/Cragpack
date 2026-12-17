@@ -1,5 +1,9 @@
 package app.cragpack.feature.wishlist
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import app.cragpack.feature.label
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -58,7 +62,16 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 /** One way to narrow the wishlist. Only one filter at a time; tapping the chip again picks another or clears it. */
-enum class WishlistFilter(val label: String) { Sector("Sector"), Grade("Grade"), Who("Who") }
+enum class WishlistFilter { Sector, Grade, Who }
+
+@Composable
+private fun WishlistFilter.label() = stringResource(
+    when (this) {
+        WishlistFilter.Sector -> Res.string.filter_sector
+        WishlistFilter.Grade -> Res.string.filter_grade
+        WishlistFilter.Who -> Res.string.filter_who
+    },
+)
 
 data class FilterOption(val key: String, val label: String)
 
@@ -88,9 +101,10 @@ class WishlistViewModel(private val graph: AppGraph, tripId: String) : ViewModel
     fun setStarred(id: String, on: Boolean) = viewModelScope.launch(Dispatchers.IO) { graph.objectives.setStarred(id, on) }
 }
 
+@Composable
 internal fun options(ui: WishlistUi, filter: WishlistFilter, display: GradeDisplay): List<FilterOption> = when (filter) {
-    WishlistFilter.Sector -> ui.sectors + if (ui.all.any { it.sector == null }) listOf(FilterOption(NO_SECTOR, NO_SECTOR)) else emptyList()
-    WishlistFilter.Who -> ui.crew.map { FilterOption(it.id, it.label) }
+    WishlistFilter.Sector -> ui.sectors + if (ui.all.any { it.sector == null }) listOf(FilterOption(NO_SECTOR, stringResource(Res.string.no_sector))) else emptyList()
+    WishlistFilter.Who -> ui.crew.map { FilterOption(it.id, it.label()) }
     // One option per colour band and discipline, labelled with the grades actually on the list: "6A – 6C", "6a – 6b+".
     WishlistFilter.Grade -> ui.all.groupBy { it.grade.filterKey }.entries
         .sortedWith(compareBy({ it.value.first().grade.band }, { !it.value.first().grade.isBoulder }))
@@ -106,7 +120,7 @@ internal fun Objective.matches(filter: WishlistFilter, key: String): Boolean = w
     WishlistFilter.Who -> wanters.any { it.id == key }
 }
 
-private const val NO_SECTOR = "No sector"
+private const val NO_SECTOR = "none" // the key of the No sector option
 
 /** Boulders and routes of one band are separate grade options: a 6A boulder and a 6a route aren't the same grade. */
 private val Grade.filterKey get() = "${if (isBoulder) "b" else "r"}$band"
@@ -123,23 +137,23 @@ fun WishlistTab(vm: WishlistViewModel, bottom: PaddingValues, onBack: () -> Unit
     ) {
         item {
             TopBar(
-                leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
+                leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
                 center = { SyncStatusPill(LocalSyncStatus.current) },
-                trailing = { CtIconButton(LucideIcon.Plus, "Add project", onAdd, style = CtIconButtonStyle.Accent) },
+                trailing = { CtIconButton(LucideIcon.Plus, stringResource(Res.string.add_project), onAdd, style = CtIconButtonStyle.Accent) },
             )
         }
-        item { CtText("Projects", Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
+        item { CtText(stringResource(Res.string.projects_title), Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
         val state = state ?: return@LazyColumn
         if (state.all.isNotEmpty()) item {
             val sectors = state.all.mapNotNull { it.sector?.id }.distinct().size
-            val line = "${state.all.size} ${if (state.all.size == 1) "objective" else "objectives"}" +
-                if (sectors > 0) " in $sectors ${if (sectors == 1) "sector" else "sectors"}" else ""
+            val line = pluralStringResource(Res.plurals.objectives_count, state.all.size, state.all.size) +
+                if (sectors > 0) " " + pluralStringResource(Res.plurals.in_sectors, sectors, sectors) else ""
             CtText(line, Modifier.padding(top = 6.dp, start = 4.dp), color = CragpackTheme.colors.ink2)
         }
         if (state.all.isEmpty()) {
             item {
-                EmptyState("No projects yet", Modifier.fillMaxWidth().padding(top = 18.dp).height(320.dp)) {
-                    CtButton("Add project", onAdd, icon = LucideIcon.Plus)
+                EmptyState(stringResource(Res.string.projects_none), Modifier.fillMaxWidth().padding(top = 18.dp).height(320.dp)) {
+                    CtButton(stringResource(Res.string.add_project), onAdd, icon = LucideIcon.Plus)
                 }
             }
             return@LazyColumn
@@ -148,22 +162,22 @@ fun WishlistTab(vm: WishlistViewModel, bottom: PaddingValues, onBack: () -> Unit
             Row(Modifier.padding(top = 16.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 WishlistFilter.entries.forEach { f ->
                     val chosen = if (filter == f) options(state, f, LocalGradeDisplay.current).firstOrNull { it.key == key }?.label else null
-                    CtChip(chosen ?: f.label, selected = chosen != null, onClick = { vm.picking = f })
+                    CtChip(chosen ?: f.label(), selected = chosen != null, onClick = { vm.picking = f })
                 }
             }
         }
         val shown = if (filter == null || key == null) state.all else state.all.filter { it.matches(filter, key) }
         if (shown.isEmpty()) {
             item {
-                EmptyState("Nothing matches", Modifier.fillMaxWidth().padding(top = 16.dp).height(240.dp)) {
-                    CtButton("Show all", { vm.pick(null, null) })
+                EmptyState(stringResource(Res.string.projects_no_match), Modifier.fillMaxWidth().padding(top = 16.dp).height(240.dp)) {
+                    CtButton(stringResource(Res.string.projects_show_all), { vm.pick(null, null) })
                 }
             }
         }
         // Grouped by sector, in the order sectors were created; objectives without one come last.
         val order = state.sectors.map { it.key }
         shown.groupBy { it.sector }.entries.sortedBy { (s, _) -> s?.let { order.indexOf(it.id) } ?: Int.MAX_VALUE }.forEach { (sector, list) ->
-            item(key = "h-${sector?.id}") { SectionHeader(sector?.name ?: NO_SECTOR, Modifier.padding(top = 22.dp), count = list.size) }
+            item(key = "h-${sector?.id}") { SectionHeader(sector?.name ?: stringResource(Res.string.no_sector), Modifier.padding(top = 22.dp), count = list.size) }
             items(list, key = { it.id }) { o -> ObjectiveRow(o, { onOpen(o.id) }, { vm.setStarred(o.id, !o.starred) }) }
         }
     }
@@ -184,7 +198,7 @@ private fun ObjectiveRow(o: Objective, onClick: () -> Unit, onStar: () -> Unit) 
         o.name,
         onClick = onClick,
         leading = { GradeChip(text, o.grade.band) },
-        trailing = { StarToggle(o.starred, onStar, if (o.starred) "Don't want ${o.name}" else "Want ${o.name}") },
+        trailing = { StarToggle(o.starred, onStar, stringResource(if (o.starred) Res.string.want_off else Res.string.want_on, o.name)) },
         meta = meta.takeIf { o.wanters.isNotEmpty() || o.sent || o.beta.isNotEmpty() },
     )
 }
@@ -193,7 +207,7 @@ private fun ObjectiveRow(o: Objective, onClick: () -> Unit, onStar: () -> Unit) 
 @Composable
 internal fun SentMark() = Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
     CtIcon(LucideIcon.Check, null, size = 18.dp, tint = CragpackTheme.colors.accentInk)
-    CtText("Sent", style = CragpackTheme.type.label, color = CragpackTheme.colors.accentInk)
+    CtText(stringResource(Res.string.sent_mark), style = CragpackTheme.type.label, color = CragpackTheme.colors.accentInk)
 }
 
 private val betaIcons = listOf(
@@ -210,9 +224,9 @@ fun BoxScope.WishlistFilterSheet(vm: WishlistViewModel) {
     val state by vm.state.collectAsStateWithLifecycle()
     val f = vm.picking
     val ui = state
-    CtBottomSheet(visible = f != null && ui != null, title = f?.label ?: "", onDismiss = { vm.picking = null }) {
+    CtBottomSheet(visible = f != null && ui != null, title = f?.label() ?: "", onDismiss = { vm.picking = null }) {
         if (f == null || ui == null) return@CtBottomSheet
-        CtRadioRow("All", selected = vm.filter != f, onClick = { vm.pick(null, null) })
+        CtRadioRow(stringResource(Res.string.filter_all), selected = vm.filter != f, onClick = { vm.pick(null, null) })
         options(ui, f, LocalGradeDisplay.current).forEach { o ->
             CtRadioRow(o.label, selected = vm.filter == f && vm.key == o.key, onClick = { vm.pick(f, o.key) })
         }

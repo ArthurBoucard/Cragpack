@@ -1,5 +1,6 @@
 package app.cragpack.data
 
+import app.cragpack.feature.gear.Coverage
 import app.cragpack.domain.gear.GearKind
 import app.cragpack.feature.gear.GearUi
 import app.cragpack.feature.gear.coverage
@@ -45,7 +46,7 @@ class GearRepositoryTest {
         assertEquals(3, items().single().claimed)
         assertEquals(0, items().single().missing)
         assertEquals(2, stats().gearCovered) // extra doesn't cover anything else
-        assertEquals("2/2 covered by 1 climber", coverage(items()))
+        assertEquals(Coverage(covered = 2, needed = 2, climbers = 1), coverage(items()))
     }
 
     @Test

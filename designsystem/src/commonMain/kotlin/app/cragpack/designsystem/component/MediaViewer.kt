@@ -1,5 +1,8 @@
 package app.cragpack.designsystem.component
 
+import androidx.compose.foundation.layout.heightIn
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.designsystem.generated.resources.*
 import app.cragpack.designsystem.tokens.RadiusTokens
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.background
@@ -73,8 +76,8 @@ fun BoxScope.MediaViewer(items: List<MediaItem>, start: Int?, onDismiss: () -> U
             val item = items[pager.currentPage.coerceIn(items.indices)]
             TopBar(
                 Modifier.padding(horizontal = SizeTokens.edge),
-                leading = { CtIconButton(LucideIcon.X, "Close", onDismiss) },
-                center = { SourcePill(if (item.link != null) "${item.label} · online only" else item.label, onlineOnly = item.link != null) },
+                leading = { CtIconButton(LucideIcon.X, stringResource(Res.string.close), onDismiss) },
+                center = { SourcePill(if (item.link != null) stringResource(Res.string.online_only, item.label) else item.label, onlineOnly = item.link != null) },
                 trailing = {
                     CtText(
                         "${pager.currentPage + 1}/${items.size}",
@@ -95,7 +98,7 @@ fun BoxScope.MediaViewer(items: List<MediaItem>, start: Int?, onDismiss: () -> U
             }
             if (item.deletable) {
                 CtIconButton(
-                    LucideIcon.Trash2, "Delete", { onDelete(item) },
+                    LucideIcon.Trash2, stringResource(Res.string.delete), { onDelete(item) },
                     Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(SizeTokens.edge),
                 )
             }
@@ -116,7 +119,7 @@ private fun MediaPage(item: MediaItem) {
             else -> {
                 PhotoSurface(Modifier.fillMaxSize(), RectangleShape, imagePath = item.image)
                 CtIconButton(
-                    LucideIcon.Play, if (item.link != null) "Play on YouTube" else "Play video",
+                    LucideIcon.Play, stringResource(if (item.link != null) Res.string.play_youtube else Res.string.play_video),
                     { if (item.link != null) uri.openUri(item.link) else playing = true },
                     style = CtIconButtonStyle.Accent, size = CtIconButtonSize.Xl,
                 )
@@ -130,12 +133,12 @@ private fun MediaPage(item: MediaItem) {
 private fun SourcePill(text: String, onlineOnly: Boolean) {
     val c = CragpackTheme.colors
     Row(
-        Modifier.height(36.dp).outline(c.ink, RoundedCornerShape(RadiusTokens.md)).padding(horizontal = 14.dp),
+        Modifier.heightIn(min = 36.dp).outline(c.ink, RoundedCornerShape(RadiusTokens.md)).padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         OfflineDot(if (onlineOnly) 0f else 1f)
-        CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1)
+        CtText(text, style = CragpackTheme.type.body.copy(fontSize = 14.sp, fontWeight = FontWeight.SemiBold), maxLines = 1, maxScale = ControlTextScale)
     }
 }
 

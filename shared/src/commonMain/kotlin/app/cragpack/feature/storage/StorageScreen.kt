@@ -1,5 +1,7 @@
 package app.cragpack.feature.storage
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -47,7 +49,8 @@ import kotlinx.coroutines.launch
 
 /** What Remove asks about: a whole trip ([day] null) or one of its days. */
 data class Removal(val trip: StoredTrip, val day: StoredDay?) {
-    val label: String get() = day?.let { it.date?.let(::formatDayShort) ?: "Not planned" } ?: trip.name
+    @Composable
+    fun label(): String = day?.let { it.date?.let(::formatDayShort) ?: stringResource(Res.string.not_planned) } ?: trip.name
 }
 
 class StorageViewModel(private val graph: AppGraph) : ViewModel() {
@@ -78,8 +81,8 @@ fun StorageScreen(vm: StorageViewModel, onBack: () -> Unit) {
         overlay = {
             val r = asking
             CtConfirmDialog(
-                r != null, "Remove ${r?.label.orEmpty()} from this phone?",
-                "The server no longer keeps these photos and videos: once removed here, they're gone for good.", "Remove",
+                r != null, stringResource(Res.string.remove_from_phone_q, r?.label().orEmpty()),
+                stringResource(Res.string.remove_gone_for_good), stringResource(Res.string.remove),
                 onConfirm = { r?.let(vm::remove); asking = null },
                 onDismiss = { asking = null },
             )
@@ -91,34 +94,34 @@ fun StorageScreen(vm: StorageViewModel, onBack: () -> Unit) {
         ) {
             item {
                 TopBar(
-                    leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
+                    leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
                     center = { SyncStatusPill(LocalSyncStatus.current) },
                 )
             }
-            item { CtText("Storage", Modifier.padding(top = 24.dp, bottom = 8.dp, start = 4.dp), style = CragpackTheme.type.h1) }
+            item { CtText(stringResource(Res.string.storage), Modifier.padding(top = 24.dp, bottom = 8.dp, start = 4.dp), style = CragpackTheme.type.h1) }
             val list = trips ?: return@LazyColumn
             if (list.isEmpty()) {
-                item { EmptyState("Nothing saved", Modifier.fillMaxWidth().height(240.dp), text = "Photos and videos of your trips show here once they're on this phone.") }
+                item { EmptyState(stringResource(Res.string.nothing_saved), Modifier.fillMaxWidth().height(240.dp), text = stringResource(Res.string.nothing_saved_text)) }
                 return@LazyColumn
             }
             item {
                 val (value, unit) = formatBytes(list.sumOf { it.bytes }).split(" ")
-                BigNumber(value, "$unit of beta on this phone", xl = true)
+                BigNumber(value, stringResource(Res.string.beta_on_phone, unit), xl = true)
             }
             list.forEach { trip ->
                 item(key = trip.tripId) { SectionHeader(trip.name, Modifier.padding(top = 18.dp), note = formatBytes(trip.bytes)) }
                 items(trip.days, key = { trip.tripId + "/" + it.dayId }) { day ->
                     val removable = day.files - day.unsent
                     ListRow(
-                        Removal(trip, day).label,
-                        meta = listOfNotNull(formatBytes(day.bytes), "${day.unsent} to upload".takeIf { day.unsent > 0 }).joinToString(" · "),
+                        Removal(trip, day).label(),
+                        meta = listOfNotNull(formatBytes(day.bytes), stringResource(Res.string.to_upload, day.unsent).takeIf { day.unsent > 0 }).joinToString(" · "),
                         trailing = {
-                            if (removable > 0) CtButton("Remove", { remove(Removal(trip, day)) }, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm)
+                            if (removable > 0) CtButton(stringResource(Res.string.remove), { remove(Removal(trip, day)) }, style = CtButtonStyle.Ghost, size = CtButtonSize.Sm)
                         },
                     )
                 }
                 if (trip.days.size > 1 && trip.days.any { it.files > it.unsent }) item(key = trip.tripId + "/all") {
-                    ActionRow("Remove the whole trip", LucideIcon.Trash2, { remove(Removal(trip, null)) })
+                    ActionRow(stringResource(Res.string.remove_whole_trip), LucideIcon.Trash2, { remove(Removal(trip, null)) })
                 }
             }
         }

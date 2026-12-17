@@ -46,7 +46,7 @@ Every screen is made only from these pieces.
 | raised | #222220 | #f7f6f2 | Sheets, dialogs, toasts, gear tags, lifted cards |
 | solid / onSolid | #ecebe6 / #161616 | #161616 / #ecebe6 | Selected chip, dock |
 | accent / onAccent | #ff7a1a / #161616 | same | Actions, ticks, now, progress |
-| accentInk | #ff8a33 | #a34400 | Accent used as text (contrast-safe) |
+| accentInk | #ff8a33 | #a34400 | Accent used as text, or as a small mark on the background (filled star, sent tick): plain accent on chalk is 2.2:1 |
 | danger / dangerInk / onDanger | #ff7a6b / #ff8f82 / #161616 | #b3261e / #b3261e / #fff | Destructive only |
 | banner | #232321 | #161616 | Contour banner, trip card without a photo |
 | peg / pegDot | #1c1c1a / ink 13% | #e0ded7 / ink 20% | Gear pegboard and its holes |
@@ -75,6 +75,7 @@ One family, Archivo, used at two widths, plus JetBrains Mono for numbers.
 - **Text (Archivo, normal width):** everything you read, in sentence case. Names, notes, meta.
 - **Mono (JetBrains Mono):** numbers only. Counts, times, sizes, dates, codes. Never words.
 - No serif, no handwriting font.
+- **Text size (dynamic type):** text follows the phone's text size, up to 2×. Text wraps and boxes grow (heights are minimums). Labels in fixed-size controls (dock, day tiles, chips, segmented, grade and status tags, the sync pill, buttons, the top-bar centre) stop at 1.3× (`ControlTextScale`) and stay on one line. Where one still doesn't fit (dock tabs, segmented options, beta thumbs) it shrinks to fit (`shrinkToFit`). The share image ignores it. Check at 200% on a 360-wide phone, in English and French.
 
 | Style | Font | Size / weight | Use |
 |---|---|---|---|
@@ -153,7 +154,7 @@ Add gear shows them as a 4-column `CtOption` grid above the name. Picking one fi
 | `CtOption` | big choice tile, radius md, icon over a caps `tab` label; `selected` = ink fill, `todo` = dashed (Add beta types, gear kinds) |
 | `GearTag` | 140 high, radius md, hook hole at the top; kind icon, mono claimed/needed, name, then Bring 1 or who brings it; `raised` when complete, dashed on `peg` while missing. Two per row on the pegboard |
 | `StatTile` | radius md, caps label on top, mono number at the bottom with a short line under it ("6 planned", "Crash pads missing") |
-| `PhotoSurface` | radius lg, always dark, scrim at the bottom; contour banner when there's no photo |
+| `PhotoSurface` | radius lg, always dark, scrim: 55% at the top (top bar), clear from 30 to 45%, 70% where the title starts, 90% at the bottom; contour banner when there's no photo |
 | `BetaThumb` | 108×128, radius md; `add` variant dashed; online-only dot |
 | `SegmentedProgress` | accent on a `surface2` track |
 | `DayTabs` | day tiles, radius sm: weekday (or Today), day number in mono, sector or Rest; share the width, scroll when they don't fit |

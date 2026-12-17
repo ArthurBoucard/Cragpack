@@ -1,5 +1,7 @@
 package app.cragpack.designsystem.component
 
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.designsystem.generated.resources.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -82,7 +84,7 @@ fun CtChip(
     ) {
         CompositionLocalProvider(LocalContentColor provides if (selected) c.onSolid else c.ink) {
             if (icon != null) CtIcon(icon, null, size = 20.dp)
-            if (text != null) CtText(text, style = CragpackTheme.type.section, maxLines = 1)
+            if (text != null) CtText(text, style = CragpackTheme.type.section, maxLines = 1, maxScale = ControlTextScale)
         }
     }
 }
@@ -105,13 +107,13 @@ fun CtSegmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, m
                     .background(if (on) c.solid else Color.Transparent),
                 contentAlignment = Alignment.Center,
             ) {
-                CtText(label, style = CragpackTheme.type.section, color = if (on) c.onSolid else c.ink, maxLines = 1)
+                CtText(label, Modifier.padding(horizontal = 4.dp), style = CragpackTheme.type.section, color = if (on) c.onSolid else c.ink, maxLines = 1, maxScale = ControlTextScale, shrinkToFit = true)
             }
         }
     }
 }
 
-/** The ★ "I want to try it": an outline star, filled orange when on. The shape changes too, so colour isn't the only signal. */
+/** The ★ "I want to try it": an outline star, filled orange (accentInk: a mark on the background) when on. The shape changes too, so colour isn't the only signal. */
 @Composable
 fun StarToggle(on: Boolean, onToggle: () -> Unit, contentDescription: String, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(RadiusTokens.md)
@@ -122,7 +124,7 @@ fun StarToggle(on: Boolean, onToggle: () -> Unit, contentDescription: String, mo
             .semantics { this.contentDescription = contentDescription; selected = on },
         contentAlignment = Alignment.Center,
     ) {
-        if (on) CtIcon(LucideIcon.StarFilled, null, tint = CragpackTheme.colors.accent) else CtIcon(LucideIcon.Star, null)
+        if (on) CtIcon(LucideIcon.StarFilled, null, tint = CragpackTheme.colors.accentInk) else CtIcon(LucideIcon.Star, null)
     }
 }
 
@@ -162,8 +164,8 @@ fun CtRadioRow(
         }
         if (meta != null) radio()
         Column(Modifier.weight(1f)) {
-            CtText(text, style = CragpackTheme.type.rowName, maxLines = 1)
-            meta?.let { CtText(it, Modifier.padding(top = 2.dp), style = CragpackTheme.type.label, color = c.ink2, maxLines = 1) }
+            CtText(text, style = CragpackTheme.type.rowName)
+            meta?.let { CtText(it, Modifier.padding(top = 2.dp), style = CragpackTheme.type.label, color = c.ink2) }
         }
         trailing?.invoke()
         if (meta == null) radio()
@@ -188,7 +190,7 @@ fun CtOption(
     val fg = if (selected) c.onSolid else c.ink
     Column(
         modifier
-            .height(84.dp)
+            .heightIn(min = 84.dp)
             .ctClickable(true, Role.Button, shape, onClick)
             .semantics { this.selected = selected }
             .then(if (selected) Modifier.clip(shape).background(c.solid) else Modifier.outline(c.ink, RadiusTokens.md, todo))
@@ -197,7 +199,7 @@ fun CtOption(
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CtIcon(icon, null, tint = fg)
-        CtText(label, Modifier.padding(top = 6.dp), style = CragpackTheme.type.tab.copy(letterSpacing = 0.em), color = fg, maxLines = 1)
+        CtText(label, Modifier.padding(top = 6.dp), style = CragpackTheme.type.tab.copy(letterSpacing = 0.em), color = fg, maxLines = 1, maxScale = ControlTextScale, shrinkToFit = true)
     }
 }
 
@@ -214,7 +216,7 @@ fun CtSwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit, mo
             .ruleBelow(c.line),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CtText(label, Modifier.weight(1f), style = CragpackTheme.type.rowName, maxLines = 1)
+        CtText(label, Modifier.weight(1f).padding(vertical = 12.dp), style = CragpackTheme.type.rowName)
         val track = RoundedCornerShape(8.dp)
         Box(
             Modifier
@@ -248,11 +250,11 @@ fun CtStepperRow(label: String, value: Int, onStep: (Int) -> Unit, modifier: Mod
         modifier.fillMaxWidth().heightIn(min = SizeTokens.rowSlim).ruleBelow(c.line),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CtText(label, Modifier.weight(1f), style = CragpackTheme.type.rowName, maxLines = 1)
+        CtText(label, Modifier.weight(1f).padding(vertical = 12.dp), style = CragpackTheme.type.rowName)
         Row(Modifier.height(48.dp).clip(shape).outline(c.ink, shape), verticalAlignment = Alignment.CenterVertically) {
-            StepButton(LucideIcon.Minus, "Less $label", value > range.first) { onStep(-1) }
-            CtText("$value", Modifier.widthIn(min = 32.dp), style = CragpackTheme.type.mono.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), textAlign = TextAlign.Center)
-            StepButton(LucideIcon.Plus, "More $label", value < range.last) { onStep(+1) }
+            StepButton(LucideIcon.Minus, stringResource(Res.string.step_less, label), value > range.first) { onStep(-1) }
+            CtText("$value", Modifier.widthIn(min = 32.dp), style = CragpackTheme.type.mono.copy(fontSize = 18.sp, fontWeight = FontWeight.Bold), textAlign = TextAlign.Center, maxLines = 1, maxScale = ControlTextScale)
+            StepButton(LucideIcon.Plus, stringResource(Res.string.step_more, label), value < range.last) { onStep(+1) }
         }
     }
 }
@@ -306,11 +308,11 @@ fun DayTabs(days: List<DayTab>, selected: Int, onSelect: (Int) -> Unit, modifier
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                         if (d.today) Box(Modifier.size(6.dp).clip(CircleShape).background(c.accent))
-                        CtText(if (d.today) "Today" else d.weekday, style = t.tab, color = fg, maxLines = 1)
+                        CtText(if (d.today) stringResource(Res.string.today) else d.weekday, style = t.tab, color = fg, maxLines = 1, maxScale = ControlTextScale)
                     }
-                    CtText(d.day, style = t.mono.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold), color = fg, maxLines = 1)
+                    CtText(d.day, style = t.mono.copy(fontSize = 20.sp, lineHeight = 24.sp, fontWeight = FontWeight.Bold), color = fg, maxLines = 1, maxScale = ControlTextScale)
                     // Once any day has a place, every tile keeps the line so the numbers line up.
-                    if (anyPlace) CtText(d.place.orEmpty(), style = t.label, color = if (on) c.onSolid else c.ink2, maxLines = 1)
+                    if (anyPlace) CtText(d.place.orEmpty(), style = t.label, color = if (on) c.onSolid else c.ink2, maxLines = 1, maxScale = ControlTextScale)
                 }
             }
         }
@@ -320,13 +322,14 @@ fun DayTabs(days: List<DayTab>, selected: Int, onSelect: (Int) -> Unit, modifier
 /** `.pick` — an unplanned objective in the floating tray: grade tag, name and a +. Tapping it adds it to the day. */
 @Composable
 fun TrayPick(name: String, grade: String, band: Int, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val addLabel = stringResource(Res.string.add_named, name)
     val c = CragpackTheme.colors
     val shape = RoundedCornerShape(RadiusTokens.sm)
     Row(
         modifier
             .height(SizeTokens.tap)
             .ctClickable(true, Role.Button, shape, onClick)
-            .semantics { contentDescription = "Add $name" }
+            .semantics { contentDescription = addLabel }
             .clip(shape)
             .border(1.dp, c.line, shape)
             .padding(start = 6.dp, end = 4.dp),
@@ -334,7 +337,7 @@ fun TrayPick(name: String, grade: String, band: Int, onClick: () -> Unit, modifi
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         GradeChip(grade, band, size = GradeChipSize.Xs)
-        CtText(name, style = semibold, maxLines = 1)
+        CtText(name, style = semibold, maxLines = 1, maxScale = ControlTextScale)
         Box(Modifier.size(SizeTokens.tapSm), contentAlignment = Alignment.Center) {
             CtIcon(LucideIcon.Plus, null, size = 20.dp)
         }

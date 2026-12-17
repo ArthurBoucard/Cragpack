@@ -1,5 +1,7 @@
 package app.cragpack.feature.newtrip
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -91,7 +93,7 @@ fun NewTripScreen(vm: NewTripViewModel, onClose: () -> Unit, onCreated: (String)
     val coverPicker = rememberFilePickerLauncher(FileKitType.Image) { file -> if (file != null) vm.pickCover(file) }
     CtScreen(
         dock = {
-            CtaDock("Create trip", LucideIcon.Check, enabled = form.canCreate, onClick = {
+            CtaDock(stringResource(Res.string.create_trip), LucideIcon.Check, enabled = form.canCreate, onClick = {
                 scope.launch { onCreated(vm.create()) }
             })
         },
@@ -111,16 +113,16 @@ fun NewTripScreen(vm: NewTripViewModel, onClose: () -> Unit, onCreated: (String)
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TopBar(
-                leading = { CtIconButton(LucideIcon.X, "Close", onClose) },
-                center = { CtText("New trip", style = CragpackTheme.type.title) },
+                leading = { CtIconButton(LucideIcon.X, stringResource(Res.string.close), onClose) },
+                center = { CtText(stringResource(Res.string.trips_new), style = CragpackTheme.type.title) },
             )
             CoverCard(form.cover?.localPath?.let(MediaFiles::absolute)) { coverPicker.launch() }
             val words = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Next)
-            CtTextField(form.name, { vm.form = form.copy(name = it) }, "Name", placeholder = "e.g. Font Easter", keyboardOptions = words)
-            CtTextField(form.crag, { vm.form = form.copy(crag = it) }, "Crag", placeholder = "e.g. Fontainebleau", keyboardOptions = words)
+            CtTextField(form.name, { vm.form = form.copy(name = it) }, stringResource(Res.string.field_name), placeholder = stringResource(Res.string.trip_name_hint), keyboardOptions = words)
+            CtTextField(form.crag, { vm.form = form.copy(crag = it) }, stringResource(Res.string.field_crag), placeholder = stringResource(Res.string.trip_crag_hint), keyboardOptions = words)
             Row(horizontalArrangement = Arrangement.spacedBy(SizeTokens.gap)) {
-                CtFieldButton("Start", form.start?.let(::formatDayShort), "Pick dates", { datesOpen = true }, Modifier.weight(1f))
-                CtFieldButton("End", form.end?.let(::formatDayShort), "–", { datesOpen = true }, Modifier.weight(1f))
+                CtFieldButton(stringResource(Res.string.field_start), form.start?.let(::formatDayShort), stringResource(Res.string.pick_dates), { datesOpen = true }, Modifier.weight(1f))
+                CtFieldButton(stringResource(Res.string.field_end), form.end?.let(::formatDayShort), "–", { datesOpen = true }, Modifier.weight(1f))
             }
             Spacer(Modifier.height(bottom.calculateBottomPadding()))
         }
@@ -132,7 +134,7 @@ fun NewTripScreen(vm: NewTripViewModel, onClose: () -> Unit, onCreated: (String)
 private fun CoverCard(imagePath: String?, onPick: () -> Unit) {
     val modifier = Modifier.fillMaxWidth().height(200.dp)
     val button: @Composable BoxScope.() -> Unit = {
-        CtButton(if (imagePath == null) "Cover" else "Change", onPick, Modifier.align(Alignment.Center), icon = LucideIcon.Image)
+        CtButton(stringResource(if (imagePath == null) Res.string.cover else Res.string.change), onPick, Modifier.align(Alignment.Center), icon = LucideIcon.Image)
     }
     if (imagePath == null) CtCard(modifier, todo = true, radius = RadiusTokens.lg, content = button)
     else PhotoSurface(modifier, imagePath = imagePath, content = button)

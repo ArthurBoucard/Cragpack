@@ -1,5 +1,7 @@
 package app.cragpack.feature.plan
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -83,7 +85,7 @@ fun EditDayScreen(vm: EditDayViewModel, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     val form = vm.form
     CtScreen(
-        dock = { CtaDock("Save", LucideIcon.Check, onClick = { scope.launch { vm.save(); onClose() } }) },
+        dock = { CtaDock(stringResource(Res.string.save), LucideIcon.Check, onClick = { scope.launch { vm.save(); onClose() } }) },
         overlay = { NewSectorSheet(newSector, { vm.addSector(it); newSector = false }, { newSector = false }) },
     ) { bottom ->
         Column(
@@ -91,16 +93,16 @@ fun EditDayScreen(vm: EditDayViewModel, onClose: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             TopBar(
-                leading = { CtIconButton(LucideIcon.X, "Close", onClose) },
+                leading = { CtIconButton(LucideIcon.X, stringResource(Res.string.close), onClose) },
                 center = { CtText(vm.title, style = CragpackTheme.type.title) },
             )
-            CtFieldLabel("Sector")
+            CtFieldLabel(stringResource(Res.string.field_sector))
             SectorChips(sectors, form.sectorId, vm::selectSector) { newSector = true }
             if (form.sectorId != null) {
-                CtTextField(form.approach, { vm.form = form.copy(approach = it) }, "Approach · conditions", placeholder = "e.g. 5 min approach · dry from 11:00")
+                CtTextField(form.approach, { vm.form = form.copy(approach = it) }, stringResource(Res.string.day_approach), placeholder = stringResource(Res.string.day_approach_hint))
             }
-            CtSwitchRow("Rest day", form.isRest, { vm.form = form.copy(isRest = it) })
-            CtTextField(form.notes, { vm.form = form.copy(notes = it) }, "Notes", placeholder = "e.g. Warm up on the circuit first.", area = true)
+            CtSwitchRow(stringResource(Res.string.rest_day), form.isRest, { vm.form = form.copy(isRest = it) })
+            CtTextField(form.notes, { vm.form = form.copy(notes = it) }, stringResource(Res.string.field_notes), placeholder = stringResource(Res.string.day_notes_hint), area = true)
             Spacer(Modifier.height(bottom.calculateBottomPadding()))
         }
     }

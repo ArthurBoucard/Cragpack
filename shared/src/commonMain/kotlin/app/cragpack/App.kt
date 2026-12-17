@@ -5,10 +5,12 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
+import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -21,6 +23,9 @@ import app.cragpack.designsystem.theme.ThemeMode
 import app.cragpack.domain.settings.Theme
 import app.cragpack.feature.LocalGradeDisplay
 import app.cragpack.feature.LocalSyncStatus
+import app.cragpack.feature.ProvideAppLocale
+import app.cragpack.feature.ProvideFormatNames
+import app.cragpack.feature.ProvideTextEnvironment
 import app.cragpack.feature.toStatus
 import app.cragpack.feature.account.AccountScreen
 import app.cragpack.feature.account.LocalAccount
@@ -92,18 +97,26 @@ fun App(graph: AppGraph) {
         Theme.Sunlight -> ThemeMode.Sunlight
     }
     val sync by remember { graph.sync.observe() }.collectAsState(SyncState(signedIn = false, pending = 0))
-    CragpackTheme(mode) {
-        CompositionLocalProvider(
-            LocalGradeDisplay provides settings.gradeDisplay,
-            LocalSyncStatus provides sync.toStatus(),
-            LocalAccount provides graph.account,
-        ) { AppNav(graph) }
+    val language = settings.language.tag
+    // Outside key(): a new language redraws every screen but keeps the back stack (Settings stays open).
+    val nav = rememberNavController()
+    key(language) {
+        ProvideAppLocale(language) {
+            ProvideFormatNames()
+            ProvideTextEnvironment()
+            CragpackTheme(mode) {
+                CompositionLocalProvider(
+                    LocalGradeDisplay provides settings.gradeDisplay,
+                    LocalSyncStatus provides sync.toStatus(),
+                    LocalAccount provides graph.account,
+                ) { AppNav(graph, nav) }
+            }
+        }
     }
 }
 
 @Composable
-private fun AppNav(graph: AppGraph) {
-    val nav = rememberNavController()
+private fun AppNav(graph: AppGraph, nav: NavHostController) {
     // An invite link the app was opened with: show Join on top of whatever is open.
     val opened by graph.openedInvite.collectAsState()
     LaunchedEffect(opened) {

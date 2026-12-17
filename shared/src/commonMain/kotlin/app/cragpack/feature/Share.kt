@@ -11,6 +11,10 @@ expect fun rememberShareText(): (text: String) -> Unit
 @Composable
 expect fun rememberShareImage(): suspend (png: ByteArray) -> Unit
 
+/** Opens the phone's share menu with a file called [name] (the data export). */
+@Composable
+expect fun rememberShareFile(): suspend (name: String, mime: String, bytes: ByteArray) -> Unit
+
 enum class SavedImage { Saved, Shared, Denied }
 
 /**

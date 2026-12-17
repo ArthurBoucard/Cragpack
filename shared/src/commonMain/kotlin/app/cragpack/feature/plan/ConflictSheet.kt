@@ -1,5 +1,8 @@
 package app.cragpack.feature.plan
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import app.cragpack.feature.label
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -57,17 +60,17 @@ fun BoxScope.ConflictSheet(vm: ConflictViewModel) {
     var keepMine by remember(conflict?.objectiveId) { mutableStateOf(true) }
     CtBottomSheet(
         conflict != null,
-        conflict?.let { "${it.name} moved twice" }.orEmpty(),
+        conflict?.let { stringResource(Res.string.conflict_title, it.name) }.orEmpty(),
         onDismiss = { conflict?.let { later = later + it.objectiveId } },
         titleLeading = conflict?.let { c -> { GradeChip(c.grade.text(), c.grade.band, size = GradeChipSize.Sm) } },
     ) {
         val c = conflict ?: return@CtBottomSheet
         val mine = c.mine.copy(by = me)
-        MoveRow(mine, "You", selected = keepMine) { keepMine = true }
-        MoveRow(c.theirs, c.theirs.by?.label ?: "Someone", selected = !keepMine) { keepMine = false }
+        MoveRow(mine, stringResource(Res.string.you), selected = keepMine) { keepMine = true }
+        MoveRow(c.theirs, c.theirs.by?.label() ?: stringResource(Res.string.someone), selected = !keepMine) { keepMine = false }
         val chosen = if (keepMine) mine else c.theirs
         CtButton(
-            chosen.date?.let { "Keep ${formatWeekday(it)}" } ?: "Keep it unplanned",
+            chosen.date?.let { stringResource(Res.string.conflict_keep_day, formatWeekday(it)) } ?: stringResource(Res.string.conflict_keep_unplanned),
             { if (keepMine) vm.keepMine(c.objectiveId) else vm.acceptTheirs(c.objectiveId) },
             style = CtButtonStyle.Accent, size = CtButtonSize.Wide, icon = LucideIcon.Check,
         )
@@ -84,4 +87,5 @@ private fun MoveRow(move: Move, who: String, selected: Boolean, onClick: () -> U
     )
 }
 
-private fun place(move: Move) = move.date?.let(::formatWeekday) ?: "Not planned"
+@Composable
+private fun place(move: Move) = move.date?.let(::formatWeekday) ?: stringResource(Res.string.not_planned)

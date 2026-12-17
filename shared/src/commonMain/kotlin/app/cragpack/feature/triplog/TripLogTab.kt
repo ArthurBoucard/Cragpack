@@ -1,5 +1,9 @@
 package app.cragpack.feature.triplog
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
+import org.jetbrains.compose.resources.pluralStringResource
+import app.cragpack.feature.label
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -50,20 +54,18 @@ class TripLogViewModel(private val graph: AppGraph, tripId: String) : ViewModel(
     val entries = graph.logs.observeTripLog(tripId).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 }
 
-private val filters = listOf("Everyone", "Me", "Sends")
 
 /** One row: everyone who logged one objective on one day. */
 internal data class LogRow(val objectiveId: String?, val entries: List<TripLogEntry>) {
     val first get() = entries.first()
 
     /** "Flash · Sent" with a tick, or "3 attempts". */
-    val summary: Pair<String, Boolean>
-        get() {
-            val sends = entries.map { it.style }.filter { it.isSend }.distinct().sortedByDescending { it.ordinal }
-            if (sends.isNotEmpty()) return sends.joinToString(" · ") { it.label } to true
-            val n = entries.size
-            return (if (n == 1) "1 attempt" else "$n attempts") to false
-        }
+    @Composable
+    fun summary(): Pair<String, Boolean> {
+        val sends = entries.map { it.style }.filter { it.isSend }.distinct().sortedByDescending { it.ordinal }
+        if (sends.isNotEmpty()) return sends.map { it.label() }.joinToString(" · ") to true
+        return pluralStringResource(Res.plurals.attempts_count, entries.size, entries.size) to false
+    }
 }
 
 /** Day + sector groups, newest day first, then rows per objective in log order. */
@@ -86,19 +88,19 @@ fun TripLogTab(vm: TripLogViewModel, bottom: PaddingValues, onBack: () -> Unit, 
     ) {
         item {
             TopBar(
-                leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
+                leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
                 center = { SyncStatusPill(LocalSyncStatus.current) },
             )
         }
-        item { CtText("Log", Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
+        item { CtText(stringResource(Res.string.log_title), Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp), style = CragpackTheme.type.h1) }
         val list = all ?: return@LazyColumn
         if (list.isEmpty()) {
-            item { EmptyState("Nothing logged yet", Modifier.fillMaxWidth().padding(top = 8.dp).height(240.dp)) }
+            item { EmptyState(stringResource(Res.string.log_none), Modifier.fillMaxWidth().padding(top = 8.dp).height(240.dp)) }
             return@LazyColumn
         }
         item {
             Row(Modifier.padding(top = 6.dp, bottom = 4.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                filters.forEachIndexed { i, f -> CtChip(f, selected = i == filter, onClick = { filter = i }) }
+                listOf(Res.string.log_filter_everyone, Res.string.log_filter_me, Res.string.log_filter_sends).map { stringResource(it) }.forEachIndexed { i, f -> CtChip(f, selected = i == filter, onClick = { filter = i }) }
             }
         }
         val shown = when (filter) {
@@ -117,7 +119,7 @@ fun TripLogTab(vm: TripLogViewModel, bottom: PaddingValues, onBack: () -> Unit, 
 
 @Composable
 private fun LogListRow(row: LogRow, onOpen: (String) -> Unit) {
-    val (text, sent) = row.summary
+    val (text, sent) = row.summary()
     val color = if (sent) CragpackTheme.colors.accentInk else CragpackTheme.colors.ink2
     val meta: @Composable RowScope.() -> Unit = {
         AvatarStack(row.entries.map { it.person }.distinctBy { it.id }.map { it.name to it.colorIndex }, size = AvatarSize.Sm)

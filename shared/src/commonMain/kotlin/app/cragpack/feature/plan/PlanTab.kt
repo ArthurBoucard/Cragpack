@@ -1,5 +1,7 @@
 package app.cragpack.feature.plan
 
+import app.cragpack.generated.resources.*
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -112,8 +114,9 @@ class PlanViewModel(private val graph: AppGraph, tripId: String) : ViewModel() {
     private fun write(block: () -> Unit) = viewModelScope.launch(Dispatchers.IO) { block() }
 }
 
+@Composable
 internal fun dayLabel(d: PlanDay) = formatWeekday(d.date) to when {
-    d.isRest -> "Rest"
+    d.isRest -> stringResource(Res.string.rest)
     d.sector != null -> d.sector.name
     else -> "–"
 }
@@ -133,15 +136,15 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
         Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
             Column(Modifier.padding(horizontal = SizeTokens.edge)) {
                 TopBar(
-                    leading = { CtIconButton(LucideIcon.ChevronLeft, "Back", onBack) },
+                    leading = { CtIconButton(LucideIcon.ChevronLeft, stringResource(Res.string.back), onBack) },
                     center = { SyncStatusPill(LocalSyncStatus.current) },
-                    trailing = { CtIconButton(LucideIcon.NotebookPen, "Edit day", { onEditDay(day.id) }) },
+                    trailing = { CtIconButton(LucideIcon.NotebookPen, stringResource(Res.string.edit_day), { onEditDay(day.id) }) },
                 )
-                CtText("Plan", Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp, bottom = 14.dp), style = CragpackTheme.type.h1)
+                CtText(stringResource(Res.string.plan_title), Modifier.padding(top = 24.dp, start = 4.dp, end = 4.dp, bottom = 14.dp), style = CragpackTheme.type.h1)
             }
             DayTabs(
                 state.days.map { d ->
-                    DayTab(weekdayName(d.date), "${d.date.day}", if (d.isRest) "Rest" else d.sector?.name, today = d.date == vm.today)
+                    DayTab(weekdayName(d.date), "${d.date.day}", if (d.isRest) stringResource(Res.string.rest) else d.sector?.name, today = d.date == vm.today)
                 },
                 state.days.indexOf(day),
                 { vm.selectedDay = state.days[it].id },
@@ -149,9 +152,9 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
             Column(Modifier.padding(start = SizeTokens.edge, end = SizeTokens.edge, top = 22.dp)) {
                 // The day's sector as the section; Edit day (top right) sets it. Rule 2: dashed = not done yet.
                 val sector = day.sector
-                val title = if (day.isRest) "Rest day" else sector?.name
+                val title = if (day.isRest) stringResource(Res.string.rest_day) else sector?.name
                 if (title == null) {
-                    EmptyState("No sector yet", Modifier.fillMaxWidth()) { CtButton("Edit day", { onEditDay(day.id) }, icon = LucideIcon.NotebookPen) }
+                    EmptyState(stringResource(Res.string.plan_no_sector), Modifier.fillMaxWidth()) { CtButton(stringResource(Res.string.edit_day), { onEditDay(day.id) }, icon = LucideIcon.NotebookPen) }
                 } else {
                     SectionHeader(title, count = items.size.takeIf { it > 0 })
                 }
@@ -160,7 +163,7 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
                 if (day.notes.isNotBlank()) CtText(day.notes, Modifier.padding(top = 10.dp))
                 if (items.isEmpty()) {
                     CtText(
-                        if (state.unplanned.isEmpty()) "Nothing planned. Add projects first." else "Nothing planned. Tap a project below to add it.",
+                        stringResource(if (state.unplanned.isEmpty()) Res.string.plan_empty_add_projects else Res.string.plan_empty_tap),
                         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 16.dp),
                         color = CragpackTheme.colors.ink2,
                         textAlign = TextAlign.Center,
@@ -197,7 +200,7 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
                                 leading = {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Box(Modifier.size(32.dp, SizeTokens.tapSm).draggableHandle(), contentAlignment = Alignment.CenterStart) {
-                                            CtIcon(LucideIcon.GripVertical, "Reorder ${o.name}", size = IconTokens.sizeSm, tint = CragpackTheme.colors.ink2)
+                                            CtIcon(LucideIcon.GripVertical, stringResource(Res.string.plan_reorder, o.name), size = IconTokens.sizeSm, tint = CragpackTheme.colors.ink2)
                                         }
                                         GradeChip(o.grade.text(), o.grade.band)
                                     }
@@ -215,7 +218,7 @@ fun PlanTab(vm: PlanViewModel, bottom: PaddingValues, onBack: () -> Unit, onEdit
             }
         }
         if (state.unplanned.isNotEmpty()) {
-            TrayPanel("Unplanned", state.unplanned.size, Modifier.align(Alignment.BottomStart).padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = bottomPad)
+            TrayPanel(stringResource(Res.string.plan_unplanned), state.unplanned.size, Modifier.align(Alignment.BottomStart).padding(start = SizeTokens.edge, end = SizeTokens.edge, bottom = bottomPad)
                 .onSizeChanged { trayHeight = with(density) { it.height.toDp() } }) {
                 items(state.unplanned, key = { it.id }) { o -> TrayPick(o.name, o.grade.text(), o.grade.band, { vm.add(o.id, day.id) }) }
             }
@@ -236,6 +239,6 @@ fun BoxScope.PlanMoveSheet(vm: PlanViewModel) {
             val (date, sector) = dayLabel(d)
             CtRadioRow("$date · $sector", selected = d.id == current, onClick = { vm.add(o.id, d.id); vm.moving = null })
         }
-        CtRadioRow("Not planned", selected = current == null, onClick = { vm.unplan(o.id); vm.moving = null })
+        CtRadioRow(stringResource(Res.string.not_planned), selected = current == null, onClick = { vm.unplan(o.id); vm.moving = null })
     }
 }

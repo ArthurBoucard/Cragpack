@@ -34,13 +34,19 @@ actual fun rememberShareText(): (text: String) -> Unit {
 
 @Composable
 actual fun rememberShareImage(): suspend (png: ByteArray) -> Unit {
+    val share = rememberShareFile()
+    return remember(share) { { png -> share("cragpack-recap.png", "image/png", png) } }
+}
+
+@Composable
+actual fun rememberShareFile(): suspend (name: String, mime: String, bytes: ByteArray) -> Unit {
     val context = LocalContext.current
     return remember(context) {
-        { png ->
-            val uri = withContext(Dispatchers.IO) { sharedImage(context, png) }
-            val send = Intent(Intent.ACTION_SEND).setType("image/png").putExtra(Intent.EXTRA_STREAM, uri)
+        { name, mime, bytes ->
+            val uri = withContext(Dispatchers.IO) { sharedFile(context, name, bytes) }
+            val send = Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, uri)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            // The chooser shows a preview of the image, and passes on the read grant, through the clip data.
+            // The chooser shows a preview (of an image), and passes on the read grant, through the clip data.
             context.startActivity(Intent.createChooser(send, null).apply { clipData = ClipData.newRawUri(null, uri) }.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION))
         }
     }
@@ -84,9 +90,9 @@ private fun saveToPictures(context: Context, png: ByteArray) {
     resolver.update(uri, ContentValues().apply { put(MediaStore.Images.Media.IS_PENDING, 0) }, null, null)
 }
 
-/** One file, overwritten by each share: the share menu only needs it until the other app has read it. */
-private fun sharedImage(context: Context, png: ByteArray): Uri {
-    val file = File(context.cacheDir, "share/cragpack-recap.png").apply { parentFile!!.mkdirs(); writeBytes(png) }
+/** One file per name, overwritten by each share: the share menu only needs it until the other app has read it. */
+private fun sharedFile(context: Context, name: String, bytes: ByteArray): Uri {
+    val file = File(context.cacheDir, "share/$name").apply { parentFile!!.mkdirs(); writeBytes(bytes) }
     return FileProvider.getUriForFile(context, "${context.packageName}.share", file)
 }
 
