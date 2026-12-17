@@ -65,6 +65,8 @@ Screens: 28
 
 ### Fill before release
 
+The whole path to both stores, accounts included, is [08-publishing.md](08-publishing.md).
+
 - Every `XXX` in `site/*.md` and `site/fr/*.md` (last-updated date, who is responsible, contact) and in `fastlane/store-forms.md`
 - When cragpack.app is secured, move the pages there and change `SITE` in `domain/invite/InviteLink.kt`, along with the invite links
 - GitHub → Settings → Pages → Source: *GitHub Actions* (`.github/workflows/pages.yml` publishes `site/`)

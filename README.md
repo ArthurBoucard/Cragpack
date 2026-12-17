@@ -29,7 +29,7 @@ designsystem/   tokens (generated), fonts, Lucide icons, Ct* components
 shared/         the app: domain, data, features, App() root
 supabase/       server tables, access rules and functions (SQL), and check.mjs that tests them
 design/         handoff reference: screens, tokens JSON, grades JSON, icon SVGs
-docs/           handoff spec: brief, decisions, screens, data model, tech spec, build plan
+docs/           handoff spec: brief, decisions, screens, data model, tech spec, build plan, publishing guide (08)
 site/           privacy policy and terms (en + fr/), published to GitHub Pages by .github/workflows/pages.yml
 fastlane/       store listing text and screenshots (fastlane layout), store-forms.md for the console answers
 tools/          lucide-to-vector.mjs (SVG icons -> Compose vectors + LucideIcon enum),
