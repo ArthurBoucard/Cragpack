@@ -280,4 +280,24 @@ await db.exec(`select recaps_purged(array['${recap}'])`)
 await db.exec(`reset role`)
 assert.deepEqual(await recapsDue(), [])
 
+// ── Purge (008): what was deleted 30 days ago is blanked; the tombstones stay, so phones still hear ──
+// Every deleted_at above is a few milliseconds into 1970, so all of it is due, except Font Easter, which went with
+// Léa's account just now (its trip row keeps its name; her climbs, undone at 3, are blanked).
+await assert.rejects(as(TOM, `select purge_deleted()`), /permission denied/)
+const purge = async () => {
+  await db.exec(`set role service_role`)
+  try { return Number((await db.query(`select purge_deleted() as n`)).rows[0].n) } finally { await db.exec('reset role') }
+}
+const one = async (sql) => (await db.query(sql)).rows[0]
+assert.ok(await purge() > 0)
+assert.deepEqual(await one(`select snapshot_name, snapshot_crag from log_entry where id = '${LOG}'`), { snapshot_name: '', snapshot_crag: '' })
+assert.equal((await one(`select count(*)::int as n from log_entry where deleted_at is null and snapshot_name = 'La Joker'`)).n, 1, "Tom's climb stays")
+assert.deepEqual(await one(`select name, crag from trip where id = '${TRIP2}'`), { name: '', crag: '' }, 'a trip deleted a month ago is blanked')
+assert.equal((await one(`select name from trip where id = '${TRIP}'`)).name, 'Font Easter!', 'one deleted today is not')
+const gone = (await pull(SAM, {})).objective.find(o => o.id === OBJ2)
+assert.equal(gone.name, '', "the trip's objectives are blanked")
+assert.notEqual(gone.deleted_at, null, 'and become tombstones, which phones pull')
+assert.equal(await purge(), 0, 'a second run changes nothing, so phones pull nothing new')
+await assert.rejects(as(TOM, `update log_entry set snapshot_name = 'x' where user_id = '${TOM}'`), /only be undone/, 'the guard is back on')
+
 console.log('supabase check: all good')

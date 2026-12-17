@@ -65,7 +65,6 @@ Screens: 28
 ### Fill before release
 
 - Every `XXX` in `site/*.md` and `site/fr/*.md` (last-updated date, who is responsible, contact) and in `fastlane/store-forms.md`
-- The policy says deleted data leaves the server within 30 days (an `XXX` comment marks it): the job that purges tombstones (`003_crew.sql`) has to exist by then
 - When cragpack.app is secured, move the pages there and change `SITE` in `domain/invite/InviteLink.kt`, along with the invite links
 - GitHub → Settings → Pages → Source: *GitHub Actions* (`.github/workflows/pages.yml` publishes `site/`)
 

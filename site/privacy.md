@@ -46,7 +46,7 @@ The app doesn't use your location in the background. A location pin is stored on
 
 - **Beta photos and videos** are deleted from the server a week after the trip ends. Phones that saved the trip offline keep their copies.
 - **Trips** stay until their creator deletes them. **Your logbook** stays until you delete your account.
-- **When you delete your account** (Settings → Delete account): your account, name, logbook, stars and gear claims are deleted. Your logbook, stars and gear claims also leave your crew's phones; their phones keep the name they last saw for you. Trips you shared stay with the rest of the crew; a trip only you were in is deleted. Deleted data is removed from the server within 30 days. <!-- XXX: true only once the purge job runs (docs/07, Fill before release) -->
+- **When you delete your account** (Settings → Delete account): your account, name, logbook, stars and gear claims are deleted. Your logbook, stars and gear claims also leave your crew's phones; their phones keep the name they last saw for you. Trips you shared stay with the rest of the crew; a trip only you were in is deleted. Within 30 days, deleted data is erased from the server: all that stays is an empty marker (no names, notes or places) that tells phones which were offline to remove their copy.
 
 ## Your rights
 

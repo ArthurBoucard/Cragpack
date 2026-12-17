@@ -55,11 +55,11 @@ Without them the app builds and runs on this phone only (no accounts).
 Before changing them, check them locally: `npm i --no-save @electric-sql/pglite && node supabase/check.mjs`.
 A synced table changes in three places: its `.sq` file, `SyncTables.kt` and the SQL.
 
-**Media clean-up (daily):** `supabase/functions/purge-media` removes beta files a week after their trip ends, files
-nothing uses any more, and the public recap images of deleted trips. Deploy it once: Dashboard → Edge Functions → Deploy a new function → Via editor, name it
+**Clean-up (daily):** `supabase/functions/purge-media` removes beta files a week after their trip ends, files
+nothing uses any more, and the public recap images of deleted trips, and blanks what was deleted 30 days ago (`008_purge.sql`). Deploy it once: Dashboard → Edge Functions → Deploy a new function → Via editor, name it
 `purge-media`, paste `index.ts`, deploy (or `npx supabase functions deploy purge-media`). Then Integrations → Cron →
 Create job: schedule `0 3 * * *`, type *Supabase Edge Function*, `POST` to `purge-media`, keeping the Authorization
-header the form adds. Check a run under the job's history: it answers `{"removed":n,"recaps":n}`.
+header the form adds. Check a run under the job's history: it answers `{"blanked":n,"removed":n,"recaps":n}`.
 After a change to `index.ts`, deploy it again the same way.
 
 **Google sign-in (Android):** in Google Cloud Console → APIs & Services → Credentials, create two OAuth clients:

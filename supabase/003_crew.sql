@@ -92,7 +92,7 @@ begin
         perform leave_as(t, me);
     end loop;
     -- Tombstones, so the crew's phones drop them too.
-    -- ponytail: the rows stay on the server as tombstones; purge them with a scheduled job before release (GDPR).
+    -- They stay on the server as tombstones; 008_purge.sql blanks them 30 days on.
     update log_entry set deleted_at = stamp, updated_at = stamp where user_id = me and deleted_at is null;
     update interest set deleted_at = stamp, updated_at = stamp where user_id = me and deleted_at is null;
     update gear_claim set deleted_at = stamp, updated_at = stamp where user_id = me and deleted_at is null;
