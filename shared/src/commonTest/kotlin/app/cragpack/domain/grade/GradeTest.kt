@@ -79,6 +79,14 @@ class GradeTest {
     fun rejectsUnknownGrades() {
         assertNull(Grade.of(Font, "7D"))
         assertNull(Grade.of(Font, "7a")) // French spelling isn't a Font grade
-        assertFailsWith<IllegalArgumentException> { Grade(V, "V18") }
+    }
+
+    @Test
+    fun anUnknownStoredGradeStillShows() {
+        val old = Grade(Font, "5C") // not in the table: the crash on Projects (Phase 5 review)
+        assertEquals("5C", old.display(GradeDisplay(boulders = V)))
+        assertEquals(5, old.band)
+        assertEquals(1, Grade(V, "V18").band) // no Font equivalent to take a band from: the first digit
+        assertEquals(old, listOf(Grade(Font, "4"), old).sortedWith(Grade.easiestFirst).first())
     }
 }

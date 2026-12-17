@@ -18,7 +18,10 @@ internal class GradeRow(val band: Int, val index: Int, val order: Int, val equiv
 
 /** A grade stored exactly as entered: scale + value (D7). Use [Grade.of] for untrusted input. */
 data class Grade(val scale: GradeScale, val value: String) {
-    private val row: GradeRow = requireNotNull(table(scale)[value]) { "Unknown $scale grade: $value" }
+    // A stored grade this version doesn't know (from an older grade table, or a newer app) still shows, as entered:
+    // its band is its first digit and it sorts easiest. Throwing here took down every screen that lists it.
+    private val row: GradeRow = table(scale)[value]
+        ?: GradeRow(band = value.firstOrNull(Char::isDigit)?.digitToInt()?.coerceIn(1, 9) ?: 1, index = -1, order = -1, equivalent = null)
 
     /** Colour band 1..9: the first digit; V and YDS take their Font / French equivalent's band (D8). */
     val band: Int get() = row.band
