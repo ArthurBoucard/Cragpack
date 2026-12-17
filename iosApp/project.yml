@@ -31,6 +31,8 @@ targets:
         # ponytail: placeholder id until the name is secured (D13).
         PRODUCT_BUNDLE_IDENTIFIER: app.cragpack
         PRODUCT_NAME: Cragpack
+        # Assets.xcassets/AppIcon.appiconset: one 1024 PNG from tools/app-icon.mjs; Xcode makes the other sizes.
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         # Shared is a static framework: its SQLite use (SQLDelight's native driver) must be linked here.
         # Photos: Save image on the share card (a static framework doesn't bring its system frameworks along).
         OTHER_LDFLAGS: ["$(inherited)", "-framework", "Shared", "-lsqlite3", "-framework", "Photos"]

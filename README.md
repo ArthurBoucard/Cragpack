@@ -33,7 +33,7 @@ docs/           handoff spec: brief, decisions, screens, data model, tech spec, 
 site/           privacy policy and terms (en + fr/), published to GitHub Pages by .github/workflows/pages.yml
 fastlane/       store listing text and screenshots (fastlane layout), store-forms.md for the console answers
 tools/          lucide-to-vector.mjs (SVG icons -> Compose vectors + LucideIcon enum),
-                demo-trip.py + screenshots.md (store screenshots)
+                demo-trip.py + screenshots.md (store screenshots), app-icon.mjs (the app icon)
 ```
 
 Inside `shared/src/commonMain/kotlin/app/cragpack/`:
