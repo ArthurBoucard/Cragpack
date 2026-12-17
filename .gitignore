@@ -15,3 +15,6 @@ DerivedData/
 
 # supabase/check.mjs installs PGlite here
 node_modules/
+
+# The release upload key (README → Release build) never goes in git.
+*.jks

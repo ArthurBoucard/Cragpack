@@ -61,6 +61,7 @@ Screens: 28
   - iOS screenshots wait for a Mac (`tools/screenshots.md`)
 - [ ] Secure the name: domains, store names, trademark (see D13)
 - [ ] Release build: upload key, signed AAB, R8 rules, the Play App Signing SHA-1 added to the Android OAuth client for Google sign-in
+  - Signing and R8 are set up and the R8 build was tried on the emulator; making the key, the first upload and the SHA-1s are README → Release build
 
 ### Fill before release
 

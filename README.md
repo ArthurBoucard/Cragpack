@@ -64,10 +64,22 @@ After a change to `index.ts`, deploy it again the same way.
 
 **Google sign-in (Android):** in Google Cloud Console → APIs & Services → Credentials, create two OAuth clients:
 a *Web application* one, and an *Android* one for package `app.cragpack` with the debug keystore's SHA-1
-`09:4E:75:34:27:9E:6B:3A:F8:BB:29:55:8A:8E:5F:C7:80:23:F8:D9` (add the release key's later).
+`09:4E:75:34:27:9E:6B:3A:F8:BB:29:55:8A:8E:5F:C7:80:23:F8:D9` (the Play build needs two more: Release build, step 5).
 In Supabase → Authentication → Providers → Google, turn it on and paste the Web client's id and secret.
 Then put the Web client id in `local.properties` as `google.webClientId=…`; without it there's no Google button.
 Sign in with Apple and Google on iOS come later (a paid Apple developer account, and the SDKs added in Xcode).
+
+**Release build (Android):**
+1. Make the upload key once: `keytool -genkeypair -v -keystore cragpack-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000`
+   (keytool is in any JDK's `bin` folder). Keep the file and its passwords outside the repo, backed up.
+2. Add to `local.properties`: `upload.storeFile=C:/path/to/cragpack-upload.jks`, `upload.storePassword=…`, `upload.keyAlias=upload`, `upload.keyPassword=…`.
+3. Raise `versionCode` in `androidApp/build.gradle.kts` (every upload needs a new one), then `./gradlew :androidApp:bundleRelease`:
+   the bundle is `androidApp/build/outputs/bundle/release/androidApp-release.aab`. Release builds are shrunk by R8 (`androidApp/proguard-rules.pro`).
+   Without the `upload.*` lines they're signed with the debug key: `assembleRelease` and `adb install -r` the APK to try R8's build on a phone. Play refuses that one.
+4. Play Console → Create app, then upload the bundle to a testing track. Play App Signing is on: Play keeps the key that signs what users install.
+5. Google sign-in: add two more *Android* OAuth clients for `app.cragpack` (Google Cloud Console → Credentials), one with the SHA-1 of
+   Play's app signing key (Play Console → Test and release → App integrity → App signing) and one with the upload key's
+   (`keytool -list -v -keystore cragpack-upload.jks -alias upload`). Without them, Google sign-in fails in the Play build.
 
 ## Rules
 
